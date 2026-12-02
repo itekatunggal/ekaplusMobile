@@ -2,6 +2,7 @@ import 'package:ekaplus_ekatunggal/features/promotion/data/repositories/mock_pro
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late MockPromotionRepository repository;
 
   setUp(() {

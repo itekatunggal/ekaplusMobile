@@ -1,0 +1,26 @@
+{
+  "data": {
+    "period": "2024-04",
+    "products": [
+      {
+        "nama": "Produk A - Paket Reguler",
+        "qty": 120,
+        "total": 15000000,
+        "persen": 54.5
+      },
+      {
+        "nama": "Produk B - Paket Premium",
+        "qty": 45,
+        "total": 8500000,
+        "persen": 30.9
+      },
+      {
+        "nama": "Produk C - Add On",
+        "qty": 30,
+        "total": 4000000,
+        "persen": 14.5
+      }
+    ]
+  }
+}
+

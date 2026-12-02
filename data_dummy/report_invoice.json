@@ -1,0 +1,53 @@
+{
+  "data": {
+    "total_invoice": 31,
+    "total_amount": 84250000,
+    "paid_amount": 63650000,
+    "outstanding": 20600000,
+    "status_distribution": [
+      {
+        "status": "Belum Lunas",
+        "percent": 47
+      },
+      {
+        "status": "Sebagian",
+        "percent": 25
+      },
+      {
+        "status": "Lunas",
+        "percent": 28
+      }
+    ],
+    "active_invoices": [
+      {
+        "nomor": "SINV-2026-00368",
+        "jatuh": "1 Apr",
+        "hari": "1 hari terlambat",
+        "nilai": "Rp 6,65Jt",
+        "status": "Jatuh Tempo"
+      },
+      {
+        "nomor": "SINV-2026-00355",
+        "jatuh": "28 Mar",
+        "hari": "4 hari terlambat",
+        "nilai": "Rp 3,85Jt",
+        "status": "Jatuh Tempo"
+      },
+      {
+        "nomor": "SINV-2026-00341",
+        "jatuh": "20 Apr",
+        "hari": "18 hari lagi",
+        "nilai": "Rp 8,33Jt",
+        "status": "Sebagian"
+      },
+      {
+        "nomor": "SINV-2026-00320",
+        "jatuh": "10 Apr",
+        "hari": "8 hari lagi",
+        "nilai": "Rp 6,25Jt",
+        "status": "Belum Bayar"
+      }
+    ]
+  }
+}
+

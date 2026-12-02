@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
-import 'package:ekaplus_ekatunggal/core/utils/content_placeholder_image.dart';
+import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
 import 'package:ekaplus_ekatunggal/features/article/domain/entities/article.dart';
 import 'package:ekaplus_ekatunggal/features/article/domain/repositories/article_repository.dart';
 import 'package:flutter/material.dart';
@@ -55,7 +55,7 @@ class ArticleDetailPage extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.only(bottom: 28),
       children: [
-        _ArticleCover(id: article.id, category: article.category),
+        _ArticleCover(coverImage: article.coverImage),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(18),
@@ -123,10 +123,9 @@ class ArticleDetailPage extends StatelessWidget {
 }
 
 class _ArticleCover extends StatelessWidget {
-  const _ArticleCover({required this.id, required this.category});
+  const _ArticleCover({required this.coverImage});
 
-  final String id;
-  final String category;
+  final String? coverImage;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +139,8 @@ class _ArticleCover extends StatelessWidget {
       alignment: Alignment.center,
       child: const Icon(Icons.article_outlined, color: Colors.white, size: 54),
     );
-    final imageUrl = articlePlaceholderImageUrl(id, category);
+    final imageUrl = ApiConfig.getImageUrl(coverImage);
+    if (imageUrl.isEmpty) return fallback;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),

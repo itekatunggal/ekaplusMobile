@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/data/dummy_json_loader.dart';
 import 'package:bloc/bloc.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
@@ -56,7 +57,17 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
       emit(state.copyWith(status: LoyaltyCalculationStatus.loading));
     }
     if (useDummyData) {
-      emit(_dummyState());
+      try {
+        final dummy = await _dummyState();
+        if (version != _calculationRequestVersion || isClosed) return;
+        emit(dummy);
+      } catch (_) {
+        if (version != _calculationRequestVersion || isClosed) return;
+        if (!hasExistingData) {
+          emit(state.copyWith(status: LoyaltyCalculationStatus.failure));
+        }
+        return;
+      }
       try {
         final categoryIcons = await _service.getCategoryIcons();
         if (version != _calculationRequestVersion || isClosed) return;
@@ -167,110 +178,34 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
     return result;
   }
 
-  LoyaltyCalculationState _dummyState() {
+  Future<LoyaltyCalculationState> _dummyState() async {
+    final response = await DummyJsonLoader.object('loyalty_calculation.json');
+    final data = Map<String, dynamic>.from(response['data'] as Map);
     return LoyaltyCalculationState(
       status: LoyaltyCalculationStatus.success,
-      ledger: LoyaltyLedger(
-        calculationId: 999,
-        calculationName: 'DUMMY-2026',
-        earnedPoint: 7850,
-        periodName: 'Periode 2026',
-        ready: true,
-        expired: false,
-        validFrom: DateTime(2026, 1),
+      ledger: LoyaltyLedger.fromJson(
+        Map<String, dynamic>.from(data['ledger'] as Map),
       ),
-      activities: [
-        LoyaltyPointActivity(
-          id: 'dummy-1',
-          title: 'Poin dari pembelian',
-          description: 'Perolehan transaksi November',
-          point: 1250,
-          type: LoyaltyPointActivityType.earned,
-          occurredAt: DateTime(2026, 11, 18),
-          categoryPoints: const {'Kawat': 1000, 'Plastik': 250},
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-2',
-          title: 'Voucher Belanja Rp100.000',
-          description: 'Penggunaan poin',
-          point: 2000,
-          type: LoyaltyPointActivityType.used,
-          occurredAt: DateTime(2026, 11, 10),
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-8',
-          title: 'Poin dari pembelian cabang Balikpapan',
-          description: 'Bonus transaksi produk pilihan',
-          point: 875,
-          type: LoyaltyPointActivityType.earned,
-          occurredAt: DateTime(2026, 11, 8),
-          categoryPoints: const {'Kawat': 500, 'Plastik': 375},
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-9',
-          title: 'Voucher Potongan Rp25.000',
-          description: 'Penukaran reward EkaPoint',
-          point: 500,
-          type: LoyaltyPointActivityType.used,
-          occurredAt: DateTime(2026, 11, 5),
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-3',
-          title: 'Bonus loyalitas customer',
-          description: 'Bonus program EkaPoint',
-          point: 500,
-          type: LoyaltyPointActivityType.earned,
-          occurredAt: DateTime(2026, 11, 2),
-          categoryPoints: const {'Busa': 500},
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-10',
-          title: 'Bonus transaksi awal bulan',
-          description: 'Program bonus EkaPoint November',
-          point: 325,
-          type: LoyaltyPointActivityType.earned,
-          occurredAt: DateTime(2026, 11),
-          categoryPoints: const {'Plastik': 325},
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-4',
-          title: 'Poin dari pembelian',
-          description: 'Perolehan transaksi Oktober',
-          point: 3100,
-          type: LoyaltyPointActivityType.earned,
-          occurredAt: DateTime(2026, 10, 24),
-          categoryPoints: const {'Kawat': 1600, 'Plastik': 900, 'Busa': 600},
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-5',
-          title: 'Voucher Gratis Ongkir',
-          description: 'Penggunaan poin',
-          point: 750,
-          type: LoyaltyPointActivityType.used,
-          occurredAt: DateTime(2026, 10, 12),
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-6',
-          title: 'Poin dari pembelian',
-          description: 'Perolehan transaksi September',
-          point: 2250,
-          type: LoyaltyPointActivityType.earned,
-          occurredAt: DateTime(2026, 9, 26),
-          categoryPoints: const {
-            'Kawat': 1200,
-            'Plastik': 700,
-            'Aksesoris': 350,
-          },
-        ),
-        LoyaltyPointActivity(
-          id: 'dummy-7',
-          title: 'Voucher Belanja Rp50.000',
-          description: 'Penggunaan poin',
-          point: 1000,
-          type: LoyaltyPointActivityType.used,
-          occurredAt: DateTime(2026, 9, 8),
-        ),
-      ],
+      activities: (data['activities'] as List)
+          .map((row) {
+            final item = Map<String, dynamic>.from(row as Map);
+            return LoyaltyPointActivity(
+              id: item['id'] as String,
+              title: item['title'] as String,
+              description: item['description'] as String,
+              point: item['point'] as int,
+              type: LoyaltyPointActivityType.values.byName(
+                item['type'] as String,
+              ),
+              occurredAt: DateTime.tryParse(
+                item['occurred_at']?.toString() ?? '',
+              ),
+              categoryPoints: Map<String, int>.from(
+                item['category_points'] as Map,
+              ),
+            );
+          })
+          .toList(growable: false),
     );
   }
 }

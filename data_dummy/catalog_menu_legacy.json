@@ -1,0 +1,140 @@
+{
+  "data": [
+    {
+      "header": "Kategori"
+    },
+    {
+      "name": "Material Springbed",
+      "desc": "HDP",
+      "subDesc": "Pelapis rokiran per dengan busa",
+      "icon": "bed_outlined"
+    },
+    {
+      "name": "Material Springbed",
+      "desc": "Quilting",
+      "subDesc": "Kesan timbul dan tampilan yang elegan",
+      "icon": "texture"
+    },
+    {
+      "name": "Material Springbed",
+      "desc": "Kain Polos Springbed",
+      "subDesc": "Lapisan luar pembungkus bagian atas kasur",
+      "icon": "layers_outlined"
+    },
+    {
+      "name": "Material Springbed",
+      "desc": "Percale",
+      "subDesc": "Memberikan daya topang pada tubuh saat tidur",
+      "icon": "nature_people_outlined"
+    },
+    {
+      "name": "Material Springbed",
+      "desc": "Pita List",
+      "subDesc": "Penutup pinggiran kasur",
+      "icon": "border_all_outlined"
+    },
+    {
+      "header": "Material Sofa"
+    },
+    {
+      "name": "Material Sofa",
+      "desc": "Kain Polos Sofa",
+      "subDesc": "Bahan pelapis sofa yang elegan",
+      "icon": "weekend_outlined"
+    },
+    {
+      "header": "Material Springbed & Sofa"
+    },
+    {
+      "name": "Material Springbed & Sofa",
+      "desc": "Aksesoris",
+      "subDesc": "Komponen pelengkap menambah nilai estetika",
+      "icon": "extension_outlined"
+    },
+    {
+      "name": "Material Springbed & Sofa",
+      "desc": "Bahan Kimia",
+      "subDesc": "Menjaga agar tahan dalam jangka panjang",
+      "icon": "science_outlined"
+    },
+    {
+      "name": "Material Springbed & Sofa",
+      "desc": "Busa",
+      "subDesc": "Menjaga bentuk dan kenyamanan produk",
+      "icon": "bubble_chart_outlined"
+    },
+    {
+      "name": "Material Springbed & Sofa",
+      "desc": "Kawat",
+      "subDesc": "Penyambung dan penguat struktur",
+      "icon": "cable_outlined"
+    },
+    {
+      "name": "Material Springbed & Sofa",
+      "desc": "Non Woven",
+      "subDesc": "Lapisan pelindung antara busa dan kain",
+      "icon": "format_paint_outlined"
+    },
+    {
+      "name": "Material Springbed & Sofa",
+      "desc": "Plastik",
+      "subDesc": "Lapisan pelindung antara busa dan kain",
+      "icon": "ac_unit_outlined"
+    },
+    {
+      "name": "Material Springbed & Sofa",
+      "desc": "Stapless",
+      "subDesc": "Komponen pelindung antara busa dan kain",
+      "icon": "bolt_outlined"
+    },
+    {
+      "header": "Mesin & Sparepart"
+    },
+    {
+      "name": "Mesin & Sparepart",
+      "desc": "Other",
+      "subDesc": "Alat dan komponen pelengkap",
+      "icon": "settings_applications_outlined"
+    },
+    {
+      "header": "Furniture"
+    },
+    {
+      "name": "Furniture",
+      "desc": "Kasur",
+      "subDesc": "Nyenyak tidur dengan material unggulan",
+      "icon": "bed_outlined"
+    },
+    {
+      "name": "Furniture",
+      "desc": "Kitchen",
+      "subDesc": "Furniture dapur yang elegan dan estetik",
+      "icon": "kitchen_outlined"
+    },
+    {
+      "name": "Furniture",
+      "desc": "Lemari",
+      "subDesc": "Kombinasi kekuatan struktur dan estetika",
+      "icon": "all_inbox_outlined"
+    },
+    {
+      "name": "Furniture",
+      "desc": "Kursi",
+      "subDesc": "Tempat duduk yang nyaman dan kokoh",
+      "icon": "chair_outlined"
+    },
+    {
+      "name": "Furniture",
+      "desc": "Meja",
+      "subDesc": "Elemen penting dari interior",
+      "icon": "table_chart_outlined"
+    },
+    {
+      "name": "Furniture",
+      "desc": "Rak",
+      "subDesc": "Tempat menyimpan barang",
+      "icon": "radar_outlined"
+    }
+  ]
+}
+

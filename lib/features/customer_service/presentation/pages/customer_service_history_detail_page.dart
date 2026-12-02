@@ -1,26 +1,67 @@
+import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/mock_customer_service_repository.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/domain/entities/customer_service_submission.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/presentation/pages/customer_service_history_page.dart';
 import 'package:flutter/material.dart';
 
-class CustomerServiceHistoryDetailPage extends StatelessWidget {
+class CustomerServiceHistoryDetailPage extends StatefulWidget {
   const CustomerServiceHistoryDetailPage({
     super.key,
     required this.submissionId,
   });
-
   final String submissionId;
 
   @override
-  Widget build(BuildContext context) {
-    final submission = CustomerServiceDummyData.findById(submissionId);
-    if (submission == null) return const _SubmissionNotFoundPage();
-    return _SubmissionDetail(submission: submission);
+  State<CustomerServiceHistoryDetailPage> createState() =>
+      _CustomerServiceHistoryDetailPageState();
+}
+
+class _CustomerServiceHistoryDetailPageState
+    extends State<CustomerServiceHistoryDetailPage> {
+  late Future<CustomerServiceSubmission?> _submission;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
   }
+
+  @override
+  void didUpdateWidget(covariant CustomerServiceHistoryDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.submissionId != widget.submissionId) _load();
+  }
+
+  void _load() {
+    _submission = MockCustomerServiceRepository().getSubmissionById(
+      widget.submissionId,
+    );
+  }
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => FutureBuilder<CustomerServiceSubmission?>(
+    future: _submission,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      if (snapshot.hasError) {
+        return const Scaffold(body: Center(child: Text('Gagal memuat detail')));
+      }
+      final submission = snapshot.data;
+      if (submission == null) return const _SubmissionNotFoundPage();
+      return _SubmissionDetail(
+        key: ValueKey(submission.id),
+        submission: submission,
+      );
+    },
+  );
 }
 
 class _SubmissionDetail extends StatefulWidget {
-  const _SubmissionDetail({required this.submission});
+  const _SubmissionDetail({super.key, required this.submission});
 
   final CustomerServiceSubmission submission;
 

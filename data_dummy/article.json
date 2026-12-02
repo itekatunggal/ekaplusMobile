@@ -1,0 +1,41 @@
+{
+  "data": [
+    {
+      "id": "article-demo-1",
+      "title": "Berita Ekatunggal akan hadir di sini",
+      "summary": "Pratinjau area berita dan informasi perusahaan.",
+      "content": "Ini adalah artikel demo. Berita resmi perusahaan akan ditampilkan setelah konten tersedia.",
+      "status": "published",
+      "category": "Berita",
+      "cover_image": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80",
+      "published_at": "2026-11-01T00:00:00",
+      "author": "Ekatunggal",
+      "is_demo": true
+    },
+    {
+      "id": "article-demo-2",
+      "title": "Informasi layanan untuk pelanggan",
+      "summary": "Contoh tata letak artikel informatif EKAPLUS.",
+      "content": "Konten ini hanya digunakan untuk pratinjau. Informasi layanan resmi akan menggantikannya.",
+      "status": "published",
+      "category": "Informasi",
+      "cover_image": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80",
+      "published_at": "2026-10-20T00:00:00",
+      "author": "Ekatunggal",
+      "is_demo": true
+    },
+    {
+      "id": "article-draft-demo",
+      "title": "Artikel draft",
+      "summary": "Tidak boleh tampil.",
+      "content": "Fixture pengujian.",
+      "status": "draft",
+      "category": "Berita",
+      "is_demo": true,
+      "cover_image": "https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80",
+      "published_at": null,
+      "author": null
+    }
+  ]
+}
+

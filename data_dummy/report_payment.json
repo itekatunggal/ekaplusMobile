@@ -1,0 +1,60 @@
+{
+  "data": {
+    "total_paid": 63650000,
+    "average_payment_days": 28,
+    "on_time_percent": 72,
+    "late_percent": 28,
+    "methods": [
+      {
+        "method": "Transfer Bank",
+        "percent": 65
+      },
+      {
+        "method": "Cash on Delivery",
+        "percent": 25
+      },
+      {
+        "method": "Giro / Cek",
+        "percent": 10
+      }
+    ],
+    "payments": [
+      {
+        "nomor": "PE-2026-00211",
+        "tanggal": "2 Apr 2024",
+        "metode": "Transfer BCA",
+        "nilai": 6650000,
+        "status": "Submitted"
+      },
+      {
+        "nomor": "PE-2026-00198",
+        "tanggal": "28 Mar 2024",
+        "metode": "Transfer BCA",
+        "nilai": 5881500,
+        "status": "Submitted"
+      },
+      {
+        "nomor": "PE-2026-00175",
+        "tanggal": "15 Mar 2024",
+        "metode": "COD",
+        "nilai": 8250000,
+        "status": "Submitted"
+      },
+      {
+        "nomor": "PE-2026-00152",
+        "tanggal": "28 Feb 2024",
+        "metode": "Transfer BRI",
+        "nilai": 11250000,
+        "status": "Submitted"
+      },
+      {
+        "nomor": "PE-2026-00131",
+        "tanggal": "15 Feb 2024",
+        "metode": "Transfer BCA",
+        "nilai": 5250000,
+        "status": "Submitted"
+      }
+    ]
+  }
+}
+

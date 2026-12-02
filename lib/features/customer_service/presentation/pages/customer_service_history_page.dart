@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/mock_customer_service_repository.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/domain/entities/customer_service_submission.dart';
 import 'package:flutter/material.dart';
@@ -15,17 +16,42 @@ class _CustomerServiceHistoryPageState
     extends State<CustomerServiceHistoryPage> {
   CustomerServiceSubmissionType? _selectedType;
 
-  List<CustomerServiceSubmission> get _visibleItems {
-    final items = CustomerServiceDummyData.submissions;
+  late final _submissions = MockCustomerServiceRepository().getSubmissions();
+
+  List<CustomerServiceSubmission> _visibleItems(
+    List<CustomerServiceSubmission> items,
+  ) {
     if (_selectedType == null) return items;
     return items.where((item) => item.type == _selectedType).toList();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final repliedCount = CustomerServiceDummyData.submissions
-        .where((item) => item.hasReply)
-        .length;
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<CustomerServiceSubmission>>(
+        future: _submissions,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Scaffold(
+              appBar: _HistoryAppBar(),
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (snapshot.hasError) {
+            return const Scaffold(
+              appBar: _HistoryAppBar(),
+              body: Center(child: Text('Gagal memuat riwayat')),
+            );
+          }
+          return _buildHistory(context, snapshot.data ?? const []);
+        },
+      );
+
+  Widget _buildHistory(
+    BuildContext context,
+    List<CustomerServiceSubmission> items,
+  ) {
+    final visible = _visibleItems(items);
+    final repliedCount = items.where((item) => item.hasReply).length;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7F9),
@@ -40,7 +66,7 @@ class _CustomerServiceHistoryPageState
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                   child: _HistorySummary(
-                    total: CustomerServiceDummyData.submissions.length,
+                    total: items.length,
                     replied: repliedCount,
                   ),
                 ),
@@ -83,15 +109,15 @@ class _CustomerServiceHistoryPageState
                 ),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: _visibleItems.isEmpty
+                  child: visible.isEmpty
                       ? const _EmptyHistory()
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(12, 4, 12, 28),
-                          itemCount: _visibleItems.length,
+                          itemCount: visible.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 10),
                           itemBuilder: (context, index) {
-                            final submission = _visibleItems[index];
+                            final submission = visible[index];
                             return _SubmissionCard(
                               submission: submission,
                               onTap: () => context.pushNamed(

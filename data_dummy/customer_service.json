@@ -1,0 +1,57 @@
+{
+  "data": [
+    {
+      "id": "CS-20261120-001",
+      "type": "feedback",
+      "status": "replied",
+      "name": "Budi Santoso",
+      "category": "Aplikasi EKA+",
+      "message": "Mohon ditambahkan filter berdasarkan periode pada halaman riwayat pesanan agar pencarian transaksi lama lebih mudah.",
+      "created_at": "2026-11-20T09:35:00",
+      "admin_name": "Admin Vika",
+      "admin_reply": "Terima kasih atas masukannya. Usulan filter periode sudah kami teruskan kepada tim pengembangan untuk dipertimbangkan pada pembaruan berikutnya.",
+      "replied_at": "2026-11-21T14:10:00",
+      "attachment_name": null
+    },
+    {
+      "id": "CS-20261118-002",
+      "type": "complaint",
+      "status": "replied",
+      "name": "Budi Santoso",
+      "category": "Pengiriman",
+      "message": "Status pengiriman pesanan belum berubah sejak dua hari lalu, padahal barang sudah diterima oleh gudang kami.",
+      "created_at": "2026-11-18T15:20:00",
+      "attachment_name": "bukti_penerimaan.jpg",
+      "admin_name": "Admin Customer Service",
+      "admin_reply": "Kami sudah melakukan pengecekan. Status pesanan telah diperbarui menjadi diterima. Mohon muat ulang halaman pesanan Anda.",
+      "replied_at": "2026-11-19T10:05:00"
+    },
+    {
+      "id": "CS-20261115-003",
+      "type": "feedback",
+      "status": "waiting",
+      "name": "Budi Santoso",
+      "category": "Produk",
+      "message": "Akan sangat membantu jika foto produk dapat diperbesar langsung dari daftar produk tanpa harus masuk ke halaman detail.",
+      "created_at": "2026-11-15T11:45:00",
+      "attachment_name": null,
+      "admin_name": null,
+      "admin_reply": null,
+      "replied_at": null
+    },
+    {
+      "id": "CS-20261112-004",
+      "type": "complaint",
+      "status": "waiting",
+      "name": "Budi Santoso",
+      "category": "Tagihan atau Pembayaran",
+      "message": "Invoice yang sudah dibayar masih tampil sebagai belum lunas pada halaman tagihan.",
+      "created_at": "2026-11-12T08:10:00",
+      "attachment_name": "bukti_transfer.png",
+      "admin_name": null,
+      "admin_reply": null,
+      "replied_at": null
+    }
+  ]
+}
+

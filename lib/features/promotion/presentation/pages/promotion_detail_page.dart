@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
-import 'package:ekaplus_ekatunggal/core/utils/content_placeholder_image.dart';
+import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/domain/entities/promotion.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/domain/repositories/promotion_repository.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +48,7 @@ class PromotionDetailPage extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.only(bottom: 28),
       children: [
-        _PromotionCover(id: promotion.id),
+        _PromotionCover(coverImage: promotion.coverImage),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(18),
@@ -100,9 +100,9 @@ class PromotionDetailPage extends StatelessWidget {
 }
 
 class _PromotionCover extends StatelessWidget {
-  const _PromotionCover({required this.id});
+  const _PromotionCover({required this.coverImage});
 
-  final String id;
+  final String? coverImage;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +120,8 @@ class _PromotionCover extends StatelessWidget {
         size: 54,
       ),
     );
-    final imageUrl = promotionPlaceholderImageUrl(id);
+    final imageUrl = ApiConfig.getImageUrl(coverImage);
+    if (imageUrl.isEmpty) return fallback;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),

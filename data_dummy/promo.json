@@ -1,0 +1,44 @@
+{
+  "data": [
+    {
+      "id": "promo-demo-1",
+      "title": "Informasi promo akan hadir di sini",
+      "summary": "Pratinjau area informasi program pelanggan.",
+      "content": "Ini adalah konten demo. Informasi program resmi akan ditampilkan setelah disetujui dan tersedia.",
+      "status": "active",
+      "cover_image": "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1200&q=80",
+      "target_audience": "Pelanggan EKAPLUS",
+      "is_demo": true,
+      "start_at": null,
+      "end_at": null,
+      "branch_id": null
+    },
+    {
+      "id": "promo-demo-2",
+      "title": "Program pelanggan sedang disiapkan",
+      "summary": "Detail resmi akan ditampilkan pada halaman ini.",
+      "content": "Konten ini hanya digunakan untuk pratinjau tampilan dan bukan penawaran komersial.",
+      "status": "active",
+      "cover_image": "https://images.unsplash.com/photo-1607083206968-13611e3d76db?auto=format&fit=crop&w=1200&q=80",
+      "is_demo": true,
+      "start_at": null,
+      "end_at": null,
+      "branch_id": null,
+      "target_audience": null
+    },
+    {
+      "id": "promo-expired-demo",
+      "title": "Contoh promo kedaluwarsa",
+      "summary": "Tidak boleh tampil.",
+      "content": "Fixture pengujian.",
+      "status": "active",
+      "end_at": "2020-01-01T00:00:00",
+      "is_demo": true,
+      "cover_image": "https://images.unsplash.com/photo-1607083206968-13611e3d76db?auto=format&fit=crop&w=1200&q=80",
+      "start_at": null,
+      "branch_id": null,
+      "target_audience": null
+    }
+  ]
+}
+

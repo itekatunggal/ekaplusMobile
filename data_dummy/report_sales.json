@@ -1,0 +1,47 @@
+{
+  "data": {
+    "customer": {
+      "name": "PT Anugerah Sejahtera",
+      "customer_code": "CUST-00024",
+      "city": "Jakarta",
+      "sales_name": "Ilham Hakim",
+      "total_ytd_display": "Rp 84,2Jt",
+      "total_so": 28,
+      "outstanding": 20600000
+    },
+    "period": "2024-04",
+    "total_sales": 27500000,
+    "growth_percent": 37.5,
+    "monthly_sales": [
+      {
+        "bulan": "Apr 2024",
+        "nilai": 27500000
+      },
+      {
+        "bulan": "Mar 2024",
+        "nilai": 20000000
+      },
+      {
+        "bulan": "Feb 2024",
+        "nilai": 16500000
+      },
+      {
+        "bulan": "Jan 2024",
+        "nilai": 12000000
+      },
+      {
+        "bulan": "Des 2023",
+        "nilai": 9250000
+      },
+      {
+        "bulan": "Nov 2023",
+        "nilai": 7500000
+      }
+    ],
+    "average_so_per_month": 5.2,
+    "average_so_amount": 7250000,
+    "purchase_frequency_days": 6,
+    "customer_status": "Premium"
+  }
+}
+

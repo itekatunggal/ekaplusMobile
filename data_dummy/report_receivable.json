@@ -1,0 +1,49 @@
+{
+  "data": {
+    "as_of": "2024-04-02",
+    "total_outstanding": 20600000,
+    "active_invoice_count": 5,
+    "aging": [
+      {
+        "label": "Belum jatuh tempo",
+        "nilai": 0,
+        "persen": 0.0
+      },
+      {
+        "label": "1 – 30 hari",
+        "nilai": 6250000,
+        "persen": 30.3
+      },
+      {
+        "label": "31 – 60 hari",
+        "nilai": 7900000,
+        "persen": 38.3
+      },
+      {
+        "label": "61 – 90 hari",
+        "nilai": 4600000,
+        "persen": 22.3
+      },
+      {
+        "label": "> 90 hari",
+        "nilai": 1850000,
+        "persen": 9.0
+      }
+    ],
+    "overdue_invoices": [
+      {
+        "nomorInvoice": "SINV-2026-00368",
+        "jatuhTempo": "Jatuh: 1 Apr",
+        "telat": "1 hari",
+        "nilai": 6650000
+      },
+      {
+        "nomorInvoice": "SINV-2026-00298",
+        "jatuhTempo": "Jatuh: 10 Mar",
+        "telat": "22 hari",
+        "nilai": 3850000
+      }
+    ]
+  }
+}
+

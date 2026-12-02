@@ -2,6 +2,7 @@ import 'package:ekaplus_ekatunggal/features/article/data/repositories/mock_artic
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late MockArticleRepository repository;
 
   setUp(() => repository = MockArticleRepository());
