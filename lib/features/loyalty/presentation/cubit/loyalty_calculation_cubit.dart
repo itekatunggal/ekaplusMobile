@@ -10,20 +10,24 @@ class LoyaltyCalculationState {
     this.status = LoyaltyCalculationStatus.initial,
     this.ledger,
     this.activities = const [],
+    this.categoryIcons = const {},
   });
 
   final LoyaltyCalculationStatus status;
   final LoyaltyLedger? ledger;
   final List<LoyaltyPointActivity> activities;
+  final Map<String, String> categoryIcons;
 
   LoyaltyCalculationState copyWith({
     LoyaltyCalculationStatus? status,
     LoyaltyLedger? ledger,
     List<LoyaltyPointActivity>? activities,
+    Map<String, String>? categoryIcons,
   }) => LoyaltyCalculationState(
     status: status ?? this.status,
     ledger: ledger ?? this.ledger,
     activities: activities ?? this.activities,
+    categoryIcons: categoryIcons ?? this.categoryIcons,
   );
 }
 
@@ -53,6 +57,13 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
     }
     if (useDummyData) {
       emit(_dummyState());
+      try {
+        final categoryIcons = await _service.getCategoryIcons();
+        if (version != _calculationRequestVersion || isClosed) return;
+        emit(state.copyWith(categoryIcons: categoryIcons));
+      } catch (_) {
+        // Dummy points remain usable when category icons cannot be loaded.
+      }
       return;
     }
     try {
@@ -66,10 +77,12 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
               .catchError((_) => <LoyaltyRedemption>[])
         else
           Future.value(const <LoyaltyRedemption>[]),
+        _service.getCategoryIcons().catchError((_) => <String, String>{}),
       ]);
       final ledger = results[0] as LoyaltyLedger?;
       final ledgers = results[1] as List<LoyaltyLedger>;
       final redemptions = results[2] as List<LoyaltyRedemption>;
+      final categoryIcons = results[3] as Map<String, String>;
       if (version != _calculationRequestVersion || isClosed) return;
 
       final detailGroups = await Future.wait(
@@ -92,6 +105,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
                   point: _earnedPoint(detailGroups[index], ledgers[index]),
                   type: LoyaltyPointActivityType.earned,
                   occurredAt: ledgers[index].validFrom,
+                  categoryPoints: _categoryPoints(detailGroups[index]),
                 ),
             for (final redemption in redemptions)
               if (redemption.status == LoyaltyRedemptionStatus.approved &&
@@ -118,6 +132,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           status: LoyaltyCalculationStatus.success,
           ledger: ledger,
           activities: activities,
+          categoryIcons: categoryIcons,
         ),
       );
     } catch (_) {
@@ -134,6 +149,22 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
       (total, detail) => total + detail.awardedPoint,
     );
     return calculated > 0 ? calculated : ledger.earnedPoint;
+  }
+
+  Map<String, int> _categoryPoints(List<LoyaltyEarningDetail> details) {
+    final result = <String, int>{};
+    for (final detail in details) {
+      if (detail.awardedPoint <= 0) continue;
+      final category = detail.category.trim().isEmpty
+          ? 'Kategori lainnya'
+          : detail.category.trim();
+      result.update(
+        category,
+        (point) => point + detail.awardedPoint,
+        ifAbsent: () => detail.awardedPoint,
+      );
+    }
+    return result;
   }
 
   LoyaltyCalculationState _dummyState() {
@@ -156,6 +187,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           point: 1250,
           type: LoyaltyPointActivityType.earned,
           occurredAt: DateTime(2026, 11, 18),
+          categoryPoints: const {'Kawat': 1000, 'Plastik': 250},
         ),
         LoyaltyPointActivity(
           id: 'dummy-2',
@@ -172,6 +204,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           point: 875,
           type: LoyaltyPointActivityType.earned,
           occurredAt: DateTime(2026, 11, 8),
+          categoryPoints: const {'Kawat': 500, 'Plastik': 375},
         ),
         LoyaltyPointActivity(
           id: 'dummy-9',
@@ -188,6 +221,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           point: 500,
           type: LoyaltyPointActivityType.earned,
           occurredAt: DateTime(2026, 11, 2),
+          categoryPoints: const {'Busa': 500},
         ),
         LoyaltyPointActivity(
           id: 'dummy-10',
@@ -196,6 +230,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           point: 325,
           type: LoyaltyPointActivityType.earned,
           occurredAt: DateTime(2026, 11),
+          categoryPoints: const {'Plastik': 325},
         ),
         LoyaltyPointActivity(
           id: 'dummy-4',
@@ -204,6 +239,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           point: 3100,
           type: LoyaltyPointActivityType.earned,
           occurredAt: DateTime(2026, 10, 24),
+          categoryPoints: const {'Kawat': 1600, 'Plastik': 900, 'Busa': 600},
         ),
         LoyaltyPointActivity(
           id: 'dummy-5',
@@ -220,6 +256,11 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           point: 2250,
           type: LoyaltyPointActivityType.earned,
           occurredAt: DateTime(2026, 9, 26),
+          categoryPoints: const {
+            'Kawat': 1200,
+            'Plastik': 700,
+            'Aksesoris': 350,
+          },
         ),
         LoyaltyPointActivity(
           id: 'dummy-7',

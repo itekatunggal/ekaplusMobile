@@ -64,6 +64,8 @@ void main() {
       expect(cubit.state.activities.first.point, 25);
       expect(cubit.state.activities.last.point, 100);
       expect(cubit.state.activities.last.type, LoyaltyPointActivityType.earned);
+      expect(cubit.state.activities.last.categoryPoints, {'Kain': 100});
+      expect(cubit.state.categoryIcons, {'Kain': '/files/category/kain.png'});
 
       await cubit.close();
     },
@@ -94,6 +96,11 @@ class _FakeLoyaltyService extends LoyaltyService {
   Future<List<LoyaltyEarningDetail>> getCalculationDetails(
     int calculationId,
   ) async => details;
+
+  @override
+  Future<Map<String, String>> getCategoryIcons() async => {
+    'Kain': '/files/category/kain.png',
+  };
 
   @override
   Future<List<LoyaltyRedemption>> getHistory(

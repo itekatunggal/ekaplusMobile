@@ -182,6 +182,7 @@ class LoyaltyPointActivity {
     required this.point,
     required this.type,
     this.occurredAt,
+    this.categoryPoints = const {},
   });
 
   final String id;
@@ -190,6 +191,7 @@ class LoyaltyPointActivity {
   final int point;
   final LoyaltyPointActivityType type;
   final DateTime? occurredAt;
+  final Map<String, int> categoryPoints;
 }
 
 class LoyaltyPurchaseSource {

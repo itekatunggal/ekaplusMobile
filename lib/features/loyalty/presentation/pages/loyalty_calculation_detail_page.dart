@@ -1,6 +1,7 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/core/theme/app_card_styles.dart';
+import 'package:ekaplus_ekatunggal/features/category/presentation/widgets/category_icon_image.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/loyalty_calculation_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/loyalty_widgets.dart';
@@ -90,6 +91,7 @@ class _LoyaltyCalculationDetailPageState
                         _MonthlyTimeline(
                           activities: filteredActivities,
                           allActivities: state.activities,
+                          categoryIcons: state.categoryIcons,
                         ),
                     ],
                     const SizedBox(height: 28),
@@ -120,9 +122,9 @@ class _PointActivityFilters extends StatelessWidget {
       children: [
         _chip('Semua', null),
         const SizedBox(width: 6),
-        _chip('Poin Masuk', LoyaltyPointActivityType.earned),
+        _chip('Diperoleh', LoyaltyPointActivityType.earned),
         const SizedBox(width: 6),
-        _chip('Poin Keluar', LoyaltyPointActivityType.used),
+        _chip('Digunakan', LoyaltyPointActivityType.used),
       ],
     ),
   );
@@ -287,10 +289,12 @@ class _MonthlyTimeline extends StatelessWidget {
   const _MonthlyTimeline({
     required this.activities,
     required this.allActivities,
+    required this.categoryIcons,
   });
 
   final List<LoyaltyPointActivity> activities;
   final List<LoyaltyPointActivity> allActivities;
+  final Map<String, String> categoryIcons;
 
   @override
   Widget build(BuildContext context) {
@@ -351,19 +355,19 @@ class _MonthlyTimeline extends StatelessWidget {
                             isLast: index == previewActivities.length - 1,
                           );
                         }),
-                        if (group.value.length > previewActivities.length)
-                          _SeeMoreButton(
-                            remainingCount:
-                                group.value.length - previewActivities.length,
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => _MonthlyActivityDetailPage(
-                                  month: group.key,
-                                  activities: detailActivities,
-                                ),
+                        _MonthlyDetailButton(
+                          remainingCount:
+                              group.value.length - previewActivities.length,
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => _MonthlyActivityDetailPage(
+                                month: group.key,
+                                activities: detailActivities,
+                                categoryIcons: categoryIcons,
                               ),
                             ),
                           ),
+                        ),
                         _MonthlySummary(
                           earned: earnedThisMonth,
                           used: usedThisMonth,
@@ -391,8 +395,11 @@ class _MonthlyTimeline extends StatelessWidget {
   }
 }
 
-class _SeeMoreButton extends StatelessWidget {
-  const _SeeMoreButton({required this.remainingCount, required this.onPressed});
+class _MonthlyDetailButton extends StatelessWidget {
+  const _MonthlyDetailButton({
+    required this.remainingCount,
+    required this.onPressed,
+  });
 
   final int remainingCount;
   final VoidCallback onPressed;
@@ -406,7 +413,11 @@ class _SeeMoreButton extends StatelessWidget {
     child: TextButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.list_alt_rounded, size: 15),
-      label: Text('Lihat Selengkapnya ($remainingCount lainnya)'),
+      label: Text(
+        remainingCount > 0
+            ? 'Lihat Rincian Bulan ($remainingCount aktivitas lainnya)'
+            : 'Lihat Rincian Bulan',
+      ),
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primaryColor,
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -421,10 +432,12 @@ class _MonthlyActivityDetailPage extends StatefulWidget {
   const _MonthlyActivityDetailPage({
     required this.month,
     required this.activities,
+    required this.categoryIcons,
   });
 
   final String month;
   final List<LoyaltyPointActivity> activities;
+  final Map<String, String> categoryIcons;
 
   @override
   State<_MonthlyActivityDetailPage> createState() =>
@@ -444,6 +457,10 @@ class _MonthlyActivityDetailPageState
         .where((activity) => activity.type == LoyaltyPointActivityType.used)
         .fold<int>(0, (total, activity) => total + activity.point);
     final monthlyPoint = totalEarned - totalUsed;
+    final categoryPoints = _monthlyCategoryPoints(
+      widget.activities,
+      widget.categoryIcons,
+    );
     final filteredActivities = _filter == null
         ? widget.activities
         : widget.activities
@@ -472,8 +489,17 @@ class _MonthlyActivityDetailPageState
               parent: BouncingScrollPhysics(),
             ),
             children: [
-              _MonthlyPointSummary(month: widget.month, point: monthlyPoint),
+              _MonthlyPointSummary(
+                month: widget.month,
+                point: monthlyPoint,
+                earned: totalEarned,
+                used: totalUsed,
+              ),
               const SizedBox(height: 16),
+              _CategoryPointSection(items: categoryPoints),
+              const SizedBox(height: 18),
+              const _DetailSectionHeading(title: 'AKTIVITAS POIN'),
+              const SizedBox(height: 8),
               _PointActivityFilters(
                 selected: _filter,
                 onSelected: (filter) => setState(() => _filter = filter),
@@ -519,13 +545,252 @@ class _MonthlyActivityDetailPageState
       ),
     );
   }
+
+  List<_CategoryPointItem> _monthlyCategoryPoints(
+    List<LoyaltyPointActivity> activities,
+    Map<String, String> categoryIcons,
+  ) {
+    final normalizedIcons = {
+      for (final entry in categoryIcons.entries)
+        entry.key.trim().toLowerCase(): entry.value,
+    };
+    final totals = <String, int>{};
+    for (final activity in activities.where(
+      (item) => item.type == LoyaltyPointActivityType.earned,
+    )) {
+      if (activity.categoryPoints.isEmpty) {
+        totals.update(
+          'Kategori lainnya',
+          (point) => point + activity.point,
+          ifAbsent: () => activity.point,
+        );
+        continue;
+      }
+      for (final entry in activity.categoryPoints.entries) {
+        totals.update(
+          entry.key,
+          (point) => point + entry.value,
+          ifAbsent: () => entry.value,
+        );
+      }
+    }
+
+    final items =
+        totals.entries
+            .map(
+              (entry) => _CategoryPointItem(
+                entry.key,
+                entry.value,
+                normalizedIcons[entry.key.trim().toLowerCase()],
+              ),
+            )
+            .toList(growable: false)
+          ..sort((first, second) => second.point.compareTo(first.point));
+    return items;
+  }
+}
+
+class _CategoryPointItem {
+  const _CategoryPointItem(this.name, this.point, this.icon);
+
+  final String name;
+  final int point;
+  final String? icon;
+}
+
+class _DetailSectionHeading extends StatelessWidget {
+  const _DetailSectionHeading({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 2),
+    child: Text(
+      title,
+      style: const TextStyle(
+        color: Color(0xFF64748B),
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+        letterSpacing: .45,
+      ),
+    ),
+  );
+}
+
+class _CategoryPointSection extends StatelessWidget {
+  const _CategoryPointSection({required this.items});
+
+  final List<_CategoryPointItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalPoint = items.fold<int>(0, (total, item) => total + item.point);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'SUMBER POIN YANG DIPEROLEH',
+                  style: TextStyle(
+                    color: Color(0xFF64748B),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .45,
+                  ),
+                ),
+              ),
+              if (items.isNotEmpty)
+                Text(
+                  'Total +${formatPointNumber(totalPoint)}',
+                  style: const TextStyle(
+                    color: Color(0xFF059669),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 2),
+          child: Text(
+            'Rincian kategori hanya menampilkan poin dari pembelian.',
+            style: TextStyle(color: Color(0xFF94A3B8), fontSize: 8.5),
+          ),
+        ),
+        const SizedBox(height: 9),
+        if (items.isEmpty)
+          Container(
+            width: double.infinity,
+            decoration: AppCardStyles.compact,
+            child: const Padding(
+              padding: EdgeInsets.all(18),
+              child: Center(
+                child: Text(
+                  'Belum ada perolehan poin pada bulan ini.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF64748B), fontSize: 9.5),
+                ),
+              ),
+            ),
+          )
+        else
+          Column(
+            children: [
+              for (var index = 0; index < items.length; index++) ...[
+                if (index > 0) const SizedBox(height: 8),
+                _CategoryPointTile(item: items[index]),
+              ],
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _CategoryPointTile extends StatelessWidget {
+  const _CategoryPointTile({required this.item});
+
+  final _CategoryPointItem item;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(10, 9, 13, 9),
+    decoration: AppCardStyles.compact,
+    child: Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: CategoryIconImage(
+              icon: item.icon,
+              size: 52,
+              fallbackIcon: Icons.category_outlined,
+              fallbackColor: const Color(0xFF94A3B8),
+              fallbackSize: 25,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFF1E293B),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Kontribusi ke poin yang diperoleh',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Color(0xFF94A3B8),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              '+${formatPointNumber(item.point)}',
+              style: const TextStyle(
+                color: Color(0xFF059669),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            const Text(
+              'Poin',
+              style: TextStyle(
+                color: Color(0xFF059669),
+                fontSize: 8.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 class _MonthlyPointSummary extends StatelessWidget {
-  const _MonthlyPointSummary({required this.month, required this.point});
+  const _MonthlyPointSummary({
+    required this.month,
+    required this.point,
+    required this.earned,
+    required this.used,
+  });
 
   final String month;
   final int point;
+  final int earned;
+  final int used;
 
   @override
   Widget build(BuildContext context) {
@@ -540,54 +805,173 @@ class _MonthlyPointSummary extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: AppCardStyles.major,
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.account_balance_wallet_rounded,
-              color: pointColor,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Poin Bulan $month',
-              style: const TextStyle(
-                color: Color(0xFF1E293B),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: pointColor,
+                  size: 20,
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'PERUBAHAN SALDO',
+                      style: TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 8,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .35,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      month,
+                      style: const TextStyle(
+                        color: Color(0xFF1E293B),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '${point > 0 ? '+' : ''}${formatPointNumber(point)}',
+                style: TextStyle(
+                  color: pointColor,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Text(
+                'Poin',
+                style: TextStyle(
+                  color: pointColor,
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Text(
-            '${point > 0 ? '+' : ''}${formatPointNumber(point)}',
-            style: TextStyle(
-              color: pointColor,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 13),
+            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
           ),
-          const SizedBox(width: 3),
-          Text(
-            'Poin',
-            style: TextStyle(
-              color: pointColor,
-              fontSize: 8.5,
-              fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              Expanded(
+                child: _PointFlowStat(
+                  label: 'Diperoleh',
+                  value: earned,
+                  icon: Icons.south_west_rounded,
+                  color: const Color(0xFF059669),
+                  background: const Color(0xFFECFDF5),
+                  prefix: '+',
+                ),
+              ),
+              Container(width: 1, height: 32, color: const Color(0xFFF1F5F9)),
+              Expanded(
+                child: _PointFlowStat(
+                  label: 'Digunakan',
+                  value: used,
+                  icon: Icons.north_east_rounded,
+                  color: AppColors.primaryColor,
+                  background: const Color(0xFFFFF1F2),
+                  prefix: '-',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(
+              '${formatPointNumber(earned)} diperoleh − ${formatPointNumber(used)} digunakan = ${point > 0 ? '+' : ''}${formatPointNumber(point)} perubahan saldo',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFF64748B),
+                fontSize: 8.5,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _PointFlowStat extends StatelessWidget {
+  const _PointFlowStat({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.background,
+    required this.prefix,
+  });
+
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final String prefix;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+        child: Icon(icon, color: color, size: 14),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 8),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '$prefix${formatPointNumber(value)} Poin',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _MonthlySummary extends StatelessWidget {
