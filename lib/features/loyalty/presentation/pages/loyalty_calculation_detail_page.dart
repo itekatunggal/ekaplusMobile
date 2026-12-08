@@ -15,10 +15,14 @@ class LoyaltyCalculationDetailPage extends StatefulWidget {
     super.key,
     this.groupParentCode,
     this.groupParentName,
+    this.onChangeScope,
+    this.activeContextName,
   });
 
   final String? groupParentCode;
   final String? groupParentName;
+  final VoidCallback? onChangeScope;
+  final String? activeContextName;
 
   @override
   State<LoyaltyCalculationDetailPage> createState() =>
@@ -34,6 +38,7 @@ class _LoyaltyCalculationDetailPageState
     return CustomHeaderScaffold(
       title: 'Rincian Poin',
       showBackButton: true,
+      onBackPressed: () => Navigator.of(context).pop(),
       backgroundColor: const Color(0xFFF6F7F9),
       headerHeight: 160,
       contentTop: 124,
@@ -71,6 +76,8 @@ class _LoyaltyCalculationDetailPageState
                       _PointSummary(
                         ledger: state.ledger,
                         groupParentName: widget.groupParentName,
+                        onChangeScope: widget.onChangeScope,
+                        activeContextName: widget.activeContextName,
                       ),
                       const SizedBox(height: 18),
                       const _SectionHeading(),
@@ -153,10 +160,17 @@ class _PointActivityFilters extends StatelessWidget {
 }
 
 class _PointSummary extends StatelessWidget {
-  const _PointSummary({required this.ledger, this.groupParentName});
+  const _PointSummary({
+    required this.ledger,
+    this.groupParentName,
+    this.onChangeScope,
+    this.activeContextName,
+  });
 
   final LoyaltyLedger? ledger;
   final String? groupParentName;
+  final VoidCallback? onChangeScope;
+  final String? activeContextName;
 
   @override
   Widget build(BuildContext context) {
@@ -208,8 +222,27 @@ class _PointSummary extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onChangeScope != null)
+                TextButton(
+                  onPressed: onChangeScope,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primaryColor,
+                  ),
+                  child: const Text(
+                    'Ganti',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
             ],
           ),
+          if (activeContextName != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Customer aktif tetap $activeContextName.',
+                style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+              ),
+            ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 13),
             child: Divider(height: 1, color: Color(0xFFF1F5F9)),

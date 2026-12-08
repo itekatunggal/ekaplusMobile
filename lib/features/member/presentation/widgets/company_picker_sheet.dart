@@ -1,193 +1,289 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
-import 'package:ekaplus_ekatunggal/features/member/domain/entities/active_member_company.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 Future<void> showCompanyPickerDialog(BuildContext context) async {
-  final activeCubit = context.read<ActiveCompanyCubit>();
-  final state = activeCubit.state;
-  final companies = state is ActiveCompanyReady
-      ? state.companies
-      : const <ActiveMemberCompany>[];
-  final activeBcid = state is ActiveCompanyReady ? state.activeBcid : null;
-
-  await showDialog<void>(
+  final cubit = context.read<ActiveCompanyCubit>();
+  final state = cubit.state;
+  if (state is! ActiveCompanyReady) return;
+  await showModalBottomSheet<void>(
     context: context,
-    barrierDismissible: true,
-    builder: (dialogContext) => CompanyPickerSheet(
-      companies: companies,
-      activeBcid: activeBcid,
-      onSelectCompany: (selected) async {
-        try {
-          final changed = await activeCubit.setActiveCompany(selected);
-          if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          if (!context.mounted) return;
-          AppSnackbar.show(
-            context,
-            message: changed
-                ? '${selected.displayName} menjadi perusahaan aktif'
-                : 'Perusahaan belum memiliki BCID valid',
-            type: changed ? AppSnackbarType.success : AppSnackbarType.error,
-          );
-        } catch (error) {
-          if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          if (!context.mounted) return;
-          AppSnackbar.show(
-            context,
-            message: 'Gagal memilih perusahaan aktif: $error',
-            type: AppSnackbarType.error,
-          );
-        }
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) => CompanyPickerSheet(
+      contexts: state.availableContexts,
+      activeContext: state.activeContext,
+      isDemo: state.isDemo,
+      onSelectContext: (selected) async {
+        final changed = await cubit.setActiveContext(selected);
+        if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+        if (!context.mounted) return;
+        AppSnackbar.show(
+          context,
+          message: changed
+              ? '${selected.displayName} menjadi customer aktif'
+              : 'Customer tidak tersedia untuk akun ini',
+          type: changed ? AppSnackbarType.success : AppSnackbarType.error,
+        );
       },
-      onAddCompany: () {
-        Navigator.of(dialogContext).pop();
-        context.pushNamed('companySelection');
-      },
+      onAddCompany: state.isDemo
+          ? null
+          : () {
+              Navigator.of(sheetContext).pop();
+              context.pushNamed('companySelection');
+            },
     ),
   );
 }
 
-class CompanyPickerSheet extends StatelessWidget {
-  final List<ActiveMemberCompany> companies;
-  final int? activeBcid;
-  final ValueChanged<ActiveMemberCompany> onSelectCompany;
-  final VoidCallback onAddCompany;
-
+class CompanyPickerSheet extends StatefulWidget {
   const CompanyPickerSheet({
     super.key,
-    required this.companies,
-    required this.activeBcid,
-    required this.onSelectCompany,
-    required this.onAddCompany,
+    required this.contexts,
+    required this.activeContext,
+    required this.onSelectContext,
+    required this.isDemo,
+    this.onAddCompany,
   });
+
+  final List<CustomerContext> contexts;
+  final CustomerContext? activeContext;
+  final ValueChanged<CustomerContext> onSelectContext;
+  final VoidCallback? onAddCompany;
+  final bool isDemo;
+
+  @override
+  State<CompanyPickerSheet> createState() => _CompanyPickerSheetState();
+}
+
+class _CompanyPickerSheetState extends State<CompanyPickerSheet> {
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final visible = _visibleContexts();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + keyboard),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        constraints: BoxConstraints(
+          maxWidth: 680,
+          maxHeight: MediaQuery.sizeOf(context).height * .82,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 14),
-            Text(
-              'Pilih Perusahaan',
-              style: TextStyle(
-                fontFamily: AppFonts.primaryFont,
-                fontSize: 32 / 2, // keep it visually close to mockup
-                fontWeight: FontWeight.w700,
-                color: AppColors.blackColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
-                child: companies.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(
-                          'Belum ada perusahaan aktif.',
-                          style: TextStyle(
-                            fontFamily: AppFonts.primaryFont,
-                            color: const Color(0xFF6B7280),
-                          ),
-                        ),
-                      )
-                    : Column(
-                        children: companies.map((company) {
-                          final isActive =
-                              company.branchCustomerId == activeBcid;
-                          return InkWell(
-                            onTap: () => onSelectCompany(company),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          company.displayName,
-                                          style: TextStyle(
-                                            fontFamily: AppFonts.primaryFont,
-                                            fontSize: 27 / 2,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.blackColor,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Builder(
-                                          builder: (_) {
-                                            final branchName =
-                                                (company.branchName ?? '')
-                                                    .trim();
-                                            // final city =
-                                            //     (company.branchCity ?? '')
-                                            //         .trim();
-                                            final subtitle = branchName;
-                                            // '$branchName - $city';
-
-                                            return Text(
-                                              subtitle,
-                                              style: TextStyle(
-                                                fontFamily:
-                                                    AppFonts.primaryFont,
-                                                fontSize: 22 / 2,
-                                                fontWeight: FontWeight.w500,
-                                                color: const Color(0xFF9CA3AF),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  AnimatedOpacity(
-                                    duration: const Duration(milliseconds: 180),
-                                    opacity: isActive ? 1 : 0.35,
-                                    child: Icon(
-                                      isActive
-                                          ? Icons.check_circle_outline
-                                          : Icons.radio_button_unchecked,
-                                      size: 20,
-                                      color: AppColors.blackColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            TextButton(
-              onPressed: onAddCompany,
-              child: Text(
-                'Tambahkan Perusahaan Lainnya',
-                style: TextStyle(
-                  fontFamily: AppFonts.primaryFont,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFB91C1C),
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
+            const Text(
+              'Pilih Customer',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Pilih grup, perusahaan, atau cabang',
+              style: TextStyle(color: Color(0xFF64748B), fontSize: 11),
+            ),
+            if (widget.isDemo) ...[
+              const SizedBox(height: 8),
+              const _DemoBadge(),
+            ],
+            if (widget.contexts.length > 6) ...[
+              const SizedBox(height: 14),
+              TextField(
+                onChanged: (value) => setState(() => _query = value.trim()),
+                decoration: InputDecoration(
+                  hintText: 'Cari grup, perusahaan, atau kota',
+                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Flexible(
+              child: visible.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text('Customer tidak ditemukan.'),
+                      ),
+                    )
+                  : ListView(
+                      shrinkWrap: true,
+                      children: visible
+                          .map(
+                            (item) => _ContextRow(
+                              contextItem: item,
+                              selected:
+                                  widget.activeContext?.identity ==
+                                  item.identity,
+                              onTap: () => widget.onSelectContext(item),
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+            ),
+            if (widget.onAddCompany != null) ...[
+              const Divider(height: 18),
+              TextButton.icon(
+                onPressed: widget.onAddCompany,
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('Tambahkan Perusahaan Lainnya'),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+
+  List<CustomerContext> _visibleContexts() {
+    final query = _query.toLowerCase();
+    if (query.isEmpty) return widget.contexts;
+    final direct = widget.contexts.where((item) {
+      return item.displayName.toLowerCase().contains(query) ||
+          (item.branchCity ?? '').toLowerCase().contains(query) ||
+          (item.branchName ?? '').toLowerCase().contains(query);
+    }).toList();
+    final identities = direct.map((item) => item.identity).toSet();
+    for (final item in direct) {
+      if (item.parentGpid != null) identities.add('gpid:${item.parentGpid}');
+      if (item.parentGcid != null) identities.add('gcid:${item.parentGcid}');
+    }
+    return widget.contexts
+        .where((item) => identities.contains(item.identity))
+        .toList(growable: false);
+  }
+}
+
+class _ContextRow extends StatelessWidget {
+  const _ContextRow({
+    required this.contextItem,
+    required this.selected,
+    required this.onTap,
+  });
+  final CustomerContext contextItem;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final indent = contextItem.refType.index * 18.0;
+    final icon = switch (contextItem.refType) {
+      CustomerScopeType.gpid => Icons.account_tree_outlined,
+      CustomerScopeType.gcid => Icons.apartment_outlined,
+      CustomerScopeType.bcid => Icons.store_outlined,
+    };
+    return Padding(
+      padding: EdgeInsets.only(left: indent),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: selected
+              ? BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFECACA)),
+                )
+              : null,
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 19,
+                color: selected
+                    ? AppColors.primaryColor
+                    : const Color(0xFF64748B),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      contextItem.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      contextItem.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 9.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 20,
+                color: selected
+                    ? AppColors.primaryColor
+                    : const Color(0xFFCBD5E1),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DemoBadge extends StatelessWidget {
+  const _DemoBadge();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFFBEB),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xFFFDE68A)),
+    ),
+    child: const Text(
+      'Data simulasi',
+      style: TextStyle(
+        color: Color(0xFFD97706),
+        fontSize: 9,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }

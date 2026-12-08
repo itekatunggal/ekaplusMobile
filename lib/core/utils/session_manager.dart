@@ -10,6 +10,7 @@ class SessionManager {
   static const _refreshTokenKey = 'refresh_token';
   static const _userKey = 'current_user';
   static const _activeBcidKey = 'active_branch_customer_id';
+  static const _activeCustomerContextPrefix = 'active_customer_context';
 
   static final _secure = FlutterSecureStorage();
 
@@ -73,6 +74,34 @@ class SessionManager {
     final box = Hive.box('auth_user_box');
     await box.delete(_activeBcidKey);
   }
+
+  static String _contextKey(String userId, String dataMode) =>
+      '${_activeCustomerContextPrefix}_${dataMode}_$userId';
+
+  static Future<void> saveActiveCustomerContext({
+    required String userId,
+    required String dataMode,
+    required String refType,
+    required int refId,
+  }) async {
+    await Hive.box('auth_user_box').put(_contextKey(userId, dataMode), {
+      'ref_type': refType,
+      'ref_id': refId,
+    });
+  }
+
+  static Future<Map<String, dynamic>?> getActiveCustomerContext({
+    required String userId,
+    required String dataMode,
+  }) async {
+    final raw = Hive.box('auth_user_box').get(_contextKey(userId, dataMode));
+    return raw is Map ? Map<String, dynamic>.from(raw) : null;
+  }
+
+  static Future<void> clearActiveCustomerContext({
+    required String userId,
+    required String dataMode,
+  }) => Hive.box('auth_user_box').delete(_contextKey(userId, dataMode));
 
   static Future<bool> refreshToken() {
     if (_refreshingFuture != null) {

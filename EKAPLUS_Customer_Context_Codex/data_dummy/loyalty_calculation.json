@@ -1,0 +1,151 @@
+{
+  "data": {
+    "calculation": {
+      "calculation_id": 999,
+      "calculation_name": "DUMMY-HONDA-2026",
+      "period_name": "Periode 2026",
+      "ready": true,
+      "expired": false,
+      "valid_from": "2026-01-01T00:00:00+07:00",
+      "valid_to": null
+    },
+    "activities": [
+      {
+        "id": "EP-001",
+        "calculation_id": 999,
+        "gpid": 1001,
+        "gcid": 2001,
+        "bcid": 101,
+        "bc_ref": "DEMO-BC-101",
+        "branch_id": 1,
+        "type": "earned",
+        "title": "Poin dari pembelian",
+        "description": "Honda Motor PT - Bogor",
+        "point": 100,
+        "occurred_at": "2026-11-18T09:00:00+07:00",
+        "category_points": {
+          "Kawat": 60,
+          "Busa": 40
+        },
+        "category_sources": [
+          {
+            "account": "Kawat",
+            "awarded_point": 60,
+            "branch_id": 1,
+            "bcid": 101,
+            "bc_ref": "DEMO-BC-101"
+          },
+          {
+            "account": "Busa",
+            "awarded_point": 40,
+            "branch_id": 1,
+            "bcid": 101,
+            "bc_ref": "DEMO-BC-101"
+          }
+        ]
+      },
+      {
+        "id": "EP-002",
+        "calculation_id": 999,
+        "gpid": 1001,
+        "gcid": 2001,
+        "bcid": 102,
+        "bc_ref": "DEMO-BC-102",
+        "branch_id": 2,
+        "type": "earned",
+        "title": "Poin dari pembelian",
+        "description": "Honda Motor PT - Palembang",
+        "point": 50,
+        "occurred_at": "2026-11-20T09:00:00+07:00",
+        "category_points": {
+          "Kawat": 30,
+          "Plastik": 20
+        },
+        "category_sources": [
+          {
+            "account": "Kawat",
+            "awarded_point": 30,
+            "branch_id": 2,
+            "bcid": 102,
+            "bc_ref": "DEMO-BC-102"
+          },
+          {
+            "account": "Plastik",
+            "awarded_point": 20,
+            "branch_id": 2,
+            "bcid": 102,
+            "bc_ref": "DEMO-BC-102"
+          }
+        ]
+      },
+      {
+        "id": "EP-003",
+        "calculation_id": 999,
+        "gpid": 1001,
+        "gcid": 2002,
+        "bcid": 103,
+        "bc_ref": "DEMO-BC-103",
+        "branch_id": 3,
+        "type": "earned",
+        "title": "Poin dari pembelian",
+        "description": "Honda Mobil PT - Medan",
+        "point": 80,
+        "occurred_at": "2026-11-22T09:00:00+07:00",
+        "category_points": {
+          "Busa": 50,
+          "Aksesoris": 30
+        },
+        "category_sources": [
+          {
+            "account": "Busa",
+            "awarded_point": 50,
+            "branch_id": 3,
+            "bcid": 103,
+            "bc_ref": "DEMO-BC-103"
+          },
+          {
+            "account": "Aksesoris",
+            "awarded_point": 30,
+            "branch_id": 3,
+            "bcid": 103,
+            "bc_ref": "DEMO-BC-103"
+          }
+        ]
+      },
+      {
+        "id": "EP-004",
+        "calculation_id": 999,
+        "gpid": 1001,
+        "gcid": 2003,
+        "bcid": 104,
+        "bc_ref": "DEMO-BC-104",
+        "branch_id": 4,
+        "type": "earned",
+        "title": "Poin dari pembelian",
+        "description": "Honda Music PT - Sidoarjo",
+        "point": 120,
+        "occurred_at": "2026-11-25T09:00:00+07:00",
+        "category_points": {
+          "Kawat": 70,
+          "Plastik": 50
+        },
+        "category_sources": [
+          {
+            "account": "Kawat",
+            "awarded_point": 70,
+            "branch_id": 4,
+            "bcid": 104,
+            "bc_ref": "DEMO-BC-104"
+          },
+          {
+            "account": "Plastik",
+            "awarded_point": 50,
+            "branch_id": 4,
+            "bcid": 104,
+            "bc_ref": "DEMO-BC-104"
+          }
+        ]
+      }
+    ]
+  }
+}

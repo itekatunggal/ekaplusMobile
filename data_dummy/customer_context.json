@@ -1,0 +1,139 @@
+{
+  "data": {
+    "default_profile": "gp_owner",
+    "profiles": {
+      "gp_owner": {
+        "user_id": 999,
+        "member_of": [
+          {
+            "id": 9991,
+            "user_id": 999,
+            "ref_type": "gpid",
+            "ref_id": 1001,
+            "status": "Active",
+            "is_owner": true,
+            "is_sharing": false
+          }
+        ]
+      },
+      "gc_member": {
+        "user_id": 998,
+        "member_of": [
+          {
+            "id": 9981,
+            "user_id": 998,
+            "ref_type": "gcid",
+            "ref_id": 2001,
+            "status": "Active",
+            "is_owner": false,
+            "is_sharing": false
+          }
+        ]
+      },
+      "bc_member": {
+        "user_id": 997,
+        "member_of": [
+          {
+            "id": 9971,
+            "user_id": 997,
+            "ref_type": "bcid",
+            "ref_id": 101,
+            "status": "Active",
+            "is_owner": false,
+            "is_sharing": false
+          }
+        ]
+      },
+      "overlapping": {
+        "user_id": 996,
+        "member_of": [
+          {
+            "id": 9961,
+            "user_id": 996,
+            "ref_type": "gpid",
+            "ref_id": 1001,
+            "status": "Active",
+            "is_owner": false,
+            "is_sharing": false
+          },
+          {
+            "id": 9962,
+            "user_id": 996,
+            "ref_type": "gcid",
+            "ref_id": 2001,
+            "status": "Active",
+            "is_owner": false,
+            "is_sharing": false
+          },
+          {
+            "id": 9963,
+            "user_id": 996,
+            "ref_type": "bcid",
+            "ref_id": 101,
+            "status": "Active",
+            "is_owner": false,
+            "is_sharing": false
+          }
+        ]
+      },
+      "no_membership": {
+        "user_id": 995,
+        "member_of": []
+      }
+    },
+    "group_parents": [
+      {
+        "id": 1001,
+        "gp_name": "Honda Group",
+        "children": [
+          {
+            "id": 2001,
+            "gc_name": "Honda Motor PT",
+            "children": [
+              {
+                "id": 101,
+                "name": "DEMO-BC-101",
+                "branch_id": 1,
+                "branch_name": "Ekatunggal Bogor",
+                "branch_city": "Bogor"
+              },
+              {
+                "id": 102,
+                "name": "DEMO-BC-102",
+                "branch_id": 2,
+                "branch_name": "Ekatunggal Palembang",
+                "branch_city": "Palembang"
+              }
+            ]
+          },
+          {
+            "id": 2002,
+            "gc_name": "Honda Mobil PT",
+            "children": [
+              {
+                "id": 103,
+                "name": "DEMO-BC-103",
+                "branch_id": 3,
+                "branch_name": "Ekatunggal Medan",
+                "branch_city": "Medan"
+              }
+            ]
+          },
+          {
+            "id": 2003,
+            "gc_name": "Honda Music PT",
+            "children": [
+              {
+                "id": 104,
+                "name": "DEMO-BC-104",
+                "branch_id": 4,
+                "branch_name": "Ekatunggal Sidoarjo",
+                "branch_city": "Sidoarjo"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

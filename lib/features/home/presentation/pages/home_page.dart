@@ -13,9 +13,9 @@ import 'package:ekaplus_ekatunggal/features/branch/presentation/utils/branch_ima
 import 'package:ekaplus_ekatunggal/features/home/presentation/widgets/home_slider_widget.dart';
 import 'package:ekaplus_ekatunggal/features/invoice/presentation/cubit/invoice_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/invoice/presentation/pages/invoice_page.dart';
-import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/customer_point_summary_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/member/domain/entities/active_member_company.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/cubit/sales_order_cubit.dart';
@@ -29,6 +29,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:ekaplus_ekatunggal/injection.dart';
 import 'dart:math' as math;
 
 class HomePage extends StatefulWidget {
@@ -40,15 +41,14 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late final CustomerPointSummaryCubit _points;
-  int? _loadedGpid;
-  String? _loadedBcid;
+  String? _loadedScope;
   int? _loadedPromotionBranchId;
   bool _promotionLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    _points = CustomerPointSummaryCubit(LoyaltyService());
+    _points = CustomerPointSummaryCubit(myinjection<EkapoinRepository>());
     context.read<BannerCubit>().fetchBanners();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<ArticleCubit>().load();
@@ -61,21 +61,11 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  String? _bcid(ActiveMemberCompany? company) {
-    final code = company?.branchCustomerCode?.trim() ?? '';
-    if (code.isNotEmpty) return code;
-    final id = company?.branchCustomerId;
-    return id == null || id <= 0 ? null : '$id';
-  }
-
-  void _syncPoints(ActiveMemberCompany? company) {
-    final gpid = company?.gpidId;
-    final bcid = _bcid(company);
-    if (gpid == _loadedGpid && bcid == _loadedBcid) return;
-    _loadedGpid = gpid;
-    _loadedBcid = bcid;
+  void _syncPoints(CustomerContext? scope) {
+    if (scope?.identity == _loadedScope) return;
+    _loadedScope = scope?.identity;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _points.load(gpid, bcid: bcid);
+      if (mounted) _points.loadScope(scope);
     });
   }
 
@@ -104,8 +94,8 @@ class _HomePageState extends State<HomePage> {
     ]);
     if (!mounted) return;
     final state = context.read<ActiveCompanyCubit>().state;
-    final company = state is ActiveCompanyReady ? state.activeCompany : null;
-    await _points.load(company?.gpidId, bcid: _bcid(company));
+    final scope = state is ActiveCompanyReady ? state.activeContext : null;
+    await _points.loadScope(scope, forceRefresh: true);
   }
 
   void _openOrders() {
@@ -131,16 +121,18 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _buildHome(context);
+
+  Widget _buildHome(BuildContext context) {
     return BlocBuilder<AuthSessionCubit, AuthSessionState>(
       builder: (context, auth) {
         final loggedIn = auth is AuthSessionAuthenticated;
         return BlocBuilder<ActiveCompanyCubit, ActiveCompanyState>(
           builder: (context, companyState) {
-            final company = companyState is ActiveCompanyReady
-                ? companyState.activeCompany
+            final scope = companyState is ActiveCompanyReady
+                ? companyState.activeContext
                 : null;
-            _syncPoints(loggedIn ? company : null);
+            _syncPoints(loggedIn ? scope : null);
             final branchState = context.watch<SelectedBranchCubit>().state;
             final branch = branchState.selectedBranch;
             _syncPromotions(branch?.id);
@@ -171,7 +163,7 @@ class _HomePageState extends State<HomePage> {
 
                             children: [
                               _HomeHero(
-                                company: company,
+                                scope: scope,
                                 retryBanner: () =>
                                     context.read<BannerCubit>().fetchBanners(),
                                 selectCompany: () => loggedIn
@@ -183,24 +175,22 @@ class _HomePageState extends State<HomePage> {
                                 _LoyaltyCard(
                                   loggedIn: loggedIn,
                                   companyState: companyState,
-                                  company: company,
-                                  bcid: _bcid(company),
+                                  scope: scope,
                                   login: () => context.pushNamed('login'),
                                   addCompany: () =>
                                       context.pushNamed('companySelection'),
-                                  retry: () => _points.load(
-                                    company?.gpidId,
-                                    bcid: _bcid(company),
+                                  retry: () => _points.loadScope(
+                                    scope,
+                                    forceRefresh: true,
                                   ),
-                                  details: company == null
+                                  details: scope == null
                                       ? null
                                       : () => context.pushNamed(
                                           'loyalty-calculation-detail',
                                           extra: {
-                                            'gpid': company.gpidId,
-                                            'bcid': _bcid(company),
-                                            'groupParentCode': company.gpCode,
-                                            'groupParentName': company.gpName,
+                                            'scope': scope,
+                                            'groupParentName':
+                                                scope.displayName,
                                           },
                                         ),
                                 ),
@@ -279,12 +269,12 @@ class _Banner extends StatelessWidget {
 
 class _HomeHero extends StatelessWidget {
   const _HomeHero({
-    required this.company,
+    required this.scope,
     required this.retryBanner,
     required this.selectCompany,
   });
 
-  final ActiveMemberCompany? company;
+  final CustomerContext? scope;
   final VoidCallback retryBanner;
   final VoidCallback selectCompany;
 
@@ -313,7 +303,7 @@ class _HomeHero extends StatelessWidget {
               top: companyCardTop,
               left: 0,
               right: 0,
-              child: _CompanyPickerCard(company: company, onTap: selectCompany),
+              child: _CompanyPickerCard(scope: scope, onTap: selectCompany),
             ),
           ],
         ),
@@ -323,26 +313,15 @@ class _HomeHero extends StatelessWidget {
 }
 
 class _CompanyPickerCard extends StatelessWidget {
-  const _CompanyPickerCard({required this.company, required this.onTap});
+  const _CompanyPickerCard({required this.scope, required this.onTap});
 
-  final ActiveMemberCompany? company;
+  final CustomerContext? scope;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final gcName = (company?.gcName ?? '').trim();
-    final registeredName = (company?.customerCompanyName ?? '').trim();
-    final companyName = gcName.isNotEmpty
-        ? gcName
-        : registeredName.isNotEmpty
-        ? registeredName
-        : company?.displayName ?? 'Pilih Customer';
-    final city = (company?.branchCity ?? '').trim();
-    final subtitle = company == null
-        ? 'Ketuk untuk memilih customer'
-        : city.isEmpty
-        ? 'Customer aktif'
-        : 'Customer aktif • $city';
+    final companyName = scope?.displayName ?? 'Pilih Customer';
+    final subtitle = scope?.subtitle ?? 'Ketuk untuk memilih customer';
 
     return _Card(
       onTap: onTap,
@@ -409,8 +388,7 @@ class _LoyaltyCard extends StatelessWidget {
   const _LoyaltyCard({
     required this.loggedIn,
     required this.companyState,
-    required this.company,
-    required this.bcid,
+    required this.scope,
     required this.login,
     required this.addCompany,
     required this.retry,
@@ -418,8 +396,7 @@ class _LoyaltyCard extends StatelessWidget {
   });
   final bool loggedIn;
   final ActiveCompanyState companyState;
-  final ActiveMemberCompany? company;
-  final String? bcid;
+  final CustomerContext? scope;
   final VoidCallback login;
   final VoidCallback addCompany;
   final VoidCallback retry;
@@ -427,6 +404,79 @@ class _LoyaltyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget pointContent(int points) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Image.asset(
+            'assets/icons/icon_medali.png',
+            width: 61,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('EKAPOINT', style: _loyaltyTitle),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    NumberFormat.decimalPattern('id_ID').format(points),
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 34,
+                      height: 1.05,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'Poin Tersedia',
+                  style: TextStyle(
+                    color: Color(0xFF9E9E9E),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: details,
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 2, vertical: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Rincian Poin',
+                    style: TextStyle(
+                      color: Color(0xFFD43D45),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Color(0xFFD43D45),
+                    size: 16,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     Widget child;
     if (!loggedIn) {
       child = _LoyaltyPrompt(
@@ -438,7 +488,7 @@ class _LoyaltyCard extends StatelessWidget {
     } else if (companyState is ActiveCompanyLoading ||
         companyState is ActiveCompanyInitial) {
       child = const _LoyaltyShimmer();
-    } else if (company == null || company!.gpidId == null || bcid == null) {
+    } else if (scope == null) {
       child = _LoyaltyPrompt(
         title: 'Perusahaan belum terhubung',
         message: 'Tambahkan perusahaan untuk melihat saldo EkaPoint.',
@@ -460,78 +510,7 @@ class _LoyaltyCard extends StatelessWidget {
               action: retry,
             );
           }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Image.asset(
-                'assets/icons/icon_medali.png',
-                width: 61,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('EKAPOINT', style: _loyaltyTitle),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        NumberFormat.decimalPattern(
-                          'id_ID',
-                        ).format(state.availablePoint),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: Colors.black,
-                          fontSize: 34,
-                          height: 1.05,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Poin Tersedia',
-                      style: TextStyle(
-                        color: Color(0xFF9E9E9E),
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              InkWell(
-                onTap: details,
-                borderRadius: BorderRadius.circular(10),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2, vertical: 12),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Rincian Poin',
-                        style: TextStyle(
-                          color: Color(0xFFD43D45),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        color: Color(0xFFD43D45),
-                        size: 16,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
+          return pointContent(state.availablePoint);
         },
       );
     }

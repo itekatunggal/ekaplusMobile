@@ -13,11 +13,13 @@ class CustomerLoyaltyPointCard extends StatelessWidget {
     required this.onCatalogTap,
     required this.onDetailTap,
     required this.onRetry,
+    this.demoPoints,
   });
 
   final VoidCallback? onCatalogTap;
   final VoidCallback? onDetailTap;
   final VoidCallback onRetry;
+  final int? demoPoints;
 
   @override
   Widget build(BuildContext context) {
@@ -26,27 +28,37 @@ class CustomerLoyaltyPointCard extends StatelessWidget {
       children: [
         const CustomerSectionTitle(title: 'EkaPoint & Hadiah'),
         const SizedBox(height: 8),
-        BlocBuilder<CustomerPointSummaryCubit, CustomerPointSummaryState>(
-          builder: (context, state) => Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 126),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                transform: GradientRotation(82 * math.pi / 180),
-                colors: [Color(0xFFFDECC5), Color(0xFFFFFDF9)],
-                stops: [0.43, 0.76],
-              ),
-              borderRadius: BorderRadius.circular(18),
+        if (demoPoints != null)
+          _buildCard(
+            CustomerPointSummaryState(
+              status: CustomerPointSummaryStatus.success,
+              availablePoint: demoPoints!,
             ),
-            child: _content(state),
+          )
+        else
+          BlocBuilder<CustomerPointSummaryCubit, CustomerPointSummaryState>(
+            builder: (context, state) => _buildCard(state),
           ),
-        ),
       ],
     );
   }
+
+  Widget _buildCard(CustomerPointSummaryState state) => Container(
+    width: double.infinity,
+    constraints: const BoxConstraints(minHeight: 126),
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        transform: GradientRotation(82 * math.pi / 180),
+        colors: [Color(0xFFFDECC5), Color(0xFFFFFDF9)],
+        stops: [0.43, 0.76],
+      ),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: _content(state),
+  );
 
   Widget _content(CustomerPointSummaryState state) {
     if (state.status == CustomerPointSummaryStatus.initial ||

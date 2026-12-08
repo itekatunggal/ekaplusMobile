@@ -76,6 +76,11 @@ import 'package:ekaplus_ekatunggal/features/member/domain/usecases/get_approved_
 import 'package:ekaplus_ekatunggal/features/member/domain/usecases/get_active_member_companies_by_user_id.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/member_registration_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
+import 'package:ekaplus_ekatunggal/features/member/data/repositories/customer_context_repository_impl.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/repositories/customer_context_repository.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/data/repositories/ekapoin_repository_impl.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 
 // CATEGORY
 import 'package:ekaplus_ekatunggal/features/category/data/datasources/category_remote_datasource.dart';
@@ -158,7 +163,10 @@ Future<void> init() async {
   );
 
   myinjection.registerLazySingleton<ActiveCompanyCubit>(
-    () => ActiveCompanyCubit(getActiveMemberCompaniesByUserId: myinjection()),
+    () => ActiveCompanyCubit(
+      customerContextRepository: myinjection(),
+      ekapoinRepository: myinjection(),
+    ),
   );
 
   // ProductBloc as Singleton
@@ -286,6 +294,16 @@ Future<void> init() async {
 
   myinjection.registerLazySingleton<MemberRepository>(
     () => MemberRepositoryImplementation(remoteDataSource: myinjection()),
+  );
+
+  myinjection.registerLazySingleton<LoyaltyService>(() => LoyaltyService());
+  myinjection.registerLazySingleton<CustomerContextRepository>(
+    () => CustomerContextRepositoryImpl(
+      profile: FeatureFlags.customerContextProfile,
+    ),
+  );
+  myinjection.registerLazySingleton<EkapoinRepository>(
+    EkapoinRepositoryImpl.new,
   );
 
   // ============================================

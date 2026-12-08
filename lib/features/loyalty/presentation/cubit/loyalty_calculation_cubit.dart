@@ -2,6 +2,8 @@ import 'package:ekaplus_ekatunggal/core/data/dummy_json_loader.dart';
 import 'package:bloc/bloc.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:flutter/foundation.dart';
 
 enum LoyaltyCalculationStatus { initial, loading, success, failure }
@@ -12,23 +14,35 @@ class LoyaltyCalculationState {
     this.ledger,
     this.activities = const [],
     this.categoryIcons = const {},
+    this.categoryPoints = const {},
+    this.categorySources = const [],
+    this.isDemo = false,
   });
 
   final LoyaltyCalculationStatus status;
   final LoyaltyLedger? ledger;
   final List<LoyaltyPointActivity> activities;
   final Map<String, String> categoryIcons;
+  final Map<String, int> categoryPoints;
+  final List<LoyaltyCategorySource> categorySources;
+  final bool isDemo;
 
   LoyaltyCalculationState copyWith({
     LoyaltyCalculationStatus? status,
     LoyaltyLedger? ledger,
     List<LoyaltyPointActivity>? activities,
     Map<String, String>? categoryIcons,
+    Map<String, int>? categoryPoints,
+    List<LoyaltyCategorySource>? categorySources,
+    bool? isDemo,
   }) => LoyaltyCalculationState(
     status: status ?? this.status,
     ledger: ledger ?? this.ledger,
     activities: activities ?? this.activities,
     categoryIcons: categoryIcons ?? this.categoryIcons,
+    categoryPoints: categoryPoints ?? this.categoryPoints,
+    categorySources: categorySources ?? this.categorySources,
+    isDemo: isDemo ?? this.isDemo,
   );
 }
 
@@ -38,12 +52,26 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
     this.gpid, {
     this.bcid,
     this.useDummyData = kDebugMode,
-  }) : super(const LoyaltyCalculationState());
+    this.demoState,
+  }) : _repository = null,
+       scope = null,
+       super(const LoyaltyCalculationState());
 
-  final LoyaltyService _service;
+  LoyaltyCalculationCubit.scoped(this._repository, this.scope)
+    : _service = null,
+      gpid = scope?.gpid ?? 0,
+      bcid = scope?.branchCustomerCode ?? scope?.bcid?.toString(),
+      useDummyData = false,
+      demoState = null,
+      super(const LoyaltyCalculationState());
+
+  final LoyaltyService? _service;
+  final EkapoinRepository? _repository;
+  final CustomerContext? scope;
   final int gpid;
   final String? bcid;
   final bool useDummyData;
+  final LoyaltyCalculationState? demoState;
   int _calculationRequestVersion = 0;
 
   Future<void> load() async {
@@ -52,9 +80,43 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
 
   Future<void> loadCalculation() async {
     final version = ++_calculationRequestVersion;
+    if (demoState != null) {
+      emit(demoState!);
+      return;
+    }
     final hasExistingData = state.status == LoyaltyCalculationStatus.success;
     if (!hasExistingData) {
       emit(state.copyWith(status: LoyaltyCalculationStatus.loading));
+    }
+    if (_repository != null && scope != null) {
+      try {
+        final snapshot = await _repository.getSnapshot(
+          scope!,
+          forceRefresh: hasExistingData,
+        );
+        if (version != _calculationRequestVersion || isClosed) return;
+        emit(
+          LoyaltyCalculationState(
+            status: LoyaltyCalculationStatus.success,
+            ledger: snapshot.ledger,
+            activities: snapshot.activities,
+            categoryPoints: snapshot.categoryPoints,
+            categorySources: snapshot.categorySources,
+            isDemo: snapshot.isDemo,
+          ),
+        );
+      } catch (_) {
+        if (version != _calculationRequestVersion || isClosed) return;
+        if (!hasExistingData) {
+          emit(state.copyWith(status: LoyaltyCalculationStatus.failure));
+        }
+      }
+      return;
+    }
+    final service = _service;
+    if (service == null) {
+      emit(state.copyWith(status: LoyaltyCalculationStatus.failure));
+      return;
     }
     if (useDummyData) {
       try {
@@ -69,7 +131,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
         return;
       }
       try {
-        final categoryIcons = await _service.getCategoryIcons();
+        final categoryIcons = await service.getCategoryIcons();
         if (version != _calculationRequestVersion || isClosed) return;
         emit(state.copyWith(categoryIcons: categoryIcons));
       } catch (_) {
@@ -80,15 +142,15 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
     try {
       final normalizedBcid = bcid?.trim() ?? '';
       final results = await Future.wait<Object?>([
-        _service.getActiveLedger(gpid),
-        _service.getLedgerHistory(gpid),
+        service.getActiveLedger(gpid),
+        service.getLedgerHistory(gpid),
         if (normalizedBcid.isNotEmpty)
-          _service
+          service
               .getHistory(normalizedBcid, limit: 100)
               .catchError((_) => <LoyaltyRedemption>[])
         else
           Future.value(const <LoyaltyRedemption>[]),
-        _service.getCategoryIcons().catchError((_) => <String, String>{}),
+        service.getCategoryIcons().catchError((_) => <String, String>{}),
       ]);
       final ledger = results[0] as LoyaltyLedger?;
       final ledgers = results[1] as List<LoyaltyLedger>;
@@ -98,7 +160,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
 
       final detailGroups = await Future.wait(
         ledgers.map(
-          (item) => _service
+          (item) => service
               .getCalculationDetails(item.calculationId)
               .catchError((_) => <LoyaltyEarningDetail>[]),
         ),

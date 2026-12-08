@@ -19,6 +19,8 @@ import 'package:ekaplus_ekatunggal/features/member/presentation/pages/company_se
 import 'package:ekaplus_ekatunggal/features/member/presentation/pages/add_bcid_page.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/member_registration.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/active_member_company.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/enums/member_registration_intent.dart';
 import 'package:ekaplus_ekatunggal/features/auth/domain/entities/user.dart';
 import 'package:ekaplus_ekatunggal/features/auth/domain/usecases/change_password.dart';
@@ -311,6 +313,9 @@ class MyRouter {
         path: '/customer/points/calculation',
         name: 'loyalty-calculation-detail',
         builder: (context, state) {
+          final scope =
+              (state.extra as Map<String, dynamic>?)?['scope']
+                  as CustomerContext?;
           final rawGpid = (state.extra as Map<String, dynamic>?)?['gpid'];
           final bcid = (state.extra as Map<String, dynamic>?)?['bcid']
               ?.toString();
@@ -324,9 +329,17 @@ class MyRouter {
               ? rawGpid
               : int.tryParse(rawGpid?.toString() ?? '') ?? 0;
           return BlocProvider(
-            create: (_) =>
-                LoyaltyCalculationCubit(LoyaltyService(), gpid, bcid: bcid)
-                  ..load(),
+            create: (_) => scope != null
+                ? (LoyaltyCalculationCubit.scoped(
+                    myinjection<EkapoinRepository>(),
+                    scope,
+                  )..load())
+                : (LoyaltyCalculationCubit(
+                    myinjection<LoyaltyService>(),
+                    gpid,
+                    bcid: bcid,
+                    useDummyData: false,
+                  )..load()),
             child: LoyaltyCalculationDetailPage(
               groupParentCode: groupParentCode,
               groupParentName: groupParentName,

@@ -196,7 +196,7 @@ class _EkaplusAppState extends State<EkaplusApp> {
                 context
                     .read<SelectedBranchCubit>()
                     .syncWithActiveCustomerBranch(
-                      state.activeCompany?.branchId,
+                      state.isDemo ? null : state.activeCompany?.branchId,
                     );
               } else if (state is ActiveCompanyInitial) {
                 context

@@ -14,6 +14,12 @@ abstract final class FeatureFlags {
   static const bool useDummyPromotions = true;
   static const bool useDummyArticles = true;
 
+  /// Selects a membership profile from the current customer-context response.
+  static const String customerContextProfile = String.fromEnvironment(
+    'EKAPLUS_CUSTOMER_CONTEXT_PROFILE',
+    defaultValue: 'gp_owner',
+  );
+
   static bool isHiddenProductRouteName(String routeName) {
     return switch (routeName) {
       'search' => !showProductSearch,

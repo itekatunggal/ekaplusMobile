@@ -183,6 +183,12 @@ class LoyaltyPointActivity {
     required this.type,
     this.occurredAt,
     this.categoryPoints = const {},
+    this.gpid,
+    this.gcid,
+    this.bcid,
+    this.branchId,
+    this.branchCustomerCode,
+    this.categorySources = const [],
   });
 
   final String id;
@@ -192,6 +198,32 @@ class LoyaltyPointActivity {
   final LoyaltyPointActivityType type;
   final DateTime? occurredAt;
   final Map<String, int> categoryPoints;
+  final int? gpid;
+  final int? gcid;
+  final int? bcid;
+  final int? branchId;
+  final String? branchCustomerCode;
+  final List<LoyaltyCategorySource> categorySources;
+}
+
+class LoyaltyCategorySource {
+  const LoyaltyCategorySource({
+    required this.category,
+    required this.awardedPoint,
+    required this.bcid,
+    required this.branchCustomerCode,
+    this.branchId,
+    this.companyName,
+    this.branchCity,
+  });
+
+  final String category;
+  final int awardedPoint;
+  final int bcid;
+  final String branchCustomerCode;
+  final int? branchId;
+  final String? companyName;
+  final String? branchCity;
 }
 
 class LoyaltyPurchaseSource {

@@ -4,16 +4,17 @@ import 'package:ekaplus_ekatunggal/features/customer/data/models/customer_credit
 import 'package:ekaplus_ekatunggal/features/customer/data/services/customer_credit_limit_service.dart';
 import 'package:ekaplus_ekatunggal/features/customer/presentation/widgets/customer_menu_section.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/active_member_company.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:flutter/material.dart';
 
 class CustomerCompanyCard extends StatefulWidget {
   const CustomerCompanyCard({
     super.key,
-    required this.company,
+    required this.contextItem,
     required this.onChangeCompany,
   });
 
-  final ActiveMemberCompany company;
+  final CustomerContext contextItem;
   final VoidCallback onChangeCompany;
 
   @override
@@ -21,29 +22,20 @@ class CustomerCompanyCard extends StatefulWidget {
 }
 
 class _CustomerCompanyCardState extends State<CustomerCompanyCard> {
-  ActiveMemberCompany get company => widget.company;
+  CustomerContext get contextItem => widget.contextItem;
 
   String get _initials {
-    final source = (company.gcName ?? company.customerCompanyName ?? 'ET')
-        .trim();
+    final source = contextItem.displayName.trim();
     final words = source.split(RegExp(r'\s+')).where((word) => word.isNotEmpty);
     return words.take(2).map((word) => word[0]).join().toUpperCase();
   }
 
   String get _companyName {
-    final name = (company.gcName ?? company.customerCompanyName ?? '').trim();
-    return name.isEmpty ? company.displayName : name;
+    return contextItem.displayName;
   }
 
   String get _companyMeta {
-    final branch = (company.branchName ?? '').trim();
-    final city = (company.branchCity ?? '').trim();
-
-    if (branch.isEmpty) {
-      return city.isEmpty ? 'Cabang Utama' : city;
-    }
-
-    return city.isEmpty ? branch : '$branch ($city)';
+    return contextItem.subtitle;
   }
 
   @override

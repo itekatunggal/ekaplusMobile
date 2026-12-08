@@ -6,17 +6,19 @@ import 'package:ekaplus_ekatunggal/features/customer/presentation/widgets/custom
 import 'package:ekaplus_ekatunggal/features/customer/presentation/pages/customer_credit_detail_page.dart';
 import 'package:ekaplus_ekatunggal/features/invoice/presentation/cubit/invoice_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/invoice/presentation/pages/invoice_page.dart';
-import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/customer_point_summary_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/customer_loyalty_point_card.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/loyalty_scope_picker_sheet.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/member/domain/entities/active_member_company.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/cubit/sales_order_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/sales_order_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:ekaplus_ekatunggal/injection.dart';
 
 class CustomerPage extends StatefulWidget {
   const CustomerPage({super.key});
@@ -32,14 +34,15 @@ class _CustomerPageState extends State<CustomerPage> {
 
   int _creditReloadKey = 0;
   late final CustomerPointSummaryCubit _pointSummaryCubit;
-  String? _loyaltyBcid;
-  int? _loyaltyGpid;
+  String? _loyaltyScope;
   ActiveCompanyReady? _lastReadyState;
 
   @override
   void initState() {
     super.initState();
-    _pointSummaryCubit = CustomerPointSummaryCubit(LoyaltyService());
+    _pointSummaryCubit = CustomerPointSummaryCubit(
+      myinjection<EkapoinRepository>(),
+    );
   }
 
   @override
@@ -48,22 +51,11 @@ class _CustomerPageState extends State<CustomerPage> {
     super.dispose();
   }
 
-  String? _customerBcid(ActiveMemberCompany? company) {
-    if (company == null) return null;
-    final code = company.branchCustomerCode?.trim() ?? '';
-    if (code.isNotEmpty) return code;
-    final id = company.branchCustomerId;
-    return id == null || id <= 0 ? null : id.toString();
-  }
-
-  void _syncPointSummary(ActiveMemberCompany? company) {
-    final bcid = _customerBcid(company);
-    final gpid = company?.gpidId;
-    if (bcid == _loyaltyBcid && gpid == _loyaltyGpid) return;
-    _loyaltyBcid = bcid;
-    _loyaltyGpid = gpid;
+  void _syncPointSummary(CustomerContext? scope) {
+    if (scope?.identity == _loyaltyScope) return;
+    _loyaltyScope = scope?.identity;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _pointSummaryCubit.load(gpid, bcid: bcid);
+      if (mounted) _pointSummaryCubit.loadScope(scope);
     });
   }
 
@@ -103,19 +95,18 @@ class _CustomerPageState extends State<CustomerPage> {
     if (!mounted) return;
     final state = companyCubit.state;
     if (state is ActiveCompanyReady) _lastReadyState = state;
-    final company = state is ActiveCompanyReady
-        ? state.activeCompany
-        : _lastReadyState?.activeCompany;
-    await _pointSummaryCubit.load(
-      company?.gpidId,
-      bcid: _customerBcid(company),
-    );
+    final scope = state is ActiveCompanyReady
+        ? state.activeContext
+        : _lastReadyState?.activeContext;
+    await _pointSummaryCubit.loadScope(scope, forceRefresh: true);
     if (!mounted) return;
     setState(() => _creditReloadKey++);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _buildCustomer(context);
+
+  Widget _buildCustomer(BuildContext context) {
     return BlocConsumer<ActiveCompanyCubit, ActiveCompanyState>(
       listener: (context, state) {
         if (state is ActiveCompanyError) {
@@ -133,7 +124,8 @@ class _CustomerPageState extends State<CustomerPage> {
             : _lastReadyState;
 
         final activeCompany = readyState?.activeCompany;
-        _syncPointSummary(activeCompany);
+        final activeContext = readyState?.activeContext;
+        _syncPointSummary(activeContext);
 
         return BlocProvider<CustomerPointSummaryCubit>.value(
           value: _pointSummaryCubit,
@@ -192,9 +184,9 @@ class _CustomerPageState extends State<CustomerPage> {
                       parent: BouncingScrollPhysics(),
                     ),
                     children: [
-                      activeCompany != null
+                      activeContext != null
                           ? CustomerCompanyCard(
-                              company: activeCompany,
+                              contextItem: activeContext,
                               onChangeCompany: () => context.pushNamed(
                                 'memberList',
                                 extra: {'initialTabIndex': 1},
@@ -216,26 +208,39 @@ class _CustomerPageState extends State<CustomerPage> {
 
                       const SizedBox(height: 14),
 
-                      if (activeCompany != null &&
-                          _loyaltyBcid != null &&
-                          _loyaltyGpid != null) ...[
+                      if (activeContext != null) ...[
                         CustomerLoyaltyPointCard(
-                          onCatalogTap: () => context.pushNamed(
-                            'loyalty-rewards',
-                            extra: {'bcid': _loyaltyBcid},
-                          ),
-                          onDetailTap: () => context.pushNamed(
-                            'loyalty-calculation-detail',
-                            extra: {
-                              'gpid': _loyaltyGpid,
-                              'bcid': _loyaltyBcid,
-                              'groupParentCode': activeCompany.gpCode,
-                              'groupParentName': activeCompany.gpName,
-                            },
-                          ),
-                          onRetry: () => _pointSummaryCubit.load(
-                            _loyaltyGpid,
-                            bcid: _loyaltyBcid,
+                          onCatalogTap:
+                              readyState?.isDemo != true &&
+                                  activeContext.isBranch &&
+                                  activeCompany != null
+                              ? () => context.pushNamed(
+                                  'loyalty-rewards',
+                                  extra: {
+                                    'bcid':
+                                        activeContext.branchCustomerCode ??
+                                        activeContext.bcid?.toString(),
+                                  },
+                                )
+                              : null,
+                          onDetailTap: () async {
+                            final selected = await showLoyaltyScopePicker(
+                              context,
+                              contexts: readyState!.availableContexts,
+                              repository: myinjection<EkapoinRepository>(),
+                            );
+                            if (!context.mounted || selected == null) return;
+                            context.pushNamed(
+                              'loyalty-calculation-detail',
+                              extra: {
+                                'scope': selected,
+                                'groupParentName': selected.displayName,
+                              },
+                            );
+                          },
+                          onRetry: () => _pointSummaryCubit.loadScope(
+                            activeContext,
+                            forceRefresh: true,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -268,10 +273,10 @@ class _CustomerPageState extends State<CustomerPage> {
                             title: 'Daftar Perusahaan & Cabang',
                             subtitle: readyState == null
                                 ? 'Kelola entitas bisnis terhubung'
-                                : '${readyState.companies.length} entitas bisnis terhubung',
+                                : '${readyState.availableContexts.length} entitas bisnis terhubung',
                             badge: readyState == null
                                 ? null
-                                : '${readyState.companies.length} Entitas',
+                                : '${readyState.availableContexts.length} Entitas',
                             onTap: () => context.pushNamed(
                               'memberList',
                               extra: {'initialTabIndex': 1},
