@@ -85,6 +85,7 @@
       {
         "id": 1001,
         "gp_name": "Honda Group",
+        "payment_term": 30,
         "children": [
           {
             "id": 2001,

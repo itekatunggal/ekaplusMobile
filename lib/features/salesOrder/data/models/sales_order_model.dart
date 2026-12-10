@@ -1,3 +1,5 @@
+import 'sales_order_detail_model.dart';
+
 class SalesOrder {
   const SalesOrder({
     required this.name,
@@ -11,6 +13,11 @@ class SalesOrder {
     required this.perDelivered,
     required this.perBilled,
     required this.deliveryProgressLabel,
+    this.gpid = 0,
+    this.companyId = 0,
+    this.bcid = 0,
+    this.branch = '-',
+    this.raw = const {},
   });
   final String name,
       customer,
@@ -20,7 +27,10 @@ class SalesOrder {
       status,
       currency,
       deliveryProgressLabel;
+  final int gpid, companyId, bcid;
+  final String branch;
   final double grandTotal, perDelivered, perBilled;
+  final Map<String, dynamic> raw;
   factory SalesOrder.fromJson(Map<String, dynamic> json) => SalesOrder(
     name: _text(json['name']),
     customer: _text(json['customer']),
@@ -33,7 +43,88 @@ class SalesOrder {
     perDelivered: _percent(json['per_delivered']),
     perBilled: _percent(json['per_billed']),
     deliveryProgressLabel: _text(json['delivery_progress_label']),
+    gpid: _number(json['gpid']).toInt(),
+    companyId: _number(json['company_id']).toInt(),
+    bcid: _number(json['bcid']).toInt(),
+    branch: _text(json['branch']),
+    raw: Map<String, dynamic>.unmodifiable(json),
   );
+
+  Map<String, dynamic> toDetailMap() {
+    final detail = SalesOrderDetail.fromJson(raw).toDetailMap();
+    detail['status'] = status;
+
+    final rawItems = (raw['items'] as List? ?? const [])
+        .whereType<Map>()
+        .toList(growable: false);
+    final mappedItems = (detail['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+    for (
+      var index = 0;
+      index < rawItems.length && index < mappedItems.length;
+      index++
+    ) {
+      final itemDetail = rawItems[index]['detail'];
+      mappedItems[index]['responseDetail'] = itemDetail is Map
+          ? Map<String, dynamic>.from(itemDetail)
+          : _buildItemResponse(Map<String, dynamic>.from(rawItems[index]));
+    }
+    detail['items'] = mappedItems;
+    return detail;
+  }
+
+  Map<String, dynamic> _buildItemResponse(Map<String, dynamic> item) {
+    final itemCode = item['item_code']?.toString() ?? '';
+    List<Map<String, dynamic>> histories(String key, {required bool invoice}) {
+      return (raw[key] as List? ?? const [])
+          .whereType<Map>()
+          .map((document) => Map<String, dynamic>.from(document))
+          .expand((document) {
+            final matchingItems = (document['items'] as List? ?? const [])
+                .whereType<Map>()
+                .map((row) => Map<String, dynamic>.from(row))
+                .where((row) => row['item_code']?.toString() == itemCode);
+            return matchingItems.map(
+              (row) => <String, dynamic>{
+                'document': document['document'] ?? document['name'],
+                'posting_date': document['posting_date'],
+                'status': document['status'],
+                'currency': document['currency'] ?? raw['currency'] ?? 'IDR',
+                'is_return': document['is_return'] ?? false,
+                'update_stock': invoice
+                    ? document['update_stock'] ?? false
+                    : true,
+                'item': {
+                  'qty': row['qty'],
+                  'uom': row['uom'],
+                  'amount': row['amount'] ?? 0,
+                },
+              },
+            );
+          })
+          .toList(growable: false);
+    }
+
+    return {
+      'sales_order': {'name': name},
+      'item': item,
+      'history_scope': {'delivery_notes': 'full', 'sales_invoices': 'full'},
+      'history_note': {
+        'delivery_notes': 'Riwayat pengiriman dari response Sales Order',
+        'sales_invoices': 'Riwayat invoice dari response Sales Order',
+      },
+      'delivery_notes': histories('delivery_notes', invoice: false),
+      'sales_invoices': histories('sales_invoices', invoice: true),
+    };
+  }
+}
+
+class SalesOrderOverviewData {
+  const SalesOrderOverviewData({required this.orders});
+
+  final List<SalesOrder> orders;
 }
 
 class SalesOrderPageData {

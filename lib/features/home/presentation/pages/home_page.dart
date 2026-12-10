@@ -18,8 +18,7 @@ import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/customer_
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
-import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/cubit/sales_order_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/sales_order_page.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/order_menu_page.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/cubit/promotion_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/widgets/promotion_card.dart';
 import 'package:ekaplus_ekatunggal/features/article/presentation/cubit/article_cubit.dart';
@@ -99,14 +98,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openOrders() {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BlocProvider(
-          create: (_) => SalesOrderCubit(),
-          child: const SalesOrderPage(),
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const OrderMenuPage()));
   }
 
   void _openInvoices() {

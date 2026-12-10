@@ -14,7 +14,11 @@ import 'package:shimmer/shimmer.dart';
 import 'sales_order_detail_page.dart';
 
 class SalesOrderPage extends StatefulWidget {
-  const SalesOrderPage({super.key});
+  const SalesOrderPage({super.key, this.initialSection = 0})
+    : assert(initialSection == 0 || initialSection == 1);
+
+  final int initialSection;
+
   @override
   State<SalesOrderPage> createState() => _SalesOrderPageState();
 }
@@ -24,7 +28,7 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
   final _scrollController = ScrollController();
   final _service = SalesOrderService();
   Timer? _debounce;
-  int _section = 0;
+  late int _section;
   String? _status;
   bool _onlyOverdue = false,
       _pendingLoading = false,
@@ -49,6 +53,7 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
   @override
   void initState() {
     super.initState();
+    _section = widget.initialSection;
     _scrollController.addListener(_onScroll);
     Future.microtask(_initialize);
   }
@@ -78,10 +83,14 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
     }
     _credential = await BranchCredentialService().fetchCredential(_branchCode);
     if (!mounted) return;
-    context.read<SalesOrderCubit>().loadSalesOrder(
-      branchCode: _branchCode,
-      bcid: _bcid,
-    );
+    if (_section == 0) {
+      context.read<SalesOrderCubit>().loadSalesOrder(
+        branchCode: _branchCode,
+        bcid: _bcid,
+      );
+    } else {
+      await _loadPending();
+    }
   }
 
   void _onScroll() {

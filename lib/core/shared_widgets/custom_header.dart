@@ -309,27 +309,32 @@ class _HeaderBackgroundPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(bounds);
 
-    // WARNA ASLI _EkaHeaderPainter: #850532 -> #990033 -> #690322.
-    // Palet tetap, sesuai desain hasil generate awal.
+    if (baseColor == AppColors.primaryColor) {
+      _paintDetailSalesOrderArtwork(canvas, size);
+      canvas.restore();
+      return;
+    }
+
+    // Palet maroon dari detail-sales-order.html.
     canvas.drawRect(
       bounds,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF850532), Color(0xFF990033), Color(0xFF690322)],
-          stops: [0, 0.52, 1],
+          colors: [Color(0xFF640628), Color(0xFF6D062E), Color(0xFF5E0528)],
+          stops: [0, .7, 1],
         ).createShader(bounds),
     );
 
-    // Cahaya dasar asli: merah maroon lembut, bukan warna baru.
+    // Cahaya merah lembut dengan warna dari artwork referensi.
     canvas.drawRect(
       bounds,
       Paint()
         ..shader = const RadialGradient(
           center: Alignment(0.12, 0.05),
           radius: 0.9,
-          colors: [Color(0x70D80042), Color(0x00D80042)],
+          colors: [Color(0x70FF0049), Color(0x00FF0049)],
           stops: [0, 1],
         ).createShader(bounds),
     );
@@ -341,7 +346,7 @@ class _HeaderBackgroundPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x00600024), Color(0x38600024)],
+          colors: [Color(0x00670729), Color(0x38670729)],
         ).createShader(bounds),
     );
 
@@ -414,7 +419,7 @@ class _HeaderBackgroundPainter extends CustomPainter {
 
     final curveBounds = Rect.fromLTRB(w * .16, h * .08, w * 1.09, h * 1.16);
 
-    // Aura halus mengikuti tepi atas; warna turunan dari palet awal.
+    // Aura halus mengikuti tepi atas.
     canvas.drawPath(
       upper,
       Paint()
@@ -425,27 +430,21 @@ class _HeaderBackgroundPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
-          colors: [Color(0x00D80042), Color(0x20DA0043), Color(0x50FF0050)],
+          colors: [Color(0x00670729), Color(0x209C0037), Color(0x50FF0049)],
           stops: [0, .55, 1],
         ).createShader(curveBounds)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .065),
     );
 
-    // PITA: keempat warna dan stops diambil PERSIS dari _EkaHeaderPainter.
-    // Hanya bentuk/posisi pita yang tetap berasal dari painter Ekaplus sekarang.
+    // Bentuk pita tetap; hanya warna/gradient mengikuti referensi baru.
     canvas.drawPath(
       band,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
-          colors: [
-            Color(0x00D60040),
-            Color(0xFFDA0043),
-            Color(0xFFFF0050),
-            Color(0xFFE00043),
-          ],
-          stops: [0, 0.38, 0.75, 1],
+          colors: [Color(0x00670729), Color(0xFF9C0037), Color(0xFFFF0049)],
+          stops: [0, .55, 1],
         ).createShader(curveBounds),
     );
 
@@ -464,14 +463,14 @@ class _HeaderBackgroundPainter extends CustomPainter {
       sunGlowRect,
       Paint()
         ..shader = const RadialGradient(
-          colors: [Color(0x45FF7A8F), Color(0x25FF0050), Color(0x00D80042)],
+          colors: [Color(0x45FF0049), Color(0x259C0037), Color(0x00670729)],
           stops: [0.0, 0.45, 1.0],
         ).createShader(sunGlowRect)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .045),
     );
     canvas.restore();
 
-    // Pantulan lembut di tepi atas, dengan spektrum asli merah-pink.
+    // Pantulan lembut di tepi atas.
     canvas.drawPath(
       upper,
       Paint()
@@ -482,7 +481,7 @@ class _HeaderBackgroundPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
-          colors: [Color(0x00D80042), Color(0x30DA0043), Color(0x75FF0050)],
+          colors: [Color(0x00670729), Color(0x309C0037), Color(0x75FF0049)],
           stops: [0, .62, 1],
         ).createShader(curveBounds)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .035),
@@ -499,7 +498,7 @@ class _HeaderBackgroundPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
-          colors: [Color(0x00FF0050), Color(0x28FF0050), Color(0x88FF7A8F)],
+          colors: [Color(0x00670729), Color(0x28FF0049), Color(0x88FF0046)],
           stops: [0, .68, 1],
         ).createShader(curveBounds)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .008),
@@ -508,6 +507,76 @@ class _HeaderBackgroundPainter extends CustomPainter {
     // Kembalikan transformasi pita ke koordinat header.
     canvas.restore();
     canvas.restore();
+  }
+
+  void _paintDetailSalesOrderArtwork(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final bounds = Offset.zero & size;
+
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF640628), Color(0xFF6D062E), Color(0xFF5E0528)],
+          stops: [0, .7, 1],
+        ).createShader(bounds),
+    );
+
+    Offset point(double x, double y) => Offset(w * x / 410, h * y / 171);
+
+    final glow = Path()
+      ..moveTo(point(186, 148).dx, point(186, 148).dy)
+      ..cubicTo(
+        point(245, 103).dx,
+        point(245, 103).dy,
+        point(326, 71).dx,
+        point(326, 71).dy,
+        point(410, 56).dx,
+        point(410, 56).dy,
+      );
+    canvas.drawPath(
+      glow,
+      Paint()
+        ..color = const Color(0xFFFF0046).withOpacity(.62)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = h * 18 / 171
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * 14 / 171),
+    );
+
+    final ribbon = Path()
+      ..moveTo(point(180, 151).dx, point(180, 151).dy)
+      ..cubicTo(
+        point(245, 100).dx,
+        point(245, 100).dy,
+        point(322, 66).dx,
+        point(322, 66).dy,
+        point(410, 52).dx,
+        point(410, 52).dy,
+      )
+      ..lineTo(point(410, 66).dx, point(410, 66).dy)
+      ..cubicTo(
+        point(337, 81).dx,
+        point(337, 81).dy,
+        point(265, 128).dx,
+        point(265, 128).dy,
+        point(215, 171).dx,
+        point(215, 171).dy,
+      )
+      ..lineTo(point(180, 171).dx, point(180, 171).dy)
+      ..close();
+    canvas.drawPath(
+      ribbon,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFF0049), Color(0xFF9C0037), Color(0x00670729)],
+          stops: [0, .55, 1],
+        ).createShader(bounds),
+    );
   }
 
   @override

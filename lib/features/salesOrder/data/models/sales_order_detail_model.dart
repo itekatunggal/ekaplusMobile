@@ -105,10 +105,12 @@ class SalesOrderDetail {
     required this.currency,
     required this.customerPoNo,
     required this.customerPoDate,
-    required this.paymentTermsTemplate,
+    required this.paymentTermDays,
     required this.shippingAddress,
     required this.items,
     required this.itemSummary,
+    this.deliveryNotes = const [],
+    this.salesInvoices = const [],
   });
   final String name,
       customer,
@@ -121,11 +123,12 @@ class SalesOrderDetail {
       currency,
       customerPoNo,
       customerPoDate,
-      paymentTermsTemplate,
       shippingAddress;
+  final int paymentTermDays;
   final double perDelivered, perBilled, grandTotal;
   final List<SalesOrderDetailItem> items;
   final SalesOrderItemSummary itemSummary;
+  final List<Map<String, dynamic>> deliveryNotes, salesInvoices;
   factory SalesOrderDetail.fromJson(Map<String, dynamic> json) {
     final rows = (json['items'] as List? ?? const [])
         .whereType<Map>()
@@ -149,12 +152,14 @@ class SalesOrderDetail {
       currency: _text(json['currency'], fallback: 'IDR'),
       customerPoNo: _text(json['po_no'] ?? json['customer_po_no']),
       customerPoDate: _text(json['po_date'] ?? json['customer_po_date']),
-      paymentTermsTemplate: _text(json['payment_terms_template']),
+      paymentTermDays: _number(json['payment_term']).toInt(),
       shippingAddress: sanitizeErpText(
         json['shipping_address_display'] ?? json['shipping_address'],
       ),
       items: rows,
       itemSummary: SalesOrderItemSummary.fromJson(_map(json['item_summary'])),
+      deliveryNotes: _customerDocuments(json['delivery_notes']),
+      salesInvoices: _customerDocuments(json['sales_invoices']),
     );
   }
   Map<String, dynamic> toDetailMap() => {
@@ -172,11 +177,55 @@ class SalesOrderDetail {
     'currency': currency,
     'customerPoNo': customerPoNo,
     'customerPoDate': customerPoDate,
-    'paymentTermsTemplate': paymentTermsTemplate,
+    'paymentTermDays': paymentTermDays,
     'shippingAddress': shippingAddress,
     'items': items.map((e) => e.toMap()).toList(growable: false),
     'itemSummary': itemSummary.toMap(),
+    'deliveryNotes': deliveryNotes,
+    'salesInvoices': salesInvoices,
   };
+}
+
+List<Map<String, dynamic>> _customerDocuments(Object? value) {
+  return (value as List? ?? const [])
+      .whereType<Map>()
+      .map((row) {
+        final source = Map<String, dynamic>.from(row);
+        final items = (source['items'] as List? ?? const [])
+            .whereType<Map>()
+            .map((item) {
+              final data = Map<String, dynamic>.from(item);
+              return <String, dynamic>{
+                'itemCode': _text(data['item_code']),
+                'itemName': _text(data['item_name']),
+                'qty': _number(data['qty']),
+                'uom': _text(data['uom']),
+                'amount': _number(data['amount']),
+              };
+            })
+            .toList(growable: false);
+        return <String, dynamic>{
+          'document': _text(source['document'] ?? source['name']),
+          'postingDate': _text(source['posting_date']),
+          'scheduledDate': _text(source['scheduled_date']),
+          'deliveredAt': _text(source['delivered_at']),
+          'dueDate': _text(source['due_date']),
+          'paymentDate': _text(source['payment_date']),
+          'status': _text(source['status']),
+          'recipientName': _text(source['recipient_name']),
+          'destination': _text(source['destination']),
+          'courier': _text(source['courier']),
+          'vehicleNumber': _text(source['vehicle_number']),
+          'trackingNumber': _text(source['tracking_number']),
+          'totalQty': _number(source['total_qty']),
+          'itemCount': _number(source['item_count']).toInt(),
+          'grandTotal': _number(source['grand_total']),
+          'outstandingAmount': _number(source['outstanding_amount']),
+          'currency': _text(source['currency'], fallback: 'IDR'),
+          'items': items,
+        };
+      })
+      .toList(growable: false);
 }
 
 String sanitizeErpText(Object? value) {

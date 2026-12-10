@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:ekaplus_ekatunggal/core/data/dummy_json_loader.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_model.dart';
 import 'package:http/http.dart' as http;
 
@@ -12,6 +13,25 @@ class SalesOrderApiException implements Exception {
 
 class SalesOrderService {
   static const _pageSize = 20;
+
+  /// Loads the same response contract that will be returned by the overview
+  /// endpoint. The local JSON is the temporary transport until the endpoint is
+  /// available; consumers remain independent from that transport choice.
+  Future<SalesOrderOverviewData> loadOverview() async {
+    final response = await DummyJsonLoader.object('sales_order.json');
+    final data = response['data'];
+    if (data is! Map) {
+      throw const FormatException('Invalid sales order response');
+    }
+    final rows = data['orders'] as List? ?? const [];
+    return SalesOrderOverviewData(
+      orders: rows
+          .whereType<Map>()
+          .map((row) => SalesOrder.fromJson(Map<String, dynamic>.from(row)))
+          .toList(growable: false),
+    );
+  }
+
   Future<SalesOrderPageData> fetchSalesOrders({
     required String baseUrl,
     required String token,

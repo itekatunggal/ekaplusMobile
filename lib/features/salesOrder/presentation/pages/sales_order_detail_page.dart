@@ -1,7 +1,9 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_item_detail_model.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'sales_order_document_detail_page.dart';
 import 'sales_order_item_detail_page.dart';
 
 class SalesOrderDetailPage extends StatefulWidget {
@@ -62,36 +64,48 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
               child: _hero(),
             ),
             Container(
-              margin: const EdgeInsets.only(top: 10),
-              color: Colors.white,
-              child: TabBar(
-                controller: _tabs,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                labelColor: AppColors.primaryColor,
-                unselectedLabelColor: const Color(0xFF64748B),
-                indicatorColor: AppColors.primaryColor,
-                labelStyle: _style(
-                  10.5,
-                  FontWeight.w700,
-                  AppColors.primaryColor,
+              margin: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1F2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: SizedBox(
+                height: 38,
+                child: TabBar(
+                  controller: _tabs,
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                  indicator: BoxDecoration(
+                    color: AppColors.primaryColor,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: AppColors.primaryColor,
+                  labelStyle: _style(9.5, FontWeight.w700, Colors.white),
+                  unselectedLabelStyle: _style(
+                    9.5,
+                    FontWeight.w600,
+                    AppColors.primaryColor,
+                  ),
+                  tabs: const [
+                    Tab(text: 'Ringkasan'),
+                    Tab(text: 'Rincian Barang'),
+                    Tab(text: 'Pengiriman'),
+                    Tab(text: 'Invoice'),
+                  ],
                 ),
-                tabs: const [
-                  Tab(text: 'Ringkasan'),
-                  Tab(text: 'Produk'),
-                  Tab(text: 'Pengiriman'),
-                  Tab(text: 'Invoice'),
-                ],
               ),
             ),
             Expanded(
               child: TabBarView(
                 controller: _tabs,
                 children: [
-                  _summary(),
-                  _products(),
-                  _historyHint('pengiriman'),
-                  _historyHint('invoice'),
+                  _summaryContent(),
+                  _orderContent(),
+                  _deliveries(),
+                  _invoices(),
                 ],
               ),
             ),
@@ -101,92 +115,133 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
     ),
   );
 
-  Widget _hero() => _surface(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _s('name'),
-                    style: _style(14, FontWeight.w700, const Color(0xFF1E293B)),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    _date(_s('transactionDate')),
-                    style: _style(
-                      10.5,
-                      FontWeight.w400,
-                      const Color(0xFF64748B),
-                    ),
-                  ),
-                ],
+  Widget _hero() {
+    final rawStatus = _s('status');
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D0F172A),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'SALES ORDER',
+            style: _style(
+              9,
+              FontWeight.w700,
+              const Color(0xFF64748B),
+            ).copyWith(letterSpacing: .3),
+          ),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _s('name'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _style(16, FontWeight.w700, const Color(0xFF0F172A)),
+                ),
               ),
-            ),
-            _badge(_status(_s('status')), success: _s('status') == 'Completed'),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          _money(_n('grandTotal'), _s('currency')),
-          style: _style(18, FontWeight.w700, const Color(0xFF0F172A)),
-        ),
-        const SizedBox(height: 14),
-        _progress('Pengiriman', _n('perDelivered'), 'Terkirim'),
-        const SizedBox(height: 10),
-        _progress('Penagihan', _n('perBilled'), 'Ditagihkan'),
-      ],
-    ),
-  );
+              const SizedBox(width: 8),
+              _badge(
+                _status(rawStatus),
+                success: rawStatus == 'Completed' || rawStatus == 'delivered',
+                info: rawStatus == 'partially_delivered',
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            _date(_s('transactionDate')),
+            style: _style(10, FontWeight.w500, const Color(0xFF64748B)),
+          ),
+        ],
+      ),
+    );
+  }
 
-  Widget _summary() => ListView(
+  Widget _summaryContent() => ListView(
     padding: const EdgeInsets.all(12),
     children: [
+      Text(
+        'Informasi Pesanan',
+        style: _style(12, FontWeight.w700, const Color(0xFF1E293B)),
+      ),
+      const SizedBox(height: 8),
       _surface(
         child: Column(
           children: [
-            _row('Nomor Sales Order', _s('name')),
+            _row('Nama PT', _s('customerName')),
             _row('Tanggal Pesanan', _date(_s('transactionDate'))),
             _row('Target Pengiriman', _date(_s('deliveryDate'))),
             _row('Customer PO', _s('customerPoNo')),
             _row('Tanggal PO', _date(_s('customerPoDate'))),
-            _row('Termin', _s('paymentTermsTemplate')),
-            _row(
-              'Grand Total',
-              _money(_n('grandTotal'), _s('currency')),
-              last: true,
+            _row('Payment Term', _paymentTermLabel(), last: true),
+          ],
+        ),
+      ),
+      const SizedBox(height: 10),
+      _surface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Progress Pesanan',
+              style: _style(11, FontWeight.w700, const Color(0xFF1E293B)),
             ),
+            const SizedBox(height: 12),
+            _progress('Pengiriman', _n('perDelivered'), 'Terkirim'),
+            const SizedBox(height: 10),
+            _progress('Penagihan', _n('perBilled'), 'Ditagihkan'),
           ],
         ),
       ),
       if (_s('shippingAddress') != '-') ...[
-        const SizedBox(height: 12),
-        _surface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Alamat Pengiriman',
-                style: _style(11, FontWeight.w700, const Color(0xFF1E293B)),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                _s('shippingAddress'),
-                style: _style(10.5, FontWeight.w400, const Color(0xFF475569)),
-              ),
-            ],
-          ),
-        ),
+        const SizedBox(height: 10),
+        _addressCard('Alamat Pengiriman', _s('shippingAddress')),
       ],
+      const SizedBox(height: 16),
     ],
   );
 
-  Widget _products() {
+  String _paymentTermLabel() {
+    final days = _n('paymentTermDays').toInt();
+    return days > 0 ? '$days Hari' : '-';
+  }
+
+  Widget _addressCard(String title, String address) => _surface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: _style(11, FontWeight.w700, const Color(0xFF1E293B)),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          address,
+          style: _style(
+            10.5,
+            FontWeight.w400,
+            const Color(0xFF475569),
+          ).copyWith(height: 1.4),
+        ),
+      ],
+    ),
+  );
+
+  Widget _orderContent() {
     final summary = widget.salesOrder['itemSummary'] is Map
         ? Map<String, dynamic>.from(widget.salesOrder['itemSummary'])
         : <String, dynamic>{};
@@ -196,26 +251,21 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        _surface(
-          child: Row(
-            children: [
-              _metric('${summary['totalRows'] ?? _items.length}', 'Produk'),
-              _metric('${summary['remainingRows'] ?? 0}', 'Belum Terkirim'),
-              _metric('${summary['overdueRows'] ?? 0}', 'Terlambat'),
-            ],
-          ),
+        Text(
+          'Pesanan Anda',
+          style: _style(13, FontWeight.w700, const Color(0xFF1E293B)),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Row(
           children: [
             _filter(
-              'Semua',
+              'Semua (${summary['totalRows'] ?? _items.length})',
               !_onlyPending,
               () => setState(() => _onlyPending = false),
             ),
             const SizedBox(width: 7),
             _filter(
-              'Belum Terkirim',
+              'Belum Terkirim (${summary['remainingRows'] ?? 0})',
               _onlyPending,
               () => setState(() => _onlyPending = true),
             ),
@@ -225,74 +275,399 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
         if (shown.isEmpty)
           _empty('Tidak ada produk pada filter ini.')
         else
-          ...shown.map(_product),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primaryColor, width: .8),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var index = 0; index < shown.length; index++) ...[
+                  _product(shown[index]),
+                  if (index != shown.length - 1)
+                    const Divider(
+                      height: 1,
+                      indent: 10,
+                      endIndent: 10,
+                      color: Color(0xFFE8A4A7),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF9E4E7),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Total Pesanan',
+                style: _style(11, FontWeight.w700, const Color(0xFF1E293B)),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _money(_n('grandTotal'), _s('currency')),
+                style: _style(18, FontWeight.w700, AppColors.primaryColor),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
       ],
     );
   }
 
   Widget _product(Map<String, dynamic> item) {
-    final overdue = item['isOverdue'] == true;
-    final overdueDays = _num(item['overdueDays']).toInt();
+    final status = _itemDeliveryStatus(item);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openItem(item),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1F2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.inventory_2_outlined,
+                  color: AppColors.primaryColor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item['itemName']?.toString() ?? '-',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _style(
+                        11.5,
+                        FontWeight.w700,
+                        const Color(0xFF0F172A),
+                      ),
+                    ),
+                    Text(
+                      'Jumlah: ${_formatQty(_num(item['qty']))} ${item['uom'] ?? '-'}',
+                      style: _style(
+                        8.5,
+                        FontWeight.w500,
+                        const Color(0xFF475569),
+                      ),
+                    ),
+                    Text(
+                      'Harga/unit: ${_money(_num(item['rate']), _s('currency'))}',
+                      style: _style(
+                        8.5,
+                        FontWeight.w500,
+                        const Color(0xFF475569),
+                      ),
+                    ),
+                    Text.rich(
+                      TextSpan(
+                        text: 'Subtotal: ',
+                        children: [
+                          TextSpan(
+                            text: _money(_num(item['amount']), _s('currency')),
+                            style: const TextStyle(
+                              color: AppColors.primaryColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      style: _style(
+                        8.5,
+                        FontWeight.w500,
+                        const Color(0xFF475569),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                constraints: const BoxConstraints(maxWidth: 94),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: status.background,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  status.label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: _style(8, FontWeight.w700, status.foreground),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  ({String label, Color foreground, Color background}) _itemDeliveryStatus(
+    Map<String, dynamic> item,
+  ) {
+    final remaining = _num(item['remainingQty']);
+    final delivered = _num(item['deliveredQty']);
+    if (item['isOverdue'] == true && remaining > 0) {
+      return (
+        label: 'Terlambat',
+        foreground: const Color(0xFFDC2626),
+        background: const Color(0xFFFFF1F2),
+      );
+    }
+    if (remaining <= 0) {
+      return (
+        label: 'Sudah terkirim',
+        foreground: const Color(0xFF15803D),
+        background: const Color(0xFFDCFCE7),
+      );
+    }
+    if (delivered > 0) {
+      return (
+        label: 'Terkirim sebagian',
+        foreground: const Color(0xFF2563EB),
+        background: const Color(0xFFEFF6FF),
+      );
+    }
+    return (
+      label: 'Belum dikirim',
+      foreground: const Color(0xFFB91C1C),
+      background: const Color(0xFFFFE8CC),
+    );
+  }
+
+  List<Map<String, dynamic>> _documents(String key) =>
+      (widget.salesOrder[key] as List? ?? const [])
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+
+  Widget _deliveries() {
+    final rows = _documents('deliveryNotes');
+    if (rows.isEmpty) {
+      return _documentEmpty(
+        icon: Icons.local_shipping_outlined,
+        title: 'Belum ada pengiriman',
+        message:
+            'Informasi jadwal dan dokumen pengiriman akan tampil setelah pesanan diproses untuk dikirim.',
+      );
+    }
+    final totalQty = rows.fold<double>(
+      0,
+      (value, row) => value + _num(row['totalQty']),
+    );
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        _surface(
+          child: Row(
+            children: [
+              _metric('${rows.length}', 'Dokumen'),
+              _metric(_formatQty(totalQty), 'Total Dikirim'),
+              _metric('${_items.length}', 'Produk SO'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        ...rows.map(_deliveryCard),
+      ],
+    );
+  }
+
+  Widget _deliveryCard(Map<String, dynamic> row) {
+    final status = row['status']?.toString() ?? '-';
+    final delivered = status.toLowerCase().contains('deliver');
     return _surface(
       margin: const EdgeInsets.only(bottom: 10),
-      onTap: () => _openItem(item),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SalesOrderDeliveryNoteDetailPage(document: row),
+        ),
+      ),
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  item['itemName']?.toString() ?? '-',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: _style(12, FontWeight.w700, const Color(0xFF1E293B)),
-                ),
-              ),
-              if (overdue)
-                _badge(
-                  'Terlambat${overdueDays > 0 ? ' $overdueDays hari' : ''}',
-                  danger: true,
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            item['itemCode']?.toString() ?? '-',
-            style: _style(10, FontWeight.w500, const Color(0xFF64748B)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Target ${_date(item['date']?.toString() ?? '-')}',
-            style: _style(10, FontWeight.w400, const Color(0xFF64748B)),
-          ),
-          const Divider(height: 20, color: Color(0xFFF1F5F9)),
-          Row(
-            children: [
-              _qty('Dipesan', _num(item['qty']), item['uom']),
-              _qty('Terkirim', _num(item['deliveredQty']), item['uom']),
-              _qty(
-                'Sisa',
-                _num(item['remainingQty']),
-                item['uom'],
-                strong: true,
-              ),
-            ],
-          ),
-          if (_num(item['overDeliveredQty']) > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Lebih Kirim ${_formatQty(_num(item['overDeliveredQty']))} ${item['uom']}',
-              style: _style(10, FontWeight.w600, const Color(0xFFD97706)),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1F2),
+              borderRadius: BorderRadius.circular(10),
             ),
-          ],
+            child: const Icon(
+              Icons.local_shipping_outlined,
+              color: AppColors.primaryColor,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  row['document']?.toString() ?? '-',
+                  style: _style(11.5, FontWeight.w700, const Color(0xFF1E293B)),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _date(row['postingDate']?.toString() ?? '-'),
+                  style: _style(9.5, FontWeight.w400, const Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${row['itemCount'] ?? 0} produk • ${_formatQty(_num(row['totalQty']))} item dikirim',
+                  style: _style(9, FontWeight.w600, const Color(0xFF475569)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _badge(delivered ? 'Terkirim' : status, success: delivered),
+              const SizedBox(height: 8),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.primaryColor,
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _historyHint(String type) => Center(
+  Widget _invoices() {
+    final rows = _documents('salesInvoices');
+    if (rows.isEmpty) {
+      return _documentEmpty(
+        icon: Icons.receipt_long_outlined,
+        title: 'Belum ada invoice',
+        message:
+            'Invoice, jatuh tempo, dan status pembayaran akan tampil setelah tagihan diterbitkan.',
+      );
+    }
+    final total = rows.fold<double>(
+      0,
+      (value, row) => value + _num(row['grandTotal']),
+    );
+    final outstanding = rows.fold<double>(
+      0,
+      (value, row) => value + _num(row['outstandingAmount']),
+    );
+    final currency = rows.first['currency']?.toString() ?? 'IDR';
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        _surface(
+          child: Column(
+            children: [
+              _row('Total Ditagihkan', _money(total, currency)),
+              _row('Sisa Tagihan', _money(outstanding, currency), last: true),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        ...rows.map(_invoiceCard),
+      ],
+    );
+  }
+
+  Widget _invoiceCard(Map<String, dynamic> row) {
+    final status = row['status']?.toString() ?? '-';
+    final paid = status.toLowerCase().contains('paid');
+    final currency = row['currency']?.toString() ?? 'IDR';
+    return _surface(
+      margin: const EdgeInsets.only(bottom: 10),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SalesOrderInvoiceDetailPage(document: row),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1F2),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.receipt_long_outlined,
+              color: AppColors.primaryColor,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  row['document']?.toString() ?? '-',
+                  style: _style(11.5, FontWeight.w700, const Color(0xFF1E293B)),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Jatuh tempo ${_date(row['dueDate']?.toString() ?? '-')}',
+                  style: _style(9.5, FontWeight.w400, const Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _money(_num(row['grandTotal']), currency),
+                  style: _style(10, FontWeight.w700, AppColors.primaryColor),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _badge(paid ? 'Lunas' : status, success: paid),
+              const SizedBox(height: 8),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.primaryColor,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _documentEmpty({
+    required IconData icon,
+    required String title,
+    required String message,
+  }) => Center(
     child: Padding(
       padding: const EdgeInsets.all(28),
       child: Column(
@@ -305,21 +680,17 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
               color: Color(0xFFF1F5F9),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.inventory_2_outlined,
-              size: 28,
-              color: Color(0xFF94A3B8),
-            ),
+            child: Icon(icon, size: 28, color: const Color(0xFF94A3B8)),
           ),
           const SizedBox(height: 12),
           Text(
-            'Riwayat $type tersedia per produk.',
+            title,
             textAlign: TextAlign.center,
             style: _style(13, FontWeight.w700, const Color(0xFF1E293B)),
           ),
           const SizedBox(height: 5),
           Text(
-            'Buka tab Produk lalu pilih produk untuk melihat riwayat yang tepat tanpa menghitung ganda.',
+            message,
             textAlign: TextAlign.center,
             style: _style(
               11,
@@ -334,7 +705,14 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
 
   Future<void> _openItem(Map<String, dynamic> item) async {
     final rowId = item['rowId']?.toString() ?? '';
-    if (rowId.isEmpty || rowId == '-' || widget.baseUrl.isEmpty) return;
+    final rawResponseDetail = item['responseDetail'];
+    final responseDetail = rawResponseDetail is Map
+        ? SalesOrderItemDetail.fromJson(
+            Map<String, dynamic>.from(rawResponseDetail),
+          )
+        : null;
+    if (rowId.isEmpty || rowId == '-') return;
+    if (responseDetail == null && widget.baseUrl.isEmpty) return;
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -343,6 +721,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
           token: widget.token,
           salesOrder: _s('name'),
           salesOrderItem: rowId,
+          initialData: responseDetail,
         ),
       ),
     );
@@ -464,28 +843,6 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
       ),
     ),
   );
-  Widget _qty(String label, double value, Object? uom, {bool strong = false}) =>
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: _style(9, FontWeight.w400, const Color(0xFF64748B)),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              '${_formatQty(value)} ${uom ?? '-'}',
-              overflow: TextOverflow.ellipsis,
-              style: _style(
-                10.5,
-                strong ? FontWeight.w700 : FontWeight.w600,
-                strong ? AppColors.primaryColor : const Color(0xFF1E293B),
-              ),
-            ),
-          ],
-        ),
-      );
   Widget _empty(String text) => Padding(
     padding: const EdgeInsets.all(30),
     child: Center(
@@ -497,11 +854,18 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
   );
 }
 
-Widget _badge(String label, {bool danger = false, bool success = false}) {
+Widget _badge(
+  String label, {
+  bool danger = false,
+  bool success = false,
+  bool info = false,
+}) {
   final color = danger
       ? const Color(0xFFDC2626)
       : success
       ? const Color(0xFF059669)
+      : info
+      ? const Color(0xFF2563EB)
       : const Color(0xFFD97706);
   return Container(
     constraints: const BoxConstraints(maxWidth: 145),
@@ -531,6 +895,9 @@ double _num(Object? value) {
 }
 
 String _status(String value) => switch (value) {
+  'partially_delivered' => 'Terkirim Sebagian',
+  'not_delivered' => 'Belum Terkirim',
+  'delivered' => 'Sudah Terkirim',
   'To Deliver' => 'Menunggu Pengiriman',
   'To Bill' => 'Menunggu Tagihan',
   'To Deliver and Bill' => 'Pengiriman & Tagihan',

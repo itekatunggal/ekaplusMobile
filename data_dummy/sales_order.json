@@ -1,0 +1,620 @@
+{
+  "data": {
+    "orders": [
+      {
+        "name": "SO-2026-11-0303LK",
+        "gpid": 1001,
+        "company_id": 2001,
+        "company_name": "Honda Motor PT",
+        "customer": "DEMO-BC-101",
+        "customer_name": "Honda Motor PT",
+        "bcid": 101,
+        "branch": "BOGOR",
+        "transaction_date": "2026-11-18",
+        "delivery_date": "2026-11-25",
+        "status": "partially_delivered",
+        "delivery_status": "Partially Delivered",
+        "billing_status": "Not Billed",
+        "grand_total": 10000000,
+        "currency": "IDR",
+        "per_delivered": 34,
+        "per_billed": 0,
+        "po_no": "PO-AMF-1118-01",
+        "po_date": "2026-11-17",
+        "payment_term": 30,
+        "shipping_address_display": "Jl. Raya Pajajaran No. 88, Bogor Tengah, Kota Bogor, Jawa Barat 16128",
+        "item_summary": {
+          "total_rows": 3,
+          "pending_rows": 2,
+          "remaining_rows": 2,
+          "overdue_rows": 0
+        },
+        "delivery_notes": [
+          {
+            "document": "DN-2026-11-00451",
+            "posting_date": "2026-11-22",
+            "scheduled_date": "2026-11-22",
+            "delivered_at": "2026-11-22T14:35:00+07:00",
+            "status": "Delivered",
+            "recipient_name": "Budi Santoso",
+            "destination": "Jl. Raya Pajajaran No. 88, Bogor Tengah, Kota Bogor",
+            "courier": "Armada Ekatunggal",
+            "vehicle_number": "B 9123 ETM",
+            "tracking_number": "ETM-BGR-20261122-451",
+            "total_qty": 10,
+            "item_count": 1,
+            "items": [
+              {
+                "item_code": "HPL-001",
+                "item_name": "High Pressure Laminate Natural Oak",
+                "qty": 10,
+                "uom": "Lembar"
+              }
+            ]
+          },
+          {
+            "document": "DN-2026-11-00452",
+            "posting_date": "2026-11-24",
+            "scheduled_date": "2026-11-24",
+            "delivered_at": "2026-11-24T10:15:00+07:00",
+            "status": "Delivered",
+            "recipient_name": "Budi Santoso",
+            "destination": "Jl. Raya Pajajaran No. 88, Bogor Tengah, Kota Bogor",
+            "courier": "Armada Ekatunggal",
+            "vehicle_number": "B 9452 ETM",
+            "tracking_number": "ETM-BGR-20261124-452",
+            "total_qty": 2,
+            "item_count": 1,
+            "items": [
+              {
+                "item_code": "PLY-018",
+                "item_name": "Plywood 18 mm",
+                "qty": 2,
+                "uom": "Lembar"
+              }
+            ]
+          }
+        ],
+        "sales_invoices": [],
+        "items": [
+          {
+            "name": "SO-ITEM-0303LK-1",
+            "item_code": "HPL-001",
+            "item_name": "High Pressure Laminate Natural Oak",
+            "description": "HPL motif Natural Oak, finishing matte.",
+            "qty": 10,
+            "uom": "Lembar",
+            "delivery_date": "2026-11-25",
+            "delivered_qty": 10,
+            "remaining_qty": 0,
+            "pending_delivery_qty": 0,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 500000,
+            "amount": 5000000,
+            "detail": {
+              "sales_order": { "name": "SO-2026-11-0303LK" },
+              "item": {
+                "name": "SO-ITEM-0303LK-1",
+                "item_code": "HPL-001",
+                "item_name": "High Pressure Laminate Natural Oak",
+                "description": "HPL motif Natural Oak, finishing matte.",
+                "qty": 10,
+                "uom": "Lembar",
+                "delivery_date": "2026-11-25",
+                "delivered_qty": 10,
+                "remaining_qty": 0,
+                "pending_delivery_qty": 0,
+                "over_delivered_qty": 0,
+                "is_overdue": false,
+                "overdue_days": 0,
+                "rate": 500000,
+                "amount": 5000000
+              },
+              "history_scope": {
+                "delivery_notes": "full",
+                "sales_invoices": "full"
+              },
+              "history_note": {
+                "delivery_notes": "Riwayat pengiriman dummy",
+                "sales_invoices": "Riwayat invoice dummy"
+              },
+              "delivery_notes": [
+                {
+                  "document": "DN-2026-11-00451",
+                  "posting_date": "2026-11-22",
+                  "status": "Submitted",
+                  "currency": "IDR",
+                  "is_return": false,
+                  "update_stock": true,
+                  "item": { "qty": 10, "uom": "Lembar", "amount": 5000000 }
+                }
+              ],
+              "sales_invoices": []
+            }
+          },
+          {
+            "name": "SO-ITEM-0303LK-2",
+            "item_code": "PLY-018",
+            "item_name": "Plywood 18 mm",
+            "description": "Plywood hardwood ketebalan 18 mm.",
+            "qty": 5,
+            "uom": "Lembar",
+            "delivery_date": "2026-11-25",
+            "delivered_qty": 2,
+            "remaining_qty": 3,
+            "pending_delivery_qty": 3,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 400000,
+            "amount": 2000000
+          },
+          {
+            "name": "SO-ITEM-0303LK-3",
+            "item_code": "EDG-022",
+            "item_name": "Edging PVC Walnut",
+            "description": "Edging PVC motif Walnut untuk finishing panel.",
+            "qty": 20,
+            "uom": "Roll",
+            "delivery_date": "2026-11-25",
+            "delivered_qty": 0,
+            "remaining_qty": 20,
+            "pending_delivery_qty": 20,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 150000,
+            "amount": 3000000
+          }
+        ]
+      },
+      {
+        "name": "SO-2026-11-0303LL",
+        "gpid": 1001,
+        "company_id": 2001,
+        "company_name": "Honda Motor PT",
+        "customer": "DEMO-BC-102",
+        "customer_name": "Honda Motor PT",
+        "bcid": 102,
+        "branch": "PALEMBANG",
+        "transaction_date": "2026-12-18",
+        "delivery_date": "2026-12-27",
+        "status": "not_delivered",
+        "delivery_status": "Not Delivered",
+        "billing_status": "Not Billed",
+        "grand_total": 10000000,
+        "currency": "IDR",
+        "per_delivered": 0,
+        "per_billed": 0,
+        "po_no": "PO-AMF-1218-02",
+        "po_date": "2026-12-17",
+        "payment_term": 30,
+        "shipping_address_display": "Jl. Jenderal Sudirman KM 4, Ilir Timur, Palembang, Sumatera Selatan 30128",
+        "item_summary": {
+          "total_rows": 3,
+          "pending_rows": 3,
+          "remaining_rows": 3,
+          "overdue_rows": 0
+        },
+        "delivery_notes": [],
+        "sales_invoices": [],
+        "items": [
+          {
+            "name": "SO-ITEM-0303LL-1",
+            "item_code": "PLY-018",
+            "item_name": "Plywood 18 mm",
+            "description": "Plywood hardwood ketebalan 18 mm.",
+            "qty": 10,
+            "uom": "Lembar",
+            "delivery_date": "2026-12-27",
+            "delivered_qty": 0,
+            "remaining_qty": 10,
+            "pending_delivery_qty": 10,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 400000,
+            "amount": 4000000,
+            "detail": {
+              "sales_order": { "name": "SO-2026-11-0303LL" },
+              "item": {
+                "name": "SO-ITEM-0303LL-1",
+                "item_code": "PLY-018",
+                "item_name": "Plywood 18 mm",
+                "description": "Plywood hardwood ketebalan 18 mm.",
+                "qty": 10,
+                "uom": "Lembar",
+                "delivery_date": "2026-12-27",
+                "delivered_qty": 0,
+                "remaining_qty": 10,
+                "pending_delivery_qty": 10,
+                "over_delivered_qty": 0,
+                "is_overdue": false,
+                "overdue_days": 0,
+                "rate": 400000,
+                "amount": 4000000
+              },
+              "history_scope": {
+                "delivery_notes": "full",
+                "sales_invoices": "full"
+              },
+              "history_note": {
+                "delivery_notes": "Riwayat pengiriman dummy",
+                "sales_invoices": "Riwayat invoice dummy"
+              },
+              "delivery_notes": [],
+              "sales_invoices": []
+            }
+          },
+          {
+            "name": "SO-ITEM-0303LL-2",
+            "item_code": "HPL-002",
+            "item_name": "High Pressure Laminate Solid White",
+            "description": "HPL warna putih solid, finishing matte.",
+            "qty": 8,
+            "uom": "Lembar",
+            "delivery_date": "2026-12-27",
+            "delivered_qty": 0,
+            "remaining_qty": 8,
+            "pending_delivery_qty": 8,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 500000,
+            "amount": 4000000
+          },
+          {
+            "name": "SO-ITEM-0303LL-3",
+            "item_code": "ADH-010",
+            "item_name": "Adhesive Contact Glue",
+            "description": "Lem kontak untuk aplikasi HPL dan plywood.",
+            "qty": 20,
+            "uom": "Kaleng",
+            "delivery_date": "2026-12-27",
+            "delivered_qty": 0,
+            "remaining_qty": 20,
+            "pending_delivery_qty": 20,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 100000,
+            "amount": 2000000
+          }
+        ]
+      },
+      {
+        "name": "SO-2026-11-0303LM",
+        "gpid": 1001,
+        "company_id": 2002,
+        "company_name": "Honda Mobil PT",
+        "customer": "DEMO-BC-103",
+        "customer_name": "Honda Mobil PT",
+        "bcid": 103,
+        "branch": "MEDAN",
+        "transaction_date": "2026-01-18",
+        "delivery_date": "2026-01-24",
+        "status": "delivered",
+        "delivery_status": "Fully Delivered",
+        "billing_status": "Fully Billed",
+        "grand_total": 10000000,
+        "currency": "IDR",
+        "per_delivered": 100,
+        "per_billed": 100,
+        "po_no": "PO-AMF-0118-03",
+        "po_date": "2026-01-17",
+        "payment_term": 30,
+        "shipping_address_display": "Jl. Gatot Subroto No. 120, Medan Petisah, Kota Medan, Sumatera Utara 20118",
+        "item_summary": {
+          "total_rows": 3,
+          "pending_rows": 0,
+          "remaining_rows": 0,
+          "overdue_rows": 0
+        },
+        "delivery_notes": [
+          {
+            "document": "DN-2026-01-00118",
+            "posting_date": "2026-01-23",
+            "scheduled_date": "2026-01-23",
+            "delivered_at": "2026-01-23T11:20:00+07:00",
+            "status": "Delivered",
+            "recipient_name": "Rina Siregar",
+            "destination": "Jl. Gatot Subroto No. 120, Medan Petisah, Kota Medan",
+            "courier": "Armada Ekatunggal",
+            "vehicle_number": "BK 8412 ETM",
+            "tracking_number": "ETM-MDN-20260123-118",
+            "total_qty": 31,
+            "item_count": 3,
+            "items": [
+              {
+                "item_code": "ACP-004",
+                "item_name": "Aluminium Composite Panel",
+                "qty": 5,
+                "uom": "Lembar"
+              },
+              {
+                "item_code": "HPL-002",
+                "item_name": "High Pressure Laminate Solid White",
+                "qty": 6,
+                "uom": "Lembar"
+              },
+              {
+                "item_code": "ADH-010",
+                "item_name": "Adhesive Contact Glue",
+                "qty": 20,
+                "uom": "Kaleng"
+              }
+            ]
+          }
+        ],
+        "sales_invoices": [
+          {
+            "document": "INV-2026-01-00241",
+            "posting_date": "2026-01-24",
+            "due_date": "2026-01-24",
+            "status": "Paid",
+            "payment_date": "2026-01-24",
+            "grand_total": 8000000,
+            "outstanding_amount": 0,
+            "currency": "IDR",
+            "item_count": 2,
+            "items": [
+              {
+                "item_code": "ACP-004",
+                "item_name": "Aluminium Composite Panel",
+                "qty": 5,
+                "uom": "Lembar",
+                "amount": 5000000
+              },
+              {
+                "item_code": "HPL-002",
+                "item_name": "High Pressure Laminate Solid White",
+                "qty": 6,
+                "uom": "Lembar",
+                "amount": 3000000
+              }
+            ]
+          },
+          {
+            "document": "INV-2026-01-00242",
+            "posting_date": "2026-01-25",
+            "due_date": "2026-02-24",
+            "status": "Paid",
+            "payment_date": "2026-02-10",
+            "grand_total": 2000000,
+            "outstanding_amount": 0,
+            "currency": "IDR",
+            "item_count": 1,
+            "items": [
+              {
+                "item_code": "ADH-010",
+                "item_name": "Adhesive Contact Glue",
+                "qty": 20,
+                "uom": "Kaleng",
+                "amount": 2000000
+              }
+            ]
+          }
+        ],
+        "items": [
+          {
+            "name": "SO-ITEM-0303LM-1",
+            "item_code": "ACP-004",
+            "item_name": "Aluminium Composite Panel",
+            "description": "ACP warna putih glossy untuk fasad.",
+            "qty": 5,
+            "uom": "Lembar",
+            "delivery_date": "2026-01-24",
+            "delivered_qty": 5,
+            "remaining_qty": 0,
+            "pending_delivery_qty": 0,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 1000000,
+            "amount": 5000000,
+            "detail": {
+              "sales_order": { "name": "SO-2026-11-0303LM" },
+              "item": {
+                "name": "SO-ITEM-0303LM-1",
+                "item_code": "ACP-004",
+                "item_name": "Aluminium Composite Panel",
+                "description": "ACP warna putih glossy untuk fasad.",
+                "qty": 5,
+                "uom": "Lembar",
+                "delivery_date": "2026-01-24",
+                "delivered_qty": 5,
+                "remaining_qty": 0,
+                "pending_delivery_qty": 0,
+                "over_delivered_qty": 0,
+                "is_overdue": false,
+                "overdue_days": 0,
+                "rate": 1000000,
+                "amount": 5000000
+              },
+              "history_scope": {
+                "delivery_notes": "full",
+                "sales_invoices": "full"
+              },
+              "history_note": {
+                "delivery_notes": "Riwayat pengiriman dummy",
+                "sales_invoices": "Riwayat invoice dummy"
+              },
+              "delivery_notes": [
+                {
+                  "document": "DN-2026-01-00118",
+                  "posting_date": "2026-01-23",
+                  "status": "Submitted",
+                  "currency": "IDR",
+                  "is_return": false,
+                  "update_stock": true,
+                  "item": { "qty": 5, "uom": "Lembar", "amount": 5000000 }
+                }
+              ],
+              "sales_invoices": [
+                {
+                  "document": "INV-2026-01-00241",
+                  "posting_date": "2026-01-24",
+                  "status": "Paid",
+                  "currency": "IDR",
+                  "is_return": false,
+                  "update_stock": false,
+                  "item": { "qty": 5, "uom": "Lembar", "amount": 5000000 }
+                }
+              ]
+            }
+          },
+          {
+            "name": "SO-ITEM-0303LM-2",
+            "item_code": "HPL-002",
+            "item_name": "High Pressure Laminate Solid White",
+            "description": "HPL warna putih solid, finishing matte.",
+            "qty": 6,
+            "uom": "Lembar",
+            "delivery_date": "2026-01-24",
+            "delivered_qty": 6,
+            "remaining_qty": 0,
+            "pending_delivery_qty": 0,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 500000,
+            "amount": 3000000
+          },
+          {
+            "name": "SO-ITEM-0303LM-3",
+            "item_code": "ADH-010",
+            "item_name": "Adhesive Contact Glue",
+            "description": "Lem kontak untuk aplikasi panel dan HPL.",
+            "qty": 20,
+            "uom": "Kaleng",
+            "delivery_date": "2026-01-24",
+            "delivered_qty": 20,
+            "remaining_qty": 0,
+            "pending_delivery_qty": 0,
+            "over_delivered_qty": 0,
+            "is_overdue": false,
+            "overdue_days": 0,
+            "rate": 100000,
+            "amount": 2000000
+          }
+        ]
+      },
+      {
+        "name": "SO-2026-10-0211AA",
+        "gpid": 1001,
+        "company_id": 2003,
+        "company_name": "Honda Music PT",
+        "customer": "DEMO-BC-104",
+        "customer_name": "Honda Music PT",
+        "bcid": 104,
+        "branch": "SIDOARJO",
+        "transaction_date": "2026-10-12",
+        "delivery_date": "2026-10-20",
+        "status": "not_delivered",
+        "delivery_status": "Not Delivered",
+        "billing_status": "Not Billed",
+        "grand_total": 12500000,
+        "currency": "IDR",
+        "per_delivered": 0,
+        "per_billed": 0,
+        "po_no": "PO-SIN-1012-01",
+        "po_date": "2026-10-10",
+        "payment_term": 30,
+        "shipping_address_display": "Jl. Raya Taman No. 26, Sidoarjo, Jawa Timur 61257",
+        "item_summary": {
+          "total_rows": 3,
+          "pending_rows": 3,
+          "remaining_rows": 3,
+          "overdue_rows": 3
+        },
+        "delivery_notes": [],
+        "sales_invoices": [],
+        "items": [
+          {
+            "name": "SO-ITEM-0211AA-1",
+            "item_code": "MDF-012",
+            "item_name": "MDF Board 12 mm",
+            "description": "MDF Board ketebalan 12 mm untuk interior.",
+            "qty": 15,
+            "uom": "Lembar",
+            "delivery_date": "2026-10-20",
+            "delivered_qty": 0,
+            "remaining_qty": 15,
+            "pending_delivery_qty": 15,
+            "over_delivered_qty": 0,
+            "is_overdue": true,
+            "overdue_days": 51,
+            "rate": 500000,
+            "amount": 7500000,
+            "detail": {
+              "sales_order": { "name": "SO-2026-10-0211AA" },
+              "item": {
+                "name": "SO-ITEM-0211AA-1",
+                "item_code": "MDF-012",
+                "item_name": "MDF Board 12 mm",
+                "description": "MDF Board ketebalan 12 mm untuk interior.",
+                "qty": 15,
+                "uom": "Lembar",
+                "delivery_date": "2026-10-20",
+                "delivered_qty": 0,
+                "remaining_qty": 15,
+                "pending_delivery_qty": 15,
+                "over_delivered_qty": 0,
+                "is_overdue": true,
+                "overdue_days": 51,
+                "rate": 500000,
+                "amount": 7500000
+              },
+              "history_scope": {
+                "delivery_notes": "full",
+                "sales_invoices": "full"
+              },
+              "history_note": {
+                "delivery_notes": "Riwayat pengiriman dummy",
+                "sales_invoices": "Riwayat invoice dummy"
+              },
+              "delivery_notes": [],
+              "sales_invoices": []
+            }
+          },
+          {
+            "name": "SO-ITEM-0211AA-2",
+            "item_code": "PLY-018",
+            "item_name": "Plywood 18 mm",
+            "description": "Plywood hardwood ketebalan 18 mm.",
+            "qty": 10,
+            "uom": "Lembar",
+            "delivery_date": "2026-10-20",
+            "delivered_qty": 0,
+            "remaining_qty": 10,
+            "pending_delivery_qty": 10,
+            "over_delivered_qty": 0,
+            "is_overdue": true,
+            "overdue_days": 51,
+            "rate": 400000,
+            "amount": 4000000
+          },
+          {
+            "name": "SO-ITEM-0211AA-3",
+            "item_code": "ADH-010",
+            "item_name": "Adhesive Contact Glue",
+            "description": "Lem kontak untuk kebutuhan instalasi interior.",
+            "qty": 10,
+            "uom": "Kaleng",
+            "delivery_date": "2026-10-20",
+            "delivered_qty": 0,
+            "remaining_qty": 10,
+            "pending_delivery_qty": 10,
+            "over_delivered_qty": 0,
+            "is_overdue": true,
+            "overdue_days": 51,
+            "rate": 100000,
+            "amount": 1000000
+          }
+        ]
+      }
+    ]
+  }
+}

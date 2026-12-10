@@ -1,0 +1,395 @@
+import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+class SalesOrderDeliveryNoteDetailPage extends StatelessWidget {
+  const SalesOrderDeliveryNoteDetailPage({super.key, required this.document});
+
+  final Map<String, dynamic> document;
+
+  @override
+  Widget build(BuildContext context) => _DocumentDetailPage(
+    title: 'Detail Pengiriman',
+    document: document,
+    type: _DocumentType.deliveryNote,
+  );
+}
+
+class SalesOrderInvoiceDetailPage extends StatelessWidget {
+  const SalesOrderInvoiceDetailPage({super.key, required this.document});
+
+  final Map<String, dynamic> document;
+
+  @override
+  Widget build(BuildContext context) => _DocumentDetailPage(
+    title: 'Detail Invoice',
+    document: document,
+    type: _DocumentType.invoice,
+  );
+}
+
+enum _DocumentType { deliveryNote, invoice }
+
+class _DocumentDetailPage extends StatelessWidget {
+  const _DocumentDetailPage({
+    required this.title,
+    required this.document,
+    required this.type,
+  });
+
+  final String title;
+  final Map<String, dynamic> document;
+  final _DocumentType type;
+
+  bool get _isDelivery => type == _DocumentType.deliveryNote;
+  String _s(String key) => document[key]?.toString().trim().isNotEmpty == true
+      ? document[key].toString()
+      : '-';
+  double _n(String key) {
+    final value = document[key];
+    return value is num
+        ? value.toDouble()
+        : double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  List<Map<String, dynamic>> get _items =>
+      (document['items'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(growable: false);
+
+  @override
+  Widget build(BuildContext context) => CustomHeaderScaffold(
+    title: title,
+    showBackButton: true,
+    bodyPadding: EdgeInsets.zero,
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            _documentHeader(),
+            const SizedBox(height: 12),
+            if (_isDelivery) _deliveryInformation() else _invoiceInformation(),
+            if (_isDelivery && _hasValue(document['destination'])) ...[
+              const SizedBox(height: 12),
+              _addressSection(),
+            ],
+            if (_items.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _itemsSection(),
+            ],
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _documentHeader() {
+    final status = _s('status');
+    return _surface(
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1F2),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              _isDelivery
+                  ? Icons.local_shipping_outlined
+                  : Icons.receipt_long_outlined,
+              color: AppColors.primaryColor,
+              size: 23,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _isDelivery ? 'DELIVERY NOTE' : 'SALES INVOICE',
+                  style: _style(
+                    8.5,
+                    FontWeight.w700,
+                    const Color(0xFF64748B),
+                  ).copyWith(letterSpacing: .35),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _s('document'),
+                  style: _style(14, FontWeight.w700, const Color(0xFF1E293B)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _statusBadge(status),
+        ],
+      ),
+    );
+  }
+
+  Widget _deliveryInformation() => _section(
+    title: 'Informasi Pengiriman',
+    child: Column(
+      children: [
+        _infoRow('Tanggal Dokumen', _date(_s('postingDate'))),
+        _infoRow('Jadwal Kirim', _date(_s('scheduledDate'))),
+        if (_hasValue(document['deliveredAt']))
+          _infoRow('Realisasi', _dateTime(_s('deliveredAt'))),
+        if (_hasValue(document['trackingNumber']))
+          _infoRow('Nomor Pelacakan', _s('trackingNumber')),
+        if (_hasValue(document['courier'])) _infoRow('Armada', _s('courier')),
+        if (_hasValue(document['vehicleNumber']))
+          _infoRow('Nomor Kendaraan', _s('vehicleNumber')),
+        if (_hasValue(document['recipientName']))
+          _infoRow('Diterima Oleh', _s('recipientName'), last: true),
+      ],
+    ),
+  );
+
+  Widget _invoiceInformation() {
+    final currency = _s('currency') == '-' ? 'IDR' : _s('currency');
+    return _section(
+      title: 'Informasi Invoice',
+      child: Column(
+        children: [
+          _infoRow('Tanggal Invoice', _date(_s('postingDate'))),
+          _infoRow('Jatuh Tempo', _date(_s('dueDate'))),
+          if (_hasValue(document['paymentDate']))
+            _infoRow('Tanggal Pembayaran', _date(_s('paymentDate'))),
+          _infoRow('Total Invoice', _money(_n('grandTotal'), currency)),
+          _infoRow(
+            'Sisa Tagihan',
+            _money(_n('outstandingAmount'), currency),
+            last: true,
+            valueColor: _n('outstandingAmount') > 0
+                ? AppColors.primaryColor
+                : const Color(0xFF15803D),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _addressSection() => _section(
+    title: 'Alamat Tujuan',
+    child: Text(
+      _s('destination'),
+      style: _style(
+        10.5,
+        FontWeight.w500,
+        const Color(0xFF475569),
+      ).copyWith(height: 1.45),
+    ),
+  );
+
+  Widget _itemsSection() {
+    final currency = _s('currency') == '-' ? 'IDR' : _s('currency');
+    return _section(
+      title: _isDelivery ? 'Barang Dikirim' : 'Rincian Tagihan',
+      child: Column(
+        children: [
+          for (var index = 0; index < _items.length; index++) ...[
+            _itemRow(_items[index], currency),
+            if (index != _items.length - 1)
+              const Divider(height: 20, color: Color(0xFFF1F5F9)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _itemRow(Map<String, dynamic> item, String currency) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF1F2),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Icon(
+          Icons.inventory_2_outlined,
+          size: 18,
+          color: AppColors.primaryColor,
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item['itemName']?.toString() ?? '-',
+              style: _style(10.5, FontWeight.w700, const Color(0xFF1E293B)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item['itemCode']?.toString() ?? '-',
+              style: _style(9, FontWeight.w400, const Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 10),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            '${_formatQty(_number(item['qty']))} ${item['uom'] ?? '-'}',
+            style: _style(10, FontWeight.w700, const Color(0xFF334155)),
+          ),
+          if (!_isDelivery) ...[
+            const SizedBox(height: 2),
+            Text(
+              _money(_number(item['amount']), currency),
+              style: _style(9, FontWeight.w600, AppColors.primaryColor),
+            ),
+          ],
+        ],
+      ),
+    ],
+  );
+
+  Widget _infoRow(
+    String label,
+    String value, {
+    bool last = false,
+    Color valueColor = const Color(0xFF1E293B),
+  }) => Padding(
+    padding: EdgeInsets.only(bottom: last ? 0 : 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 112,
+          child: Text(
+            label,
+            style: _style(10, FontWeight.w400, const Color(0xFF64748B)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.left,
+            style: _style(
+              10.5,
+              FontWeight.w600,
+              valueColor,
+            ).copyWith(height: 1.35),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _section({required String title, required Widget child}) => _surface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: _style(11.5, FontWeight.w700, const Color(0xFF1E293B)),
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
+    ),
+  );
+
+  Widget _surface({required Widget child}) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFF1F5F9)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0D0F172A),
+          blurRadius: 10,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    child: child,
+  );
+}
+
+Widget _statusBadge(String status) {
+  final normalized = status.toLowerCase();
+  final success = normalized.contains('deliver') || normalized == 'paid';
+  final label = switch (normalized) {
+    'delivered' => 'Terkirim',
+    'paid' => 'Lunas',
+    'unpaid' => 'Belum Lunas',
+    _ => status,
+  };
+  final color = success ? const Color(0xFF15803D) : const Color(0xFFD97706);
+  return Container(
+    constraints: const BoxConstraints(maxWidth: 104),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: color.withOpacity(.1),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: _style(8.5, FontWeight.w700, color),
+    ),
+  );
+}
+
+bool _hasValue(Object? value) {
+  final text = value?.toString().trim() ?? '';
+  return text.isNotEmpty && text != '-';
+}
+
+double _number(Object? value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+String _date(String value) {
+  final parsed = DateTime.tryParse(value);
+  return parsed == null
+      ? value
+      : DateFormat('dd MMM yyyy', 'id_ID').format(parsed);
+}
+
+String _dateTime(String value) {
+  final parsed = DateTime.tryParse(value);
+  return parsed == null
+      ? value
+      : DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(parsed.toLocal());
+}
+
+String _money(double value, String currency) {
+  final formatted = NumberFormat.decimalPattern('id_ID').format(value);
+  return currency == 'IDR' ? 'Rp$formatted' : '$currency $formatted';
+}
+
+String _formatQty(double value) => value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value
+          .toStringAsFixed(2)
+          .replaceAll(RegExp(r'0+$'), '')
+          .replaceAll(RegExp(r'\.$'), '');
+
+TextStyle _style(double size, FontWeight weight, Color color) => TextStyle(
+  fontFamily: AppFonts.primaryFont,
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+);

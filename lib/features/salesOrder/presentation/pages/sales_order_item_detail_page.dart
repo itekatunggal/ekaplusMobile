@@ -13,8 +13,10 @@ class SalesOrderItemDetailPage extends StatefulWidget {
     required this.token,
     required this.salesOrder,
     required this.salesOrderItem,
+    this.initialData,
   });
   final String baseUrl, token, salesOrder, salesOrderItem;
+  final SalesOrderItemDetail? initialData;
   @override
   State<SalesOrderItemDetailPage> createState() =>
       _SalesOrderItemDetailPageState();
@@ -28,12 +30,14 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
     _load();
   }
 
-  void _load() => _future = SalesOrderItemDetailService().fetch(
-    baseUrl: widget.baseUrl,
-    token: widget.token,
-    salesOrder: widget.salesOrder,
-    salesOrderItem: widget.salesOrderItem,
-  );
+  void _load() => _future = widget.initialData != null
+      ? Future.value(widget.initialData)
+      : SalesOrderItemDetailService().fetch(
+          baseUrl: widget.baseUrl,
+          token: widget.token,
+          salesOrder: widget.salesOrder,
+          salesOrderItem: widget.salesOrderItem,
+        );
   @override
   Widget build(BuildContext context) => CustomHeaderScaffold(
     title: 'Detail Produk',
