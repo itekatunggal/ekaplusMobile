@@ -44,6 +44,20 @@
           }
         ]
       },
+      "empty_bc_member": {
+        "user_id": 994,
+        "member_of": [
+          {
+            "id": 9941,
+            "user_id": 994,
+            "ref_type": "bcid",
+            "ref_id": 105,
+            "status": "Active",
+            "is_owner": false,
+            "is_sharing": false
+          }
+        ]
+      },
       "overlapping": {
         "user_id": 996,
         "member_of": [
@@ -130,6 +144,13 @@
                 "branch_id": 4,
                 "branch_name": "Ekatunggal Sidoarjo",
                 "branch_city": "Sidoarjo"
+              },
+              {
+                "id": 105,
+                "name": "DEMO-BC-105",
+                "branch_id": 5,
+                "branch_name": "Ekatunggal Bandung",
+                "branch_city": "Bandung"
               }
             ]
           }

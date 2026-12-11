@@ -36,7 +36,7 @@ class BottomNavBar extends StatelessWidget {
       if (showCustomer)
         const _BottomNavItemData(
           icon: Icons.apartment_rounded,
-          label: 'Customer',
+          label: 'Aktivitas',
         ),
 
       const _BottomNavItemData(

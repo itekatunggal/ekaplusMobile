@@ -13,6 +13,7 @@ abstract final class FeatureFlags {
   static const bool showArticles = true;
   static const bool useDummyPromotions = true;
   static const bool useDummyArticles = true;
+  static const bool useDummyLoyaltyProgramHistory = true;
 
   /// Selects a membership profile from the current customer-context response.
   static const String customerContextProfile = String.fromEnvironment(

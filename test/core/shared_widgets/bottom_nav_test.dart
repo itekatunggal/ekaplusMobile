@@ -17,7 +17,7 @@ void main() {
     expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Cabang'), findsOneWidget);
     expect(find.text('Sales'), findsNothing);
-    expect(find.text('Customer'), findsOneWidget);
+    expect(find.text('Aktivitas'), findsOneWidget);
     expect(find.text('Akun'), findsOneWidget);
     expect(find.text('Kategori'), findsNothing);
     expect(find.text('Wishlist'), findsNothing);
@@ -52,7 +52,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('guest melihat tiga tab tanpa Customer', (tester) async {
+  testWidgets('guest melihat tiga tab tanpa Aktivitas', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -69,6 +69,6 @@ void main() {
     expect(find.text('Cabang'), findsOneWidget);
     expect(find.text('Sales'), findsNothing);
     expect(find.text('Akun'), findsOneWidget);
-    expect(find.text('Customer'), findsNothing);
+    expect(find.text('Aktivitas'), findsNothing);
   });
 }

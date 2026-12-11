@@ -58,6 +58,7 @@ flutter:
     - data_dummy/
     - assets/fonts/
     - assets/icons/
+    - assets/icons/icon_layanan/
     - assets/icons/budaya/
     - assets/icons/keunggulan/
     - assets/images/

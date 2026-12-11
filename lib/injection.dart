@@ -81,6 +81,8 @@ import 'package:ekaplus_ekatunggal/features/member/domain/repositories/customer_
 import 'package:ekaplus_ekatunggal/features/loyalty/data/repositories/ekapoin_repository_impl.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/data/repositories/mock_loyalty_program_history_repository.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/loyalty_program_history_repository.dart';
 
 // CATEGORY
 import 'package:ekaplus_ekatunggal/features/category/data/datasources/category_remote_datasource.dart';
@@ -136,6 +138,13 @@ ArticleRepository _createArticleRepository() {
   throw StateError(
     'Remote ArticleRepository belum didaftarkan di injection.dart.',
   );
+}
+
+LoyaltyProgramHistoryRepository _createLoyaltyProgramHistoryRepository() {
+  if (FeatureFlags.useDummyLoyaltyProgramHistory) {
+    return const MockLoyaltyProgramHistoryRepository();
+  }
+  throw StateError('Remote LoyaltyProgramHistoryRepository belum didaftarkan.');
 }
 
 Future<void> init() async {
@@ -304,6 +313,9 @@ Future<void> init() async {
   );
   myinjection.registerLazySingleton<EkapoinRepository>(
     EkapoinRepositoryImpl.new,
+  );
+  myinjection.registerLazySingleton<LoyaltyProgramHistoryRepository>(
+    _createLoyaltyProgramHistoryRepository,
   );
 
   // ============================================

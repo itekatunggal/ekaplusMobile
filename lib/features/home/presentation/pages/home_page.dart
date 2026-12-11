@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
 import 'package:ekaplus_ekatunggal/core/config/feature_flags.dart';
 // import 'package:ekaplus_ekatunggal/core/shared_widgets/profile_header.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/cubit/auth_session_cubit.dart';
@@ -19,7 +20,7 @@ import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_com
 import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/order_menu_page.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/cubit/promotion_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/promotion/presentation/widgets/promotion_card.dart';
+import 'package:ekaplus_ekatunggal/features/promotion/domain/entities/promotion.dart';
 import 'package:ekaplus_ekatunggal/features/article/presentation/cubit/article_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/article/presentation/widgets/article_card.dart';
 import 'package:flutter/material.dart';
@@ -185,7 +186,7 @@ class _HomePageState extends State<HomePage> {
                                         ),
                                 ),
                               ],
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 22),
                               _QuickServices(
                                 orders: () => loggedIn
                                     ? _openOrders()
@@ -193,7 +194,18 @@ class _HomePageState extends State<HomePage> {
                                 invoices: () => loggedIn
                                     ? _openInvoices()
                                     : context.pushNamed('login'),
-                                about: () => context.pushNamed('about'),
+                                rewards: () {
+                                  if (!loggedIn) {
+                                    context.pushNamed('login');
+                                  } else if (scope == null) {
+                                    context.pushNamed('companySelection');
+                                  } else {
+                                    context.pushNamed(
+                                      'loyalty-program-history',
+                                      extra: {'scope': scope},
+                                    );
+                                  }
+                                },
                                 customerService: () =>
                                     context.pushNamed('customer-service'),
                               ),
@@ -400,7 +412,7 @@ class _LoyaltyCard extends StatelessWidget {
         children: [
           Image.asset(
             'assets/icons/icon_medali.png',
-            width: 61,
+            width: 50,
             fit: BoxFit.contain,
           ),
           const SizedBox(width: 14),
@@ -418,7 +430,7 @@ class _LoyaltyCard extends StatelessWidget {
                     maxLines: 1,
                     style: const TextStyle(
                       color: Colors.black,
-                      fontSize: 34,
+                      fontSize: 29,
                       height: 1.05,
                       fontWeight: FontWeight.w700,
                     ),
@@ -506,8 +518,8 @@ class _LoyaltyCard extends StatelessWidget {
     }
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 126),
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+      constraints: const BoxConstraints(minHeight: 100),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.centerLeft,
@@ -527,12 +539,12 @@ class _QuickServices extends StatelessWidget {
   const _QuickServices({
     required this.orders,
     required this.invoices,
-    required this.about,
+    required this.rewards,
     required this.customerService,
   });
   final VoidCallback orders;
   final VoidCallback invoices;
-  final VoidCallback about;
+  final VoidCallback rewards;
   final VoidCallback customerService;
 
   @override
@@ -541,40 +553,40 @@ class _QuickServices extends StatelessWidget {
     children: [
       const _Header(title: 'Layanan Anda'),
       const SizedBox(height: 8),
-      _Card(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: _QuickItem(
-                icon: Icons.assignment_outlined,
-                label: 'Pesanan',
-                action: orders,
-              ),
+      Row(
+        children: [
+          Expanded(
+            child: _QuickItem(
+              iconAsset: 'assets/icons/icon_layanan/pesanan.webp',
+              label: 'Pesanan',
+              action: orders,
             ),
-            Expanded(
-              child: _QuickItem(
-                icon: Icons.receipt_long_outlined,
-                label: 'Tagihan',
-                action: invoices,
-              ),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: _QuickItem(
+              iconAsset: 'assets/icons/icon_layanan/tagihan.webp',
+              label: 'Tagihan',
+              action: invoices,
             ),
-            Expanded(
-              child: _QuickItem(
-                icon: Icons.support_agent_rounded,
-                label: 'Customer\nService',
-                action: customerService,
-              ),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: _QuickItem(
+              iconAsset: 'assets/icons/icon_layanan/customerService.webp',
+              label: 'Customer\nService',
+              action: customerService,
             ),
-            Expanded(
-              child: _QuickItem(
-                icon: Icons.info_outline_rounded,
-                label: 'Program',
-                action: about,
-              ),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: _QuickItem(
+              iconAsset: 'assets/icons/icon_layanan/reward.webp',
+              label: 'Reward',
+              action: rewards,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ],
   );
@@ -798,63 +810,137 @@ class _PromotionSection extends StatelessWidget {
   final VoidCallback seeAll;
 
   @override
-  Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final carouselHeight =
-        205.0 + ((textScale - 1).clamp(0.0, 1.0) * 64).toDouble();
-    return BlocBuilder<PromotionCubit, PromotionState>(
-      builder: (context, state) => Column(
-        children: [
-          _Header(
-            title: 'Promo Spesial',
-            subtitle: 'Informasi program untuk pelanggan',
-            action: seeAll,
-          ),
-          const SizedBox(height: 8),
-          if ((state.status == PromotionStatus.initial ||
-                  state.status == PromotionStatus.loading) &&
-              state.items.isEmpty)
-            SizedBox(height: carouselHeight, child: const _ShimmerBox())
-          else if (state.status == PromotionStatus.error)
-            _Card(
-              child: _StateView(
-                icon: Icons.cloud_off_rounded,
-                text: 'Promo belum dapat dimuat',
-                retry: () => context.read<PromotionCubit>().load(
-                  branchId: state.branchId,
-                ),
+  Widget build(BuildContext context) =>
+      BlocBuilder<PromotionCubit, PromotionState>(
+        builder: (context, state) {
+          final visiblePromotions = state.items.take(2).toList(growable: false);
+          return Column(
+            children: [
+              _Header(
+                title: 'Promo Spesial',
+                subtitle: 'Informasi program untuk pelanggan',
+                action: seeAll,
               ),
-            )
-          else if (state.items.isEmpty)
-            const _Card(
-              child: _StateView(
-                icon: Icons.local_offer_outlined,
-                text: 'Belum ada promo aktif',
-              ),
-            )
-          else
-            SizedBox(
-              height: carouselHeight,
-              child: ListView.separated(
-                key: const PageStorageKey('home-promotion-carousel'),
-                scrollDirection: Axis.horizontal,
-                itemCount: state.items.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final promotion = state.items[index];
-                  return PromotionCard(
-                    compact: true,
-                    promotion: promotion,
-                    onTap: () => context.pushNamed(
-                      'promotion-detail',
-                      pathParameters: {'id': promotion.id},
-                      extra: promotion,
+              const SizedBox(height: 8),
+              if ((state.status == PromotionStatus.initial ||
+                      state.status == PromotionStatus.loading) &&
+                  state.items.isEmpty)
+                const AspectRatio(aspectRatio: 2.15, child: _ShimmerBox())
+              else if (state.status == PromotionStatus.error)
+                _Card(
+                  child: _StateView(
+                    icon: Icons.cloud_off_rounded,
+                    text: 'Promo belum dapat dimuat',
+                    retry: () => context.read<PromotionCubit>().load(
+                      branchId: state.branchId,
                     ),
-                  );
-                },
-              ),
+                  ),
+                )
+              else if (state.items.isEmpty)
+                const _Card(
+                  child: _StateView(
+                    icon: Icons.local_offer_outlined,
+                    text: 'Belum ada promo aktif',
+                  ),
+                )
+              else
+                Column(
+                  key: const PageStorageKey('home-promotion-list'),
+                  children: List.generate(visiblePromotions.length, (index) {
+                    final promotion = visiblePromotions[index];
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: index == visiblePromotions.length - 1 ? 0 : 9,
+                      ),
+                      child: _HomePromotionBanner(
+                        promotion: promotion,
+                        onTap: () => context.pushNamed(
+                          'promotion-detail',
+                          pathParameters: {'id': promotion.id},
+                          extra: promotion,
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+            ],
+          );
+        },
+      );
+}
+
+class _HomePromotionBanner extends StatelessWidget {
+  const _HomePromotionBanner({required this.promotion, required this.onTap});
+
+  final Promotion promotion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = ApiConfig.getImageUrl(promotion.coverImage);
+    const fallback = ColoredBox(
+      color: AppColors.primaryColor,
+      child: Center(
+        child: Icon(Icons.local_offer_outlined, color: Colors.white, size: 34),
+      ),
+    );
+    final image = imageUrl.isEmpty
+        ? fallback
+        : CachedNetworkImage(
+            imageUrl: imageUrl,
+            fit: BoxFit.cover,
+            placeholder: (_, _) => fallback,
+            errorWidget: (_, _, _) => fallback,
+          );
+
+    return Semantics(
+      button: true,
+      label: 'Buka detail promo ${promotion.title}',
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.primaryColor,
+        borderRadius: BorderRadius.circular(9),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: AspectRatio(
+            aspectRatio: 2.15,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                image,
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [Color(0xB3000000), Color(0x12000000)],
+                      stops: [0, .78],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 14,
+                  right: 54,
+                  bottom: 13,
+                  child: Text(
+                    promotion.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      height: 1.15,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w700,
+                      shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                    ),
+                  ),
+                ),
+              ],
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -997,8 +1083,8 @@ class _Card extends StatelessWidget {
 }
 
 class _QuickItem extends StatelessWidget {
-  const _QuickItem({required this.icon, required this.label, this.action});
-  final IconData icon;
+  const _QuickItem({required this.iconAsset, required this.label, this.action});
+  final String iconAsset;
   final String label;
   final VoidCallback? action;
 
@@ -1009,21 +1095,29 @@ class _QuickItem extends StatelessWidget {
     label: label,
     excludeSemantics: true,
     child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
+      color: action == null ? const Color(0xFFF1F5F9) : const Color(0xFFF8E7EA),
+      borderRadius: BorderRadius.circular(9),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: action,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(9),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 76),
+          constraints: const BoxConstraints(minHeight: 72),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _IconBox(icon: icon, disabled: action == null),
-                const SizedBox(height: 6),
+                Opacity(
+                  opacity: action == null ? .45 : 1,
+                  child: Image.asset(
+                    iconAsset,
+                    width: 39,
+                    height: 39,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(height: 5),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 28),
                   child: Align(
@@ -1033,10 +1127,10 @@ class _QuickItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Color(0xFF475569),
+                        color: AppColors.primaryColor,
                         fontSize: 10,
-                        height: 1.25,
-                        fontWeight: FontWeight.w500,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -1125,27 +1219,6 @@ class _StateView extends StatelessWidget {
           ],
         ],
       ),
-    ),
-  );
-}
-
-class _IconBox extends StatelessWidget {
-  const _IconBox({required this.icon, this.disabled = false});
-  final IconData icon;
-  final bool disabled;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 46,
-    height: 46,
-    decoration: BoxDecoration(
-      color: disabled ? const Color(0xFFF1F5F9) : const Color(0xFFFFF1F2),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Icon(
-      icon,
-      color: disabled ? const Color(0xFF94A3B8) : AppColors.primaryColor,
-      size: 24,
     ),
   );
 }

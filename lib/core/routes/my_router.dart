@@ -77,6 +77,9 @@ import 'package:ekaplus_ekatunggal/features/loyalty/presentation/pages/loyalty_p
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/pages/loyalty_redemption_detail_page.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/pages/loyalty_reward_detail_page.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/pages/loyalty_reward_list_page.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/loyalty_program_history_repository.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/loyalty_program_history_cubit.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/presentation/pages/loyalty_program_history_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -371,6 +374,27 @@ class MyRouter {
               ..loadBalance()
               ..loadRewards(),
             child: const LoyaltyRewardListPage(),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/customer/loyalty-programs',
+        name: 'loyalty-program-history',
+        builder: (context, state) {
+          final scope =
+              (state.extra as Map<String, dynamic>?)?['scope']
+                  as CustomerContext?;
+          if (scope == null) {
+            return const Scaffold(
+              body: Center(child: Text('Pilih perusahaan terlebih dahulu')),
+            );
+          }
+          return BlocProvider(
+            create: (_) => LoyaltyProgramHistoryCubit(
+              myinjection<LoyaltyProgramHistoryRepository>(),
+              scope,
+            )..load(),
+            child: LoyaltyProgramHistoryPage(scope: scope),
           );
         },
       ),
