@@ -6,13 +6,12 @@ import 'package:ekaplus_ekatunggal/features/auth/presentation/cubit/auth_session
 import 'package:ekaplus_ekatunggal/features/auth/presentation/cubit/auth_session_state.dart';
 import 'package:ekaplus_ekatunggal/features/banner/presentation/cubit/banner_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/banner/presentation/cubit/banner_state.dart';
+import 'package:ekaplus_ekatunggal/features/billing/presentation/pages/billing_page.dart';
 import 'package:ekaplus_ekatunggal/features/branch/domain/entities/branch.dart';
 import 'package:ekaplus_ekatunggal/features/branch/presentation/cubit/selected_branch_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/branch/presentation/cubit/selected_branch_state.dart';
 import 'package:ekaplus_ekatunggal/features/branch/presentation/utils/branch_image_url.dart';
 import 'package:ekaplus_ekatunggal/features/home/presentation/widgets/home_slider_widget.dart';
-import 'package:ekaplus_ekatunggal/features/invoice/presentation/cubit/invoice_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/invoice/presentation/pages/invoice_page.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/customer_point_summary_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
@@ -105,14 +104,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openInvoices() {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BlocProvider(
-          create: (_) => InvoiceCubit(),
-          child: const InvoicePage(),
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const BillingPage()));
   }
 
   @override

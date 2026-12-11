@@ -47,8 +47,12 @@ class OrderMenuPage extends StatelessWidget {
                     _OrderMenuTile(
                       icon: Icons.local_shipping_outlined,
                       title: 'Estimasi Pengiriman',
-                      subtitle: 'Lihat barang dan estimasi kirim',
-                      onTap: () => _openOrders(context, initialSection: 1),
+                      subtitle: 'Fitur segera tersedia',
+                      onTap: () => AppSnackbar.show(
+                        context,
+                        message:
+                            'Fitur Estimasi Pengiriman sedang dalam pengembangan dan akan segera tersedia.',
+                      ),
                     ),
                   ],
                 ),

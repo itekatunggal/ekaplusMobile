@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 enum AppBalanceCardSize { compact, regular }
 
+enum AppBalanceCardTone { brand, success }
+
 /// Branded amount card translated from `assets/balance-card-redesign.html`.
 ///
 /// Keep business copy outside this widget so the same Figma treatment can be
@@ -15,6 +17,7 @@ class AppBalanceCard extends StatelessWidget {
     this.semanticLabel,
     this.footer,
     this.size = AppBalanceCardSize.regular,
+    this.tone = AppBalanceCardTone.brand,
   });
 
   final String label;
@@ -22,9 +25,13 @@ class AppBalanceCard extends StatelessWidget {
   final String? semanticLabel;
   final Widget? footer;
   final AppBalanceCardSize size;
+  final AppBalanceCardTone tone;
 
   @override
   Widget build(BuildContext context) {
+    final foreground = tone == AppBalanceCardTone.success
+        ? const Color(0xFF0A5A24)
+        : Colors.white;
     return Semantics(
       container: true,
       label: semanticLabel ?? '$label, $value',
@@ -55,7 +62,7 @@ class AppBalanceCard extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: CustomPaint(
-                    painter: const _BalanceCardPainter(),
+                    painter: _BalanceCardPainter(tone),
                     child: Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: 20,
@@ -69,8 +76,8 @@ class AppBalanceCard extends StatelessWidget {
                             label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: foreground,
                               fontFamily: AppFonts.primaryFont,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -85,7 +92,7 @@ class AppBalanceCard extends StatelessWidget {
                               value,
                               maxLines: 1,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: foreground,
                                 fontFamily: AppFonts.primaryFont,
                                 fontSize: compact ? 26 : 28,
                                 fontWeight: FontWeight.w700,
@@ -113,7 +120,9 @@ class AppBalanceCard extends StatelessWidget {
 }
 
 class _BalanceCardPainter extends CustomPainter {
-  const _BalanceCardPainter();
+  const _BalanceCardPainter(this.tone);
+
+  final AppBalanceCardTone tone;
 
   static const _designSize = Size(680, 336);
 
@@ -128,23 +137,28 @@ class _BalanceCardPainter extends CustomPainter {
     );
     final bounds = Offset.zero & _designSize;
 
+    final success = tone == AppBalanceCardTone.success;
     canvas.drawRect(
       bounds,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment(-.7, -1),
           end: Alignment(.7, 1),
-          colors: [Color(0xFF95012A), Color(0xFF910229), Color(0xFF70011E)],
-          stops: [0, .45, 1],
+          colors: success
+              ? const [Color(0xFFE1FBE9), Color(0xFFD4F8DF), Color(0xFFC3F3D2)]
+              : const [Color(0xFF95012A), Color(0xFF910229), Color(0xFF70011E)],
+          stops: const [0, .45, 1],
         ).createShader(bounds),
     );
     canvas.drawRect(
       bounds,
       Paint()
-        ..shader = const RadialGradient(
+        ..shader = RadialGradient(
           center: Alignment(-.34, -.62),
           radius: .75,
-          colors: [Color(0x21C00038), Color(0x00C00038)],
+          colors: success
+              ? const [Color(0x3079D99B), Color(0x0079D99B)]
+              : const [Color(0x21C00038), Color(0x00C00038)],
         ).createShader(bounds),
     );
 
@@ -157,11 +171,13 @@ class _BalanceCardPainter extends CustomPainter {
     canvas.drawPath(
       pink,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFFFF0053), Color(0xFFEF0650), Color(0xFFCF0342)],
-          stops: [0, .55, 1],
+          colors: success
+              ? const [Color(0xFFA4F0BA), Color(0xFF91E9AC), Color(0xFF7DDEA0)]
+              : const [Color(0xFFFF0053), Color(0xFFEF0650), Color(0xFFCF0342)],
+          stops: const [0, .55, 1],
         ).createShader(bounds),
     );
 
@@ -173,10 +189,12 @@ class _BalanceCardPainter extends CustomPainter {
     canvas.drawPath(
       red,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment(-.6, -1),
           end: Alignment(.6, 1),
-          colors: [Color(0xFFCE0040), Color(0xFF9C002B)],
+          colors: success
+              ? const [Color(0xFF8CE7A8), Color(0xFF6FD492)]
+              : const [Color(0xFFCE0040), Color(0xFF9C002B)],
         ).createShader(bounds),
     );
 
@@ -188,15 +206,18 @@ class _BalanceCardPainter extends CustomPainter {
     canvas.drawPath(
       dark,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment(.2, 1),
-          colors: [Color(0xFFA50030), Color(0xFF62031C)],
+          colors: success
+              ? const [Color(0xFF76D998), Color(0xFF55C681)]
+              : const [Color(0xFFA50030), Color(0xFF62031C)],
         ).createShader(bounds),
     );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _BalanceCardPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BalanceCardPainter oldDelegate) =>
+      oldDelegate.tone != tone;
 }
