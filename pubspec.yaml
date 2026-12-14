@@ -64,6 +64,7 @@ flutter:
     - assets/images/
     - assets/images/avatars/
     - assets/images/account/
+    - assets/images/rewards/
 
   fonts:
     - family: Poppins

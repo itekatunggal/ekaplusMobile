@@ -1,0 +1,39 @@
+{
+  "available_point": 0,
+  "data": [
+    {
+      "reward_id": "reward-gold-1gr",
+      "reward_name": "Emas 1 gram",
+      "description": "Tukarkan EkaPoint dengan emas murni seberat 1 gram.",
+      "point_required": 300,
+      "terms": [
+        "Berlaku bagi pelanggan yang memenuhi kriteria program.",
+        "Poin yang digunakan harus berasal dari customer yang sedang aktif.",
+        "Penukaran hanya dapat dilakukan selama periode reward berlangsung.",
+        "Reward yang sudah ditukar tidak dapat dibatalkan atau diuangkan.",
+        "Ketersediaan reward mengikuti kuota yang masih berlaku."
+      ],
+      "list_asset_path": "assets/images/rewards/gold_1gr-list.png",
+      "detail_asset_path": "assets/images/rewards/gold_1gr-detail.png",
+      "period": "01 Jan 2027 - 31 Mar 2027",
+      "available": true
+    },
+    {
+      "reward_id": "reward-trip-china",
+      "reward_name": "Perjalanan ke Cina",
+      "description": "Paket perjalanan wisata ke Cina bersama Ekatunggal.",
+      "point_required": 5000,
+      "terms": [
+        "Berlaku bagi pelanggan yang memenuhi kriteria program.",
+        "Poin yang digunakan harus berasal dari customer yang sedang aktif.",
+        "Jadwal keberangkatan mengikuti ketentuan dari Ekatunggal.",
+        "Reward perjalanan tidak dapat dialihkan atau diuangkan.",
+        "Detail fasilitas perjalanan akan dikonfirmasi setelah penukaran disetujui."
+      ],
+      "list_asset_path": "assets/images/rewards/trip_china-list.png",
+      "detail_asset_path": "assets/images/rewards/trip_china-detail.png",
+      "period": "01 Feb 2027 - 31 Jul 2027",
+      "available": true
+    }
+  ]
+}

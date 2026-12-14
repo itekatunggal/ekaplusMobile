@@ -66,4 +66,30 @@ void main() {
     expect(source.branchId, 56);
     expect(source.bcReference, 'BGR00039');
   });
+
+  test('LoyaltyReward maps a local dummy banner asset', () {
+    final reward = LoyaltyReward.fromJson({
+      'reward_id': 'reward-gold-1gr',
+      'reward_name': 'Emas 1 gram',
+      'point_required': 500,
+      'list_asset_path': 'assets/images/rewards/gold_1gr-list.png',
+      'detail_asset_path': 'assets/images/rewards/gold_1gr-detail.png',
+      'list_image_url': '/files/gold-list.png',
+      'detail_image_url': '/files/gold-detail.png',
+      'terms': ['Syarat pertama', 'Syarat kedua'],
+    });
+
+    expect(reward.pointRequired, 500);
+    expect(
+      reward.resolvedListAssetPath,
+      'assets/images/rewards/gold_1gr-list.png',
+    );
+    expect(
+      reward.resolvedDetailAssetPath,
+      'assets/images/rewards/gold_1gr-detail.png',
+    );
+    expect(reward.resolvedListImageUrl, '/files/gold-list.png');
+    expect(reward.resolvedDetailImageUrl, '/files/gold-detail.png');
+    expect(reward.terms, ['Syarat pertama', 'Syarat kedua']);
+  });
 }

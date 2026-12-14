@@ -220,6 +220,8 @@ class _CustomerPageState extends State<CustomerPage> {
                                     'bcid':
                                         activeContext.branchCustomerCode ??
                                         activeContext.bcid?.toString(),
+                                    'availablePoint':
+                                        _pointSummaryCubit.state.availablePoint,
                                   },
                                 )
                               : null,

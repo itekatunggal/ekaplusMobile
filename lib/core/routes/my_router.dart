@@ -367,13 +367,12 @@ class MyRouter {
         path: '/customer/points/rewards',
         name: 'loyalty-rewards',
         builder: (context, state) {
-          final bcid =
-              (state.extra as Map<String, dynamic>?)?['bcid']?.toString() ?? '';
+          final extra = state.extra as Map<String, dynamic>?;
+          final bcid = extra?['bcid']?.toString() ?? '';
+          final availablePoint = (extra?['availablePoint'] as num?)?.toInt();
           return BlocProvider(
-            create: (_) => LoyaltyPointCubit(LoyaltyService(), bcid)
-              ..loadBalance()
-              ..loadRewards(),
-            child: const LoyaltyRewardListPage(),
+            create: (_) => LoyaltyPointCubit(LoyaltyService(), bcid),
+            child: LoyaltyRewardListPage(initialAvailablePoint: availablePoint),
           );
         },
       ),

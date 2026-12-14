@@ -374,9 +374,9 @@ class LoyaltyRewardTile extends StatelessWidget {
       0,
       reward.pointRequired,
     );
-    final url = reward.imageUrl == null
+    final url = reward.resolvedListImageUrl == null
         ? ''
-        : ApiConfig.getImageUrl(reward.imageUrl);
+        : ApiConfig.getImageUrl(reward.resolvedListImageUrl);
     return InkWell(
       onTap: onTap,
       child: Padding(

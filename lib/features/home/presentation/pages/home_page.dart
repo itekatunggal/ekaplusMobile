@@ -201,8 +201,15 @@ class _HomePageState extends State<HomePage> {
                                     context.pushNamed('companySelection');
                                   } else {
                                     context.pushNamed(
-                                      'loyalty-program-history',
-                                      extra: {'scope': scope},
+                                      'loyalty-rewards',
+                                      extra: {
+                                        'bcid':
+                                            scope.branchCustomerCode ??
+                                            scope.bcid?.toString() ??
+                                            '',
+                                        'availablePoint':
+                                            _points.state.availablePoint,
+                                      },
                                     );
                                   }
                                 },

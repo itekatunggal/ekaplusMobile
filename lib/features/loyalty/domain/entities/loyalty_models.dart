@@ -278,7 +278,13 @@ class LoyaltyReward {
     required this.name,
     required this.description,
     required this.pointRequired,
+    this.terms = const [],
     this.imageUrl,
+    this.assetPath,
+    this.listImageUrl,
+    this.detailImageUrl,
+    this.listAssetPath,
+    this.detailAssetPath,
     this.available = true,
   });
 
@@ -286,8 +292,19 @@ class LoyaltyReward {
   final String name;
   final String description;
   final int pointRequired;
+  final List<String> terms;
   final String? imageUrl;
+  final String? assetPath;
+  final String? listImageUrl;
+  final String? detailImageUrl;
+  final String? listAssetPath;
+  final String? detailAssetPath;
   final bool available;
+
+  String? get resolvedListImageUrl => listImageUrl ?? imageUrl;
+  String? get resolvedDetailImageUrl => detailImageUrl ?? imageUrl;
+  String? get resolvedListAssetPath => listAssetPath ?? assetPath;
+  String? get resolvedDetailAssetPath => detailAssetPath ?? assetPath;
 
   factory LoyaltyReward.fromJson(Map<String, dynamic> json) {
     return LoyaltyReward(
@@ -300,7 +317,25 @@ class LoyaltyReward {
       pointRequired: _asInt(
         json['point_required'] ?? json['required_point'] ?? json['point'],
       ),
+      terms: _asTextList(
+        json['terms'] ?? json['terms_and_conditions'] ?? json['conditions'],
+      ),
       imageUrl: _nullableText(json['image'] ?? json['image_url']),
+      assetPath: _nullableText(json['asset_path']),
+      listImageUrl: _nullableText(
+        json['list_image'] ??
+            json['list_image_url'] ??
+            json['thumbnail_image'] ??
+            json['thumbnail_image_url'],
+      ),
+      detailImageUrl: _nullableText(
+        json['detail_image'] ??
+            json['detail_image_url'] ??
+            json['banner_image'] ??
+            json['banner_image_url'],
+      ),
+      listAssetPath: _nullableText(json['list_asset_path']),
+      detailAssetPath: _nullableText(json['detail_asset_path']),
       available: json['available'] == null ? true : _asBool(json['available']),
     );
   }
@@ -382,4 +417,20 @@ String _asText(dynamic value, {String fallback = ''}) {
 String? _nullableText(dynamic value) {
   final text = value?.toString().trim() ?? '';
   return text.isEmpty ? null : text;
+}
+
+List<String> _asTextList(dynamic value) {
+  if (value is List) {
+    return value
+        .map((item) => item?.toString().trim() ?? '')
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
+  }
+  final text = value?.toString().trim() ?? '';
+  if (text.isEmpty) return const [];
+  return text
+      .split(RegExp(r'\r?\n'))
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toList(growable: false);
 }
