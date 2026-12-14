@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class BranchDirectoryPage extends StatefulWidget {
   const BranchDirectoryPage({super.key});
@@ -40,28 +39,6 @@ class _BranchDirectoryPageState extends State<BranchDirectoryPage> {
           return query.isEmpty || searchable.contains(query);
         })
         .toList(growable: false);
-  }
-
-  Future<void> _openMaps(Branch branch) async {
-    final coordinates = _coordinates(branch);
-    final query = coordinates == null
-        ? [branch.branchName, branch.address, branch.city]
-              .whereType<String>()
-              .where((text) => text.trim().isNotEmpty)
-              .join(', ')
-        : '${coordinates.$1},${coordinates.$2}';
-    final uri = Uri.https('www.google.com', '/maps/search/', {
-      'api': '1',
-      'query': query,
-    });
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
-        mounted) {
-      AppSnackbar.show(
-        context,
-        message: 'Maps tidak dapat dibuka',
-        type: AppSnackbarType.error,
-      );
-    }
   }
 
   @override
@@ -149,7 +126,6 @@ class _BranchDirectoryPageState extends State<BranchDirectoryPage> {
                             pathParameters: {'branchId': '${branch.id}'},
                             extra: branch,
                           ),
-                          onMaps: () => _openMaps(branch),
                         ),
                       );
                     },
@@ -161,14 +137,6 @@ class _BranchDirectoryPageState extends State<BranchDirectoryPage> {
         },
       ),
     );
-  }
-
-  (double, double)? _coordinates(Branch branch) {
-    final lat = double.tryParse(branch.lat?.trim() ?? '');
-    final lng = double.tryParse(branch.lng?.trim() ?? '');
-    if (lat == null || lng == null) return null;
-    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-    return (lat, lng);
   }
 }
 
@@ -196,102 +164,109 @@ class _BranchSearch extends StatelessWidget {
 }
 
 class _BranchCard extends StatelessWidget {
-  const _BranchCard({
-    required this.branch,
-    required this.onDetail,
-    required this.onMaps,
-  });
+  const _BranchCard({required this.branch, required this.onDetail});
   final Branch branch;
   final VoidCallback onDetail;
-  final VoidCallback onMaps;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onDetail,
-      borderRadius: BorderRadius.circular(18),
-      child: Ink(
-        padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-        decoration: _surfaceDecoration,
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.store_mall_directory_rounded,
-                color: AppColors.primaryColor,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) {
+    final city = (branch.city ?? '').trim();
+    final title = city.isEmpty ? branch.branchName : city;
+    final subtitle = city.isEmpty ? null : branch.branchName;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onDetail,
+        borderRadius: BorderRadius.circular(11),
+        child: Ink(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
+          decoration: _branchCardDecoration,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    branch.branchName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF1E293B),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(
+                    width: 26,
+                    child: Icon(
+                      Icons.apartment_outlined,
+                      color: AppColors.primaryColor,
+                      size: 24,
                     ),
                   ),
-                  if ((branch.city ?? '').trim().isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      branch.city!.trim(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF64748B),
-                        fontSize: 10.5,
-                      ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF111827),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 1),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF111827),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                  if ((branch.address ?? '').trim().isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      branch.address!.trim(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF475569),
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
+                  ),
                 ],
               ),
-            ),
-            IconButton(
-              onPressed: onMaps,
-              tooltip: 'Lihat lokasi',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(
-                Icons.map_outlined,
-                color: AppColors.primaryColor,
-                size: 20,
+              const SizedBox(height: 5),
+              const Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+              const SizedBox(height: 5),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(9, 4, 6, 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDE8EC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Lihat Detail',
+                        style: TextStyle(
+                          color: AppColors.primaryColor,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(width: 2),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        color: AppColors.primaryColor,
+                        size: 13,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: Color(0xFF94A3B8),
-              size: 20,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _BranchLoading extends StatelessWidget {
@@ -305,7 +280,7 @@ class _BranchLoading extends StatelessWidget {
         child: Shimmer.fromColors(
           baseColor: Colors.grey[300]!,
           highlightColor: Colors.grey[100]!,
-          child: Container(height: 78, decoration: _surfaceDecoration),
+          child: Container(height: 72, decoration: _branchCardDecoration),
         ),
       ),
     ),
@@ -357,5 +332,14 @@ const _surfaceDecoration = BoxDecoration(
   border: Border.fromBorderSide(BorderSide(color: Color(0xFFF1F5F9))),
   boxShadow: [
     BoxShadow(color: Color(0x120F172A), blurRadius: 20, offset: Offset(0, 6)),
+  ],
+);
+
+const _branchCardDecoration = BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.all(Radius.circular(11)),
+  border: Border.fromBorderSide(BorderSide(color: Color(0xFFD9DCE1))),
+  boxShadow: [
+    BoxShadow(color: Color(0x0D0F172A), blurRadius: 4, offset: Offset(0, 1)),
   ],
 );

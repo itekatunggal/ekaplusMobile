@@ -1,19 +1,19 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/config/feature_flags.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/core/theme/app_card_styles.dart';
+import 'package:ekaplus_ekatunggal/features/billing/presentation/pages/billing_page.dart';
 import 'package:ekaplus_ekatunggal/features/customer/presentation/widgets/customer_company_card.dart';
 import 'package:ekaplus_ekatunggal/features/customer/presentation/widgets/customer_menu_section.dart';
 import 'package:ekaplus_ekatunggal/features/customer/presentation/pages/customer_credit_detail_page.dart';
-import 'package:ekaplus_ekatunggal/features/invoice/presentation/cubit/invoice_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/invoice/presentation/pages/invoice_page.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/customer_point_summary_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/customer_loyalty_point_card.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/loyalty_scope_picker_sheet.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/cubit/sales_order_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/sales_order_page.dart';
+import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/order_menu_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -28,10 +28,6 @@ class CustomerPage extends StatefulWidget {
 }
 
 class _CustomerPageState extends State<CustomerPage> {
-  // Fitur pengajuan perusahaan disiapkan untuk update berikutnya.
-  // Ubah menjadi true saat fitur akan ditampilkan kembali.
-  final bool _showCompanyRegistrationFeatures = false;
-
   int _creditReloadKey = 0;
   late final CustomerPointSummaryCubit _pointSummaryCubit;
   String? _loyaltyScope;
@@ -67,26 +63,18 @@ class _CustomerPageState extends State<CustomerPage> {
     );
   }
 
-  void _openSalesOrder(BuildContext context) {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BlocProvider(
-          create: (_) => SalesOrderCubit(),
-          child: const SalesOrderPage(),
-        ),
-      ),
-    );
+  void _openOrders(BuildContext context) {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const OrderMenuPage()));
   }
 
-  void _openInvoice(BuildContext context) {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BlocProvider(
-          create: (_) => InvoiceCubit(),
-          child: const InvoicePage(),
-        ),
-      ),
-    );
+  void _openInvoices(BuildContext context) {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const BillingPage()));
   }
 
   Future<void> _refresh(BuildContext context) async {
@@ -187,10 +175,8 @@ class _CustomerPageState extends State<CustomerPage> {
                       activeContext != null
                           ? CustomerCompanyCard(
                               contextItem: activeContext,
-                              onChangeCompany: () => context.pushNamed(
-                                'memberList',
-                                extra: {'initialTabIndex': 1},
-                              ),
+                              onChangeCompany: () =>
+                                  showCompanyPickerDialog(context),
                             )
                           : state is ActiveCompanyError
                           ? _CompanyErrorCard(
@@ -285,7 +271,7 @@ class _CustomerPageState extends State<CustomerPage> {
                             ),
                           ),
 
-                          if (_showCompanyRegistrationFeatures)
+                          if (FeatureFlags.allowCompanyRegistration)
                             CustomerMenuItem(
                               icon: Icons.add_rounded,
                               iconColor: AppColors.primaryColor,
@@ -308,30 +294,18 @@ class _CustomerPageState extends State<CustomerPage> {
                             icon: Icons.assignment_outlined,
                             iconColor: const Color(0xFF2563EB),
                             iconBackground: const Color(0xFFEFF6FF),
-                            title: 'Sales Order',
+                            title: 'Pesanan',
                             subtitle: 'Riwayat & status pesanan berjalan',
-                            enabled: activeCompany != null,
-                            onTap: activeCompany == null
-                                ? () => _showComingSoon(
-                                    context,
-                                    'Pilih perusahaan terlebih dahulu',
-                                  )
-                                : () => _openSalesOrder(context),
+                            onTap: () => _openOrders(context),
                           ),
 
                           CustomerMenuItem(
                             icon: Icons.receipt_long_outlined,
                             iconColor: const Color(0xFF059669),
                             iconBackground: const Color(0xFFECFDF5),
-                            title: 'Sales Invoice',
+                            title: 'Tagihan',
                             subtitle: 'Tagihan, faktur & status pembayaran',
-                            enabled: activeCompany != null,
-                            onTap: activeCompany == null
-                                ? () => _showComingSoon(
-                                    context,
-                                    'Pilih perusahaan terlebih dahulu',
-                                  )
-                                : () => _openInvoice(context),
+                            onTap: () => _openInvoices(context),
                           ),
                         ],
                       ),
@@ -376,43 +350,51 @@ class _NoCompanyCard extends StatelessWidget {
 
                 const SizedBox(height: 8),
 
-                const Text(
-                  'Belum ada perusahaan aktif',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                Text(
+                  FeatureFlags.allowCompanyRegistration
+                      ? 'Belum ada perusahaan aktif'
+                      : 'Akun Anda belum terdaftar di perusahaan mana pun',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
 
                 const SizedBox(height: 4),
 
-                const Text(
-                  'Tambahkan atau hubungkan perusahaan untuk mulai bertransaksi.',
+                Text(
+                  FeatureFlags.allowCompanyRegistration
+                      ? 'Tambahkan atau hubungkan perusahaan untuk mulai bertransaksi.'
+                      : 'Silakan hubungi admin perusahaan agar akun Anda dapat didaftarkan.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Color(0xFF64748B),
                     fontSize: 10,
                     height: 1.4,
                   ),
                 ),
-
-                const SizedBox(height: 12),
-
-                SizedBox(
-                  height: 48,
-                  child: FilledButton.icon(
-                    onPressed: onAddCompany,
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('Hubungkan Perusahaan'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primaryColor,
-                      textStyle: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                if (FeatureFlags.allowCompanyRegistration) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: onAddCompany,
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: const Text('Hubungkan Perusahaan'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primaryColor,
+                        textStyle: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
     );

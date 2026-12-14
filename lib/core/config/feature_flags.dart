@@ -15,6 +15,10 @@ abstract final class FeatureFlags {
   static const bool useDummyArticles = true;
   static const bool useDummyLoyaltyProgramHistory = true;
 
+  /// Keeps company self-registration code available while hiding every entry
+  /// point until the replacement flow is ready.
+  static const bool allowCompanyRegistration = false;
+
   /// Selects a membership profile from the current customer-context response.
   static const String customerContextProfile = String.fromEnvironment(
     'EKAPLUS_CUSTOMER_CONTEXT_PROFILE',
@@ -51,5 +55,14 @@ abstract final class FeatureFlags {
       return true;
     }
     return false;
+  }
+
+  static bool isHiddenCompanyRegistrationPath(String path) {
+    if (allowCompanyRegistration) return false;
+    final normalizedPath =
+        Uri.tryParse(path)?.path.toLowerCase() ?? path.toLowerCase();
+    return normalizedPath == '/member-registration' ||
+        normalizedPath == '/company-selection' ||
+        normalizedPath == '/add-bcid';
   }
 }

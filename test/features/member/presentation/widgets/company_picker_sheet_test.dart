@@ -45,6 +45,7 @@ void main() {
         ),
       );
       expect(find.text('Pilih Customer'), findsOneWidget);
+      expect(find.text('Tambahkan Perusahaan Lainnya'), findsNothing);
       expect(find.text('Data simulasi'), findsOneWidget);
       expect(find.textContaining('Bogor'), findsOneWidget);
       await tester.tap(find.text('Honda Motor PT'));

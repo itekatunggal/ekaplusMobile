@@ -925,7 +925,7 @@ class _FollowEkatunggalSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionTitle('MEDIA SOSIAL'),
+        const _SectionTitle('MEDIA SOSIAL EKATUNGGAL'),
         const SizedBox(height: 12),
         Row(
           children: [

@@ -53,4 +53,21 @@ void main() {
       '/',
     );
   });
+
+  test('route pendaftaran perusahaan dinonaktifkan', () {
+    for (final path in const [
+      '/member-registration',
+      '/company-selection',
+      '/add-bcid',
+    ]) {
+      expect(
+        resolveAppRedirect(
+          path: path,
+          sessionResolved: true,
+          authenticated: true,
+        ),
+        '/customer',
+      );
+    }
+  });
 }

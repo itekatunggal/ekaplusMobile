@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/active_member_company.dart';
+import 'package:ekaplus_ekatunggal/core/config/feature_flags.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/member_registration_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -34,9 +35,7 @@ class MemberListPage extends StatefulWidget {
 
 class _MemberListPageState extends State<MemberListPage>
     with SingleTickerProviderStateMixin {
-  // Fitur daftar pengajuan disiapkan untuk update berikutnya.
-  // Ubah menjadi true saat tab akan ditampilkan kembali.
-  final bool _showRegistrationTab = false;
+  final bool _showRegistrationTab = FeatureFlags.allowCompanyRegistration;
 
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
@@ -401,9 +400,12 @@ class _MemberListPageState extends State<MemberListPage>
     if (_activeCompanies.isEmpty) {
       return _buildEmptyState(
         icon: Icons.business_outlined,
-        title: 'Belum Ada Perusahaan Aktif',
-        subtitle:
-            'Anda belum memiliki perusahaan aktif.\nPengajuan yang disetujui akan muncul di sini.',
+        title: FeatureFlags.allowCompanyRegistration
+            ? 'Belum Ada Perusahaan Aktif'
+            : 'Akun Anda Belum Terdaftar di Perusahaan Mana Pun',
+        subtitle: FeatureFlags.allowCompanyRegistration
+            ? 'Anda belum memiliki perusahaan aktif.\nPengajuan yang disetujui akan muncul di sini.'
+            : 'Silakan hubungi admin perusahaan agar akun Anda dapat didaftarkan.',
       );
     }
 

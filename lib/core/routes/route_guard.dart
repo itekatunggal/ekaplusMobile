@@ -6,6 +6,7 @@ String? resolveAppRedirect({
   required bool authenticated,
 }) {
   if (FeatureFlags.isHiddenProductPath(path)) return '/';
+  if (FeatureFlags.isHiddenCompanyRegistrationPath(path)) return '/customer';
 
   final normalizedPath =
       Uri.tryParse(path)?.path.toLowerCase() ?? path.toLowerCase();

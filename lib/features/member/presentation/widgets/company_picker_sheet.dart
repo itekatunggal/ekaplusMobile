@@ -1,4 +1,5 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/config/feature_flags.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:flutter/material.dart';
@@ -33,12 +34,12 @@ Future<void> showCompanyPickerDialog(BuildContext context) async {
           type: changed ? AppSnackbarType.success : AppSnackbarType.error,
         );
       },
-      onAddCompany: state.isDemo
-          ? null
-          : () {
+      onAddCompany: FeatureFlags.allowCompanyRegistration && !state.isDemo
+          ? () {
               Navigator.of(sheetContext).pop();
               context.pushNamed('companySelection');
-            },
+            }
+          : null,
     ),
   );
 }
@@ -56,8 +57,8 @@ class CompanyPickerSheet extends StatefulWidget {
   final List<CustomerContext> contexts;
   final CustomerContext? activeContext;
   final ValueChanged<CustomerContext> onSelectContext;
-  final VoidCallback? onAddCompany;
   final bool isDemo;
+  final VoidCallback? onAddCompany;
 
   @override
   State<CompanyPickerSheet> createState() => _CompanyPickerSheetState();
@@ -109,9 +110,20 @@ class _CompanyPickerSheetState extends State<CompanyPickerSheet> {
               const SizedBox(height: 14),
               TextField(
                 onChanged: (value) => setState(() => _query = value.trim()),
+                style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
-                  hintText: 'Cari grup, perusahaan, atau kota',
+                  isDense: true,
+                  constraints: const BoxConstraints(maxHeight: 42),
+                  hintText: 'Cari grup atau nama perusahaan',
+                  hintStyle: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF94A3B8),
+                  ),
                   prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 38,
+                    minHeight: 38,
+                  ),
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
                   border: OutlineInputBorder(

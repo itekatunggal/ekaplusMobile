@@ -154,12 +154,28 @@ class _HomePageState extends State<HomePage> {
 
                             children: [
                               _HomeHero(
+                                loggedIn: loggedIn,
                                 scope: scope,
                                 retryBanner: () =>
                                     context.read<BannerCubit>().fetchBanners(),
-                                selectCompany: () => loggedIn
-                                    ? showCompanyPickerDialog(context)
-                                    : context.pushNamed('login'),
+                                selectCompany: () {
+                                  if (!loggedIn) {
+                                    context.pushNamed('login');
+                                  } else if (scope == null) {
+                                    if (FeatureFlags.allowCompanyRegistration) {
+                                      showCompanyPickerDialog(context);
+                                    } else {
+                                      AppSnackbar.show(
+                                        context,
+                                        message:
+                                            'Akun Anda belum terdaftar di perusahaan mana pun',
+                                        type: AppSnackbarType.info,
+                                      );
+                                    }
+                                  } else {
+                                    showCompanyPickerDialog(context);
+                                  }
+                                },
                               ),
                               if (FeatureFlags.showHomeLoyalty) ...[
                                 const SizedBox(height: 14),
@@ -198,7 +214,16 @@ class _HomePageState extends State<HomePage> {
                                   if (!loggedIn) {
                                     context.pushNamed('login');
                                   } else if (scope == null) {
-                                    context.pushNamed('companySelection');
+                                    if (FeatureFlags.allowCompanyRegistration) {
+                                      context.pushNamed('companySelection');
+                                    } else {
+                                      AppSnackbar.show(
+                                        context,
+                                        message:
+                                            'Akun Anda belum terdaftar di perusahaan mana pun',
+                                        type: AppSnackbarType.info,
+                                      );
+                                    }
                                   } else {
                                     context.pushNamed(
                                       'loyalty-rewards',
@@ -278,11 +303,13 @@ class _Banner extends StatelessWidget {
 
 class _HomeHero extends StatelessWidget {
   const _HomeHero({
+    required this.loggedIn,
     required this.scope,
     required this.retryBanner,
     required this.selectCompany,
   });
 
+  final bool loggedIn;
   final CustomerContext? scope;
   final VoidCallback retryBanner;
   final VoidCallback selectCompany;
@@ -312,7 +339,11 @@ class _HomeHero extends StatelessWidget {
               top: companyCardTop,
               left: 0,
               right: 0,
-              child: _CompanyPickerCard(scope: scope, onTap: selectCompany),
+              child: _CompanyPickerCard(
+                loggedIn: loggedIn,
+                scope: scope,
+                onTap: selectCompany,
+              ),
             ),
           ],
         ),
@@ -322,15 +353,26 @@ class _HomeHero extends StatelessWidget {
 }
 
 class _CompanyPickerCard extends StatelessWidget {
-  const _CompanyPickerCard({required this.scope, required this.onTap});
+  const _CompanyPickerCard({
+    required this.loggedIn,
+    required this.scope,
+    required this.onTap,
+  });
 
+  final bool loggedIn;
   final CustomerContext? scope;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final companyName = scope?.displayName ?? 'Pilih Customer';
-    final subtitle = scope?.subtitle ?? 'Ketuk untuk memilih customer';
+    final companyName =
+        scope?.displayName ??
+        (loggedIn ? 'Akun belum terdaftar di perusahaan' : 'Pilih Customer');
+    final subtitle =
+        scope?.subtitle ??
+        (loggedIn
+            ? 'Hubungi admin perusahaan untuk pendaftaran akun'
+            : 'Masuk untuk memilih customer');
 
     return _Card(
       onTap: onTap,
@@ -371,22 +413,30 @@ class _CompanyPickerCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.primaryColor),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Text(
-              'Ganti',
-              style: TextStyle(
-                color: AppColors.primaryColor,
-                fontSize: 8.5,
-                fontWeight: FontWeight.w700,
+          if (scope != null ||
+              !loggedIn ||
+              FeatureFlags.allowCompanyRegistration) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.primaryColor),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Text(
+                scope != null
+                    ? 'Ganti'
+                    : loggedIn
+                    ? 'Tambah'
+                    : 'Masuk',
+                style: TextStyle(
+                  color: AppColors.primaryColor,
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -499,10 +549,16 @@ class _LoyaltyCard extends StatelessWidget {
       child = const _LoyaltyShimmer();
     } else if (scope == null) {
       child = _LoyaltyPrompt(
-        title: 'Perusahaan belum terhubung',
-        message: 'Tambahkan perusahaan untuk melihat saldo EkaPoint.',
-        label: 'Tambahkan Perusahaan',
-        action: addCompany,
+        title: FeatureFlags.allowCompanyRegistration
+            ? 'Perusahaan belum terhubung'
+            : 'Akun belum terdaftar di perusahaan',
+        message: FeatureFlags.allowCompanyRegistration
+            ? 'Tambahkan perusahaan untuk melihat saldo EkaPoint.'
+            : 'Hubungi admin perusahaan untuk melihat saldo EkaPoint.',
+        label: FeatureFlags.allowCompanyRegistration
+            ? 'Tambahkan Perusahaan'
+            : null,
+        action: FeatureFlags.allowCompanyRegistration ? addCompany : null,
       );
     } else {
       child = BlocBuilder<CustomerPointSummaryCubit, CustomerPointSummaryState>(
@@ -1155,13 +1211,13 @@ class _LoyaltyPrompt extends StatelessWidget {
   const _LoyaltyPrompt({
     required this.title,
     required this.message,
-    required this.label,
-    required this.action,
+    this.label,
+    this.action,
   });
   final String title;
   final String message;
-  final String label;
-  final VoidCallback action;
+  final String? label;
+  final VoidCallback? action;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -1181,22 +1237,24 @@ class _LoyaltyPrompt extends StatelessWidget {
               message,
               style: const TextStyle(color: Color(0xFF7A7A7A), fontSize: 9.5),
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 34,
-              child: FilledButton(
-                onPressed: action,
-                style: FilledButton.styleFrom(
-                  backgroundColor: _loyaltyRed,
-                  foregroundColor: Colors.white,
-                  textStyle: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
+            if (label != null && action != null) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 34,
+                child: FilledButton(
+                  onPressed: action,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _loyaltyRed,
+                    foregroundColor: Colors.white,
+                    textStyle: const TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
+                  child: Text(label!),
                 ),
-                child: Text(label),
               ),
-            ),
+            ],
           ],
         ),
       ),
