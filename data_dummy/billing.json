@@ -67,9 +67,8 @@
           "reference_required": "INV-BGR-001"
         },
         "document": {
-          "pdf_url": null,
-          "tax_invoice_number": "010.026-26.00048101",
-          "tax_invoice_url": null
+          "payment_document_number": null,
+          "payment_document_url": null
         },
         "notes": "Cantumkan nomor invoice pada berita transfer."
       },
@@ -157,9 +156,8 @@
           "reference_required": "INV-BGR-002"
         },
         "document": {
-          "pdf_url": null,
-          "tax_invoice_number": "010.026-26.00050201",
-          "tax_invoice_url": null
+          "payment_document_number": "PAY-2026-01182",
+          "payment_document_url": null
         },
         "notes": "Pembayaran sebagian telah diterima dan diverifikasi."
       },
@@ -227,9 +225,8 @@
           "reference_required": "INV-PLB-001"
         },
         "document": {
-          "pdf_url": null,
-          "tax_invoice_number": "010.026-26.00051101",
-          "tax_invoice_url": null
+          "payment_document_number": null,
+          "payment_document_url": null
         },
         "notes": null
       },
@@ -269,7 +266,7 @@
         "items": [{"item_code": "ACP-004", "item_name": "Aluminium Composite Panel", "description": "ACP warna putih glossy", "qty": 25, "uom": "Lembar", "rate": 1081081.08, "discount_percent": 0, "tax_rate": 11, "amount": 27027027}],
         "payments": [{"payment_id": "PAY-2026-00911", "payment_date": "2026-10-01", "method": "Bank Transfer", "reference_number": "MDR-011026-1901", "amount": 5000000, "status": "posted"}],
         "payment_instruction": {"method": "bank_transfer", "bank_name": "Bank Mandiri", "account_number_masked": "**** 4302", "account_name": "PT Ekatunggal Tunas Mandiri", "virtual_account": null, "reference_required": "INV-MDN-001"},
-        "document": {"pdf_url": null, "tax_invoice_number": "010.026-26.00042501", "tax_invoice_url": null},
+        "document": {"payment_document_number": "PAY-2026-00911", "payment_document_url": null},
         "notes": "Sisa pembayaran belum diterima."
       },
       {
@@ -308,7 +305,7 @@
         "items": [{"item_code": "HPL-002", "item_name": "High Pressure Laminate Solid White", "description": "HPL putih solid", "qty": 30, "uom": "Lembar", "rate": 540540.53, "discount_percent": 0, "tax_rate": 11, "amount": 16216216}],
         "payments": [{"payment_id": "PAY-2026-01241", "payment_date": "2026-12-08", "method": "Bank Transfer", "reference_number": "BCA-081226-44102", "amount": 18000000, "status": "posted"}],
         "payment_instruction": {"method": "bank_transfer", "bank_name": "Bank Central Asia", "account_number_masked": "**** 8821", "account_name": "PT Ekatunggal Tunas Mandiri", "virtual_account": null, "reference_required": "INV-SDA-001"},
-        "document": {"pdf_url": null, "tax_invoice_number": "010.026-26.00051901", "tax_invoice_url": null},
+        "document": {"payment_document_number": "PAY-2026-01241", "payment_document_url": null},
         "notes": null
       }
     ]

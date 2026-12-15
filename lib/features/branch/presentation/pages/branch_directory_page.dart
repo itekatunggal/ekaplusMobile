@@ -153,7 +153,7 @@ class _BranchSearch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
-    decoration: _surfaceDecoration,
+    // decoration: _surfaceDecoration,
     child: CustomHeaderSearchField(
       controller: controller,
       hintText: 'Cari nama cabang, kota, atau alamat',

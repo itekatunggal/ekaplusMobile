@@ -280,12 +280,12 @@ class _BillingDetailPageState extends State<BillingDetailPage>
     children: [
       Text('Referensi Dokumen', style: _style(12, FontWeight.w700)),
       const SizedBox(height: 8),
-      _ReferenceDocumentCard(
-        icon: Icons.shopping_cart_checkout_rounded,
-        type: 'PURCHASE ORDER',
-        number: _string(raw['purchase_order_number']),
-        subtitle: _dateValue(raw['purchase_order_date']),
-      ),
+      // _ReferenceDocumentCard(
+      //   icon: Icons.shopping_cart_checkout_rounded,
+      //   type: 'PURCHASE ORDER',
+      //   number: _string(raw['purchase_order_number']),
+      //   subtitle: _dateValue(raw['purchase_order_date']),
+      // ),
       for (final number in _strings(raw['sales_order_numbers'])) ...[
         const SizedBox(height: 8),
         _ReferenceDocumentCard(
@@ -310,24 +310,9 @@ class _BillingDetailPageState extends State<BillingDetailPage>
       _ReferenceDocumentCard(
         icon: Icons.receipt_long_outlined,
         type: 'PEMBAYARAN',
-        number: _string(document['tax_invoice_number']),
-        subtitle: _documentAvailability(document['tax_invoice_url']),
+        number: _string(document['payment_document_number']),
+        subtitle: _documentAvailability(document['payment_document_url']),
       ),
-      const SizedBox(height: 14),
-      // _Section(
-      //   title: 'Dokumen Digital',
-      //   children: [
-      //     _InfoRow(
-      //       label: 'Invoice PDF',
-      //       value: _documentAvailability(document['pdf_url']),
-      //     ),
-      //     _InfoRow(
-      //       label: 'Faktur Pajak PDF',
-      //       value: _documentAvailability(document['tax_invoice_url']),
-      //       last: true,
-      //     ),
-      //   ],
-      // ),
     ],
   );
 
