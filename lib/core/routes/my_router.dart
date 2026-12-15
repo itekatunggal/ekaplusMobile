@@ -13,6 +13,8 @@ import 'package:ekaplus_ekatunggal/features/account/presentation/pages/select_av
 import 'package:ekaplus_ekatunggal/features/account/presentation/pages/verify_contact_complete_page.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/pages/verify_password_page.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/pages/verify_email_initial_page.dart';
+import 'package:ekaplus_ekatunggal/features/information/presentation/pages/faq_page.dart';
+import 'package:ekaplus_ekatunggal/features/information/presentation/pages/legal_information_page.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/pages/member_registration_page.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/pages/member_list_page.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/pages/company_selection_page.dart';
@@ -569,6 +571,20 @@ class MyRouter {
         builder: (context, state) {
           return AboutPage();
         },
+      ),
+
+      GoRoute(
+        name: 'faq',
+        path: '/faq',
+        builder: (context, state) => const FaqPage(),
+      ),
+
+      GoRoute(
+        name: 'legal-information',
+        path: '/legal-information',
+        builder: (context, state) => LegalInformationPage(
+          initialTab: state.uri.queryParameters['tab'] == 'privacy' ? 1 : 0,
+        ),
       ),
 
       // Member Registration

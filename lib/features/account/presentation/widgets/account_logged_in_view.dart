@@ -97,13 +97,12 @@ class AccountLoggedInView extends StatelessWidget {
                       _AccountMenuItem(
                         icon: Icons.help_outline_rounded,
                         title: 'Pertanyaan Umum (FAQ)',
-                        onTap: () => _comingSoon(context, 'FAQ'),
+                        onTap: () => context.pushNamed('faq'),
                       ),
                       _AccountMenuItem(
                         icon: Icons.shield_outlined,
                         title: 'Syarat & Kebijakan Privasi',
-                        onTap: () =>
-                            _comingSoon(context, 'Syarat & Kebijakan Privasi'),
+                        onTap: () => context.pushNamed('legal-information'),
                       ),
                     ],
                   ),

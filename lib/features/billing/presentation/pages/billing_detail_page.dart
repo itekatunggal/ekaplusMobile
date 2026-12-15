@@ -290,7 +290,7 @@ class _BillingDetailPageState extends State<BillingDetailPage>
         const SizedBox(height: 8),
         _ReferenceDocumentCard(
           icon: Icons.assignment_outlined,
-          type: 'SALES ORDER',
+          type: 'PESANAN ANDA',
           number: number,
           subtitle: 'Lihat rincian pesanan',
           onTap: () => _openSalesOrder(number),
@@ -300,7 +300,7 @@ class _BillingDetailPageState extends State<BillingDetailPage>
         const SizedBox(height: 8),
         _ReferenceDocumentCard(
           icon: Icons.local_shipping_outlined,
-          type: 'DELIVERY NOTE',
+          type: 'SURAT JALAN',
           number: number,
           subtitle: 'Lihat rincian pengiriman',
           onTap: () => _openDeliveryNote(number),
@@ -309,25 +309,25 @@ class _BillingDetailPageState extends State<BillingDetailPage>
       const SizedBox(height: 8),
       _ReferenceDocumentCard(
         icon: Icons.receipt_long_outlined,
-        type: 'FAKTUR PAJAK',
+        type: 'PEMBAYARAN',
         number: _string(document['tax_invoice_number']),
         subtitle: _documentAvailability(document['tax_invoice_url']),
       ),
       const SizedBox(height: 14),
-      _Section(
-        title: 'Dokumen Digital',
-        children: [
-          _InfoRow(
-            label: 'Invoice PDF',
-            value: _documentAvailability(document['pdf_url']),
-          ),
-          _InfoRow(
-            label: 'Faktur Pajak PDF',
-            value: _documentAvailability(document['tax_invoice_url']),
-            last: true,
-          ),
-        ],
-      ),
+      // _Section(
+      //   title: 'Dokumen Digital',
+      //   children: [
+      //     _InfoRow(
+      //       label: 'Invoice PDF',
+      //       value: _documentAvailability(document['pdf_url']),
+      //     ),
+      //     _InfoRow(
+      //       label: 'Faktur Pajak PDF',
+      //       value: _documentAvailability(document['tax_invoice_url']),
+      //       last: true,
+      //     ),
+      //   ],
+      // ),
     ],
   );
 

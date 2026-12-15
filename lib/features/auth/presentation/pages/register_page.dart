@@ -449,15 +449,29 @@ class _RegisterPageState extends State<RegisterPage>
                             const SizedBox(height: 16),
                             _buildLoginLink(isSmallScreen, isIOS),
                             const SizedBox(height: 8),
-                            const Center(
-                              child: Text(
-                                'Dengan mendaftar, Anda menyetujui ketentuan dan kebijakan privasi EKAPLUS.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: AppFonts.primaryFont,
-                                  fontSize: 9.5,
-                                  color: Color(0xFF94A3B8),
-                                  height: 1.45,
+                            Center(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: () => context.pushNamed(
+                                  'legal-information',
+                                  queryParameters: {'tab': 'privacy'},
+                                ),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    'Dengan mendaftar, Anda menyetujui ketentuan dan kebijakan privasi EKAPLUS.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: AppFonts.primaryFont,
+                                      fontSize: 9.5,
+                                      color: Color(0xFF94A3B8),
+                                      height: 1.45,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
