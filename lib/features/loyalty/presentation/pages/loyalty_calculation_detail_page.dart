@@ -7,8 +7,13 @@ import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/loyalty_c
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/loyalty_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
+
+// Temporary product toggle. Set to true when the point-source category section
+// is ready to be shown again.
+const bool _showPointSourceCategories = false;
 
 class LoyaltyCalculationDetailPage extends StatefulWidget {
   const LoyaltyCalculationDetailPage({
@@ -75,6 +80,7 @@ class _LoyaltyCalculationDetailPageState
                     else ...[
                       _PointSummary(
                         ledger: state.ledger,
+                        groupParentCode: widget.groupParentCode,
                         groupParentName: widget.groupParentName,
                         onChangeScope: widget.onChangeScope,
                         activeContextName: widget.activeContextName,
@@ -162,12 +168,14 @@ class _PointActivityFilters extends StatelessWidget {
 class _PointSummary extends StatelessWidget {
   const _PointSummary({
     required this.ledger,
+    this.groupParentCode,
     this.groupParentName,
     this.onChangeScope,
     this.activeContextName,
   });
 
   final LoyaltyLedger? ledger;
+  final String? groupParentCode;
   final String? groupParentName;
   final VoidCallback? onChangeScope;
   final String? activeContextName;
@@ -175,50 +183,59 @@ class _PointSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final customerName = (groupParentName ?? 'Customer aktif').trim();
+    final availablePoint = ledger?.earnedPoint ?? 0;
+    final branchCustomerCode =
+        context.read<LoyaltyCalculationCubit>().bcid ?? groupParentCode;
+
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppCardStyles.major,
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 15, 18, 20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF0C9), Color(0xFFFFFBF1)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFFFE2A3)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x120F172A),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFE4E6),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.account_balance_wallet_rounded,
-                  color: AppColors.primaryColor,
-                  size: 19,
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const Text(
+                      'CUSTOMER AKTIF',
+                      style: TextStyle(
+                        color: Color(0xFF9A7B72),
+                        fontSize: 8,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .7,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
                     Text(
                       customerName.toUpperCase(),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF1E293B),
-                        fontSize: 11,
+                        color: Color(0xFF7F1D2D),
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    // const SizedBox(height: 2),
-                    // Text(
-                    //   ledger?.periodName ?? 'Riwayat aktivitas EkaPoint',
-                    //   style: const TextStyle(
-                    //     color: Color(0xFF64748B),
-                    //     fontSize: 8.5,
-                    //   ),
-                    // ),
                   ],
                 ),
               ),
@@ -227,6 +244,8 @@ class _PointSummary extends StatelessWidget {
                   onPressed: onChangeScope,
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primaryColor,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    visualDensity: VisualDensity.compact,
                   ),
                   child: const Text(
                     'Ganti',
@@ -240,56 +259,99 @@ class _PointSummary extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Customer aktif tetap $activeContextName.',
-                style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 9, color: Color(0xFF9A7B72)),
               ),
             ),
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 13),
-            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: Color(0x33AE152D)),
           ),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Saldo Poin Tersedia',
+                    const Text(
+                      'EKAPOINT',
                       style: TextStyle(
-                        color: Color(0xFF64748B),
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w500,
+                        color: Color(0xFFAE152D),
+                        fontSize: 22,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .2,
                       ),
                     ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Rincian aktivitas tercatat di bawah',
-                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 8.5),
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        formatPointNumber(availablePoint),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Color(0xFFAE152D),
+                          fontSize: 44,
+                          height: .95,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Poin Tersedia',
+                      style: TextStyle(
+                        color: Color(0xFF9E9E9E),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Text(
-                formatPointNumber(ledger?.earnedPoint ?? 0),
-                style: const TextStyle(
-                  color: Color(0xFF0F172A),
-                  fontSize: 28,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 2),
-                child: Text(
-                  'Poin',
-                  style: TextStyle(
-                    color: AppColors.primaryColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
+              const SizedBox(width: 14),
+              SizedBox(
+                width: 124,
+                child: Column(
+                  children: [
+                    Image.asset(
+                      'assets/icons/icon_medali.png',
+                      width: 58,
+                      height: 58,
+                      fit: BoxFit.contain,
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 42,
+                      child: FilledButton(
+                        key: const Key('redeem-points-button'),
+                        onPressed: () => context.pushNamed(
+                          'loyalty-rewards',
+                          extra: {
+                            if (branchCustomerCode != null &&
+                                branchCustomerCode.trim().isNotEmpty)
+                              'bcid': branchCustomerCode,
+                            'availablePoint': availablePoint,
+                          },
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFAE152D),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        child: const Text('Tukar Poin'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -490,10 +552,9 @@ class _MonthlyActivityDetailPageState
         .where((activity) => activity.type == LoyaltyPointActivityType.used)
         .fold<int>(0, (total, activity) => total + activity.point);
     final monthlyPoint = totalEarned - totalUsed;
-    final categoryPoints = _monthlyCategoryPoints(
-      widget.activities,
-      widget.categoryIcons,
-    );
+    final categoryPoints = _showPointSourceCategories
+        ? _monthlyCategoryPoints(widget.activities, widget.categoryIcons)
+        : const <_CategoryPointItem>[];
     final filteredActivities = _filter == null
         ? widget.activities
         : widget.activities
@@ -529,8 +590,10 @@ class _MonthlyActivityDetailPageState
                 used: totalUsed,
               ),
               const SizedBox(height: 16),
-              _CategoryPointSection(items: categoryPoints),
-              const SizedBox(height: 18),
+              if (_showPointSourceCategories) ...[
+                _CategoryPointSection(items: categoryPoints),
+                const SizedBox(height: 18),
+              ],
               const _DetailSectionHeading(title: 'AKTIVITAS POIN'),
               const SizedBox(height: 8),
               _PointActivityFilters(
@@ -1070,6 +1133,19 @@ class _TimelineItem extends StatelessWidget {
         ? const Color(0xFFECFDF5)
         : const Color(0xFFFFF1F2);
     final date = activity.occurredAt;
+    final customerNames = activity.categorySources
+        .map((source) => source.companyName?.trim())
+        .whereType<String>()
+        .where((name) => name.isNotEmpty)
+        .toSet();
+    final activityDescription = activity.description.trim();
+    final sourceCustomer = !incoming
+        ? null
+        : activity.branchCustomerCode != null && activityDescription.isNotEmpty
+        ? activityDescription
+        : customerNames.isNotEmpty
+        ? customerNames.join(', ')
+        : null;
 
     return IntrinsicHeight(
       child: Row(
@@ -1147,6 +1223,19 @@ class _TimelineItem extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        if (sourceCustomer != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            'Dari $sourceCustomer',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF475569),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         Text(
                           date == null

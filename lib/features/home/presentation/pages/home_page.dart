@@ -21,8 +21,6 @@ import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/order_menu_page.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/cubit/promotion_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/domain/entities/promotion.dart';
-import 'package:ekaplus_ekatunggal/features/article/presentation/cubit/article_cubit.dart';
-import 'package:ekaplus_ekatunggal/features/article/presentation/widgets/article_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -49,9 +47,6 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _points = CustomerPointSummaryCubit(myinjection<EkapoinRepository>());
     context.read<BannerCubit>().fetchBanners();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ArticleCubit>().load();
-    });
   }
 
   @override
@@ -87,10 +82,7 @@ class _HomePageState extends State<HomePage> {
         .read<SelectedBranchCubit>()
         .state
         .selectedBranch;
-    await Future.wait([
-      context.read<PromotionCubit>().load(branchId: selectedBranch?.id),
-      context.read<ArticleCubit>().load(),
-    ]);
+    await context.read<PromotionCubit>().load(branchId: selectedBranch?.id);
     if (!mounted) return;
     final state = context.read<ActiveCompanyCubit>().state;
     final scope = state is ActiveCompanyReady ? state.activeContext : null;
@@ -252,12 +244,6 @@ class _HomePageState extends State<HomePage> {
                                 const SizedBox(height: 16),
                                 _PromotionSection(
                                   seeAll: () => context.pushNamed('promotions'),
-                                ),
-                              ],
-                              if (FeatureFlags.showArticles) ...[
-                                const SizedBox(height: 16),
-                                _ArticleSection(
-                                  seeAll: () => context.pushNamed('articles'),
                                 ),
                               ],
                             ],
@@ -1004,72 +990,6 @@ class _HomePromotionBanner extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ArticleSection extends StatelessWidget {
-  const _ArticleSection({required this.seeAll});
-
-  final VoidCallback seeAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final carouselHeight =
-        184.0 + ((textScale - 1).clamp(0.0, 1.0) * 64).toDouble();
-    return BlocBuilder<ArticleCubit, ArticleState>(
-      builder: (context, state) => Column(
-        children: [
-          _Header(
-            title: 'Artikel & Berita Terbaru',
-            subtitle: 'Kabar terbaru dari Ekatunggal',
-            action: seeAll,
-          ),
-          const SizedBox(height: 8),
-          if ((state.status == ArticleStatus.initial ||
-                  state.status == ArticleStatus.loading) &&
-              state.items.isEmpty)
-            SizedBox(height: carouselHeight, child: const _ShimmerBox())
-          else if (state.status == ArticleStatus.error)
-            _Card(
-              child: _StateView(
-                icon: Icons.cloud_off_rounded,
-                text: 'Artikel belum dapat dimuat',
-                retry: () => context.read<ArticleCubit>().load(),
-              ),
-            )
-          else if (state.items.isEmpty)
-            const _Card(
-              child: _StateView(
-                icon: Icons.article_outlined,
-                text: 'Belum ada artikel terbaru',
-              ),
-            )
-          else
-            SizedBox(
-              height: carouselHeight,
-              child: ListView.separated(
-                key: const PageStorageKey('home-article-carousel'),
-                scrollDirection: Axis.horizontal,
-                itemCount: state.items.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final article = state.items[index];
-                  return ArticleCard(
-                    compact: true,
-                    article: article,
-                    onTap: () => context.pushNamed(
-                      'article-detail',
-                      pathParameters: {'id': article.id},
-                      extra: article,
-                    ),
-                  );
-                },
-              ),
-            ),
-        ],
       ),
     );
   }
