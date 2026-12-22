@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class Branch extends Equatable {
   final int id;
   final String branchName;
+  final String? alias;
   final String? address;
   final String? city;
   final String? area;
@@ -18,6 +19,7 @@ class Branch extends Equatable {
   const Branch({
     required this.id,
     required this.branchName,
+    this.alias,
     this.address,
     this.city,
     this.area,
@@ -35,6 +37,7 @@ class Branch extends Equatable {
   List<Object?> get props => [
     id,
     branchName,
+    alias,
     address,
     city,
     area,

@@ -31,6 +31,7 @@ class _BranchDirectoryPageState extends State<BranchDirectoryPage> {
         .where((branch) {
           final searchable = [
             branch.branchName,
+            branch.alias ?? '',
             branch.city ?? '',
             branch.area ?? '',
             branch.address ?? '',
@@ -170,9 +171,9 @@ class _BranchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final city = (branch.city ?? '').trim();
-    final title = city.isEmpty ? branch.branchName : city;
-    final subtitle = city.isEmpty ? null : branch.branchName;
+    final alias = (branch.alias ?? '').trim();
+    final title = alias.isEmpty ? branch.branchName : alias;
+    final subtitle = alias.isEmpty ? null : branch.branchName;
 
     return Material(
       color: Colors.transparent,

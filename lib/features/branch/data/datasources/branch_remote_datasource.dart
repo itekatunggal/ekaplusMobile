@@ -24,6 +24,7 @@ class BranchRemoteDatasourceImplementation extends BranchRemoteDatasource {
       "fields": [
         "id",
         "branch_name",
+        "alias",
         "address",
         "city",
         "area",
@@ -63,6 +64,7 @@ class BranchRemoteDatasourceImplementation extends BranchRemoteDatasource {
       "fields": [
         "id",
         "branch_name",
+        "alias",
         "address",
         "city",
         "area",

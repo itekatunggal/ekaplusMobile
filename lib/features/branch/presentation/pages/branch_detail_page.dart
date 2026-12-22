@@ -134,7 +134,9 @@ class BranchDetailPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  branch.branchName,
+                  (branch.alias ?? '').trim().isEmpty
+                      ? branch.branchName
+                      : branch.alias!.trim(),
                   style: const TextStyle(
                     color: Color(0xFF1E293B),
                     fontSize: 16,
@@ -144,8 +146,8 @@ class BranchDetailPage extends StatelessWidget {
                 const SizedBox(height: 14),
                 _InfoRow(
                   icon: Icons.location_city_outlined,
-                  label: 'Kota',
-                  value: (branch.city ?? '').trim(),
+                  label: 'Nama Cabang',
+                  value: branch.branchName.trim(),
                 ),
                 const Divider(height: 24),
                 _InfoRow(

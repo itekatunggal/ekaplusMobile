@@ -768,7 +768,7 @@ class _BranchPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Buka detail ${branch.branchName}, ${branch.city ?? ''}',
+    label: 'Buka detail ${branch.branchName}, ${branch.alias ?? ''}',
     excludeSemantics: true,
     child: Material(
       color: const Color(0xFFF1F5F9),
@@ -816,9 +816,9 @@ class _BranchPreviewCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      (branch.city ?? '').trim().isEmpty
+                      (branch.alias ?? '').trim().isEmpty
                           ? 'Ekatunggal'
-                          : branch.city!.trim(),
+                          : branch.alias!.trim(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

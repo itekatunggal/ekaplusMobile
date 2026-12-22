@@ -7,6 +7,7 @@ class BranchModel {
           ? (json['id'] as num).toInt()
           : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       branchName: json['branch_name']?.toString() ?? '',
+      alias: _nullableText(json['alias']),
       address: json['address']?.toString(),
       city: json['city']?.toString(),
       area: json['area']?.toString(),
