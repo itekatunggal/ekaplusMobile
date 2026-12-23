@@ -623,7 +623,7 @@ class _QuickServices extends StatelessWidget {
           Expanded(
             child: _QuickItem(
               iconAsset: 'assets/icons/icon_layanan/customerService.webp',
-              label: 'Customer\nService',
+              label: 'Layanan\nPelanggan',
               action: customerService,
             ),
           ),

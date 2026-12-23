@@ -50,7 +50,7 @@ class CustomerServicePage extends StatelessWidget {
         ),
         titleSpacing: 0,
         title: const Text(
-          'CUSTOMER SERVICE',
+          'LAYANAN PELANGGAN',
           style: TextStyle(
             fontFamily: AppFonts.primaryFont,
             color: AppColors.blackColor,

@@ -1,7 +1,12 @@
-import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/mock_customer_service_repository.dart';
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/zoomable_image.dart';
+import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/customer_service_repository.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/domain/entities/customer_service_submission.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/presentation/pages/customer_service_history_page.dart';
+import 'package:ekaplus_ekatunggal/features/customer_service/presentation/widgets/customer_service_skeleton.dart';
 import 'package:flutter/material.dart';
 
 class CustomerServiceHistoryDetailPage extends StatefulWidget {
@@ -33,31 +38,38 @@ class _CustomerServiceHistoryDetailPageState
   }
 
   void _load() {
-    _submission = MockCustomerServiceRepository().getSubmissionById(
+    _submission = CustomerServiceRepository().getSubmissionById(
       widget.submissionId,
     );
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => FutureBuilder<CustomerServiceSubmission?>(
-    future: _submission,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      }
-      if (snapshot.hasError) {
-        return const Scaffold(body: Center(child: Text('Gagal memuat detail')));
-      }
-      final submission = snapshot.data;
-      if (submission == null) return const _SubmissionNotFoundPage();
-      return _SubmissionDetail(
-        key: ValueKey(submission.id),
-        submission: submission,
+  Widget build(BuildContext context) =>
+      FutureBuilder<CustomerServiceSubmission?>(
+        future: _submission,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Scaffold(body: CustomerServiceDetailSkeleton());
+          }
+          if (snapshot.hasError) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('DETAIL PENGAJUAN')),
+              body: Center(
+                child: TextButton(
+                  onPressed: () => setState(_load),
+                  child: const Text('Gagal memuat detail. Coba lagi'),
+                ),
+              ),
+            );
+          }
+          final submission = snapshot.data;
+          if (submission == null) return const _SubmissionNotFoundPage();
+          return _SubmissionDetail(
+            key: ValueKey(submission.id),
+            submission: submission,
+          );
+        },
       );
-    },
-  );
 }
 
 class _SubmissionDetail extends StatefulWidget {
@@ -72,6 +84,7 @@ class _SubmissionDetail extends StatefulWidget {
 class _SubmissionDetailState extends State<_SubmissionDetail> {
   final _replyController = TextEditingController();
   final List<_LocalUserReply> _userReplies = [];
+  bool _sending = false;
 
   CustomerServiceSubmission get submission => widget.submission;
 
@@ -82,6 +95,16 @@ class _SubmissionDetailState extends State<_SubmissionDetail> {
   void initState() {
     super.initState();
     _replyController.addListener(_refreshReplyAction);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        CustomerServiceRepository()
+            .markAdminMessagesRead(submission.messages)
+            .catchError((Object error) {
+              debugPrint('Gagal menandai balasan telah dibaca: $error');
+            }),
+      );
+    });
   }
 
   @override
@@ -94,26 +117,38 @@ class _SubmissionDetailState extends State<_SubmissionDetail> {
 
   void _refreshReplyAction() => setState(() {});
 
-  void _sendReply() {
+  Future<void> _sendReply() async {
     final message = _replyController.text.trim();
-    if (message.isEmpty) return;
-
-    _replyController.clear();
-    setState(
-      () => _userReplies.add(
-        _LocalUserReply(message: message, sentAt: DateTime.now()),
-      ),
-    );
-    FocusScope.of(context).unfocus();
-    AppSnackbar.show(
-      context,
-      message: 'Balasan tersimpan sementara. Pengiriman API belum aktif.',
-      type: AppSnackbarType.info,
-    );
+    if (message.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await CustomerServiceRepository().sendReply(
+        submission.resourceId,
+        message,
+      );
+      if (!mounted) return;
+      _replyController.clear();
+      setState(
+        () => _userReplies.add(
+          _LocalUserReply(message: message, sentAt: DateTime.now()),
+        ),
+      );
+      FocusScope.of(context).unfocus();
+    } catch (error) {
+      if (!mounted) return;
+      AppSnackbar.show(
+        context,
+        message: 'Gagal mengirim balasan: $error',
+        type: AppSnackbarType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final attachmentReference = submission.attachmentReference;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7F9),
       appBar: AppBar(
@@ -199,47 +234,48 @@ class _SubmissionDetailState extends State<_SubmissionDetail> {
                     ),
                   ),
                 ),
-                if (submission.attachmentName != null) ...[
+                if (attachmentReference != null) ...[
                   const SizedBox(height: 14),
                   _DetailSection(
                     title: 'LAMPIRAN',
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                    child: Material(
+                      color: const Color(0xFFF8FAFC),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                        side: BorderSide(color: Color(0xFFE2E8F0)),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF1F2),
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            child: const Icon(
-                              Icons.image_outlined,
-                              color: AppColors.primaryColor,
-                              size: 22,
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => _AttachmentPreviewPage(
+                              reference: attachmentReference,
                             ),
                           ),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Text(
-                              submission.attachmentName!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: AppFonts.primaryFont,
-                                color: Color(0xFF1E293B),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                        ),
+                        leading: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF1F2),
+                            borderRadius: BorderRadius.circular(9),
                           ),
-                        ],
+                          child: const Icon(
+                            Icons.image_outlined,
+                            color: AppColors.primaryColor,
+                            size: 22,
+                          ),
+                        ),
+                        title: const Text(
+                          'Lihat lampiran gambar',
+                          style: TextStyle(
+                            fontFamily: AppFonts.primaryFont,
+                            color: Color(0xFF1E293B),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
                       ),
                     ),
                   ),
@@ -257,10 +293,157 @@ class _SubmissionDetailState extends State<_SubmissionDetail> {
       bottomNavigationBar: submission.hasReply
           ? _ReplyComposer(
               controller: _replyController,
-              canSend: _replyController.text.trim().isNotEmpty,
+              canSend: !_sending && _replyController.text.trim().isNotEmpty,
               onSend: _sendReply,
             )
           : null,
+    );
+  }
+}
+
+class _AttachmentPreviewPage extends StatefulWidget {
+  const _AttachmentPreviewPage({required this.reference});
+
+  final String reference;
+
+  @override
+  State<_AttachmentPreviewPage> createState() => _AttachmentPreviewPageState();
+}
+
+class _AttachmentPreviewPageState extends State<_AttachmentPreviewPage> {
+  final _repository = CustomerServiceRepository();
+  late Future<Uint8List> _image;
+  bool _showZoomHint = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    _image = _repository.getAttachmentImage(widget.reference);
+  }
+
+  void _hideZoomHint() {
+    if (_showZoomHint) setState(() => _showZoomHint = false);
+  }
+
+  @override
+  void dispose() {
+    _repository.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FutureBuilder<Uint8List>(
+              future: _image,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  );
+                }
+                final bytes = snapshot.data;
+                if (bytes == null) {
+                  return Center(
+                    child: TextButton(
+                      onPressed: () => setState(_load),
+                      child: const Text(
+                        'Lampiran gagal dimuat. Coba lagi',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  );
+                }
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (_) => _hideZoomHint(),
+                      onPointerSignal: (_) => _hideZoomHint(),
+                      onPointerPanZoomStart: (_) => _hideZoomHint(),
+                      child: ZoomableImage(
+                        imageProvider: MemoryImage(bytes),
+                        onScaleChanged: (_) => _hideZoomHint(),
+                        errorBuilder: (_, _, _) => const Center(
+                          child: Text(
+                            'Lampiran tidak dapat ditampilkan sebagai gambar.',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_showZoomHint)
+                      IgnorePointer(
+                        child: Align(
+                          alignment: const Alignment(0, 0.65),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF424242),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.zoom_in_rounded,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        'Cubit dengan dua jari atau ketuk dua kali untuk zoom',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: IconButton(
+                tooltip: 'Tutup lampiran',
+                onPressed: () => Navigator.of(context).pop(),
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0x99000000),
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white30),
+                ),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -419,7 +602,69 @@ class _AdminReplySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!submission.hasReply) {
+    if (submission.messages.isNotEmpty) {
+      return _DetailSection(
+        title: 'PERCAKAPAN',
+        child: Column(
+          children: [
+            for (final item in submission.messages) ...[
+              Align(
+                alignment: item.isCustomer
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: item.isCustomer
+                        ? const Color(0xFFFFF1F2)
+                        : const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.isCustomer
+                            ? 'Anda'
+                            : (item.senderName ?? 'Admin Customer Service'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(item.message, style: const TextStyle(fontSize: 11)),
+                      const SizedBox(height: 4),
+                      Text(
+                        formatCustomerServiceDate(item.sentAt),
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 9,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            for (final reply in userReplies)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Anda: ${reply.message}',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    if (submission.adminReply?.trim().isNotEmpty != true) {
       return const _DetailSection(
         title: 'BALASAN ADMIN',
         child: Row(

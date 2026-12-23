@@ -1,6 +1,7 @@
-import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/mock_customer_service_repository.dart';
+import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/customer_service_repository.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/domain/entities/customer_service_submission.dart';
+import 'package:ekaplus_ekatunggal/features/customer_service/presentation/widgets/customer_service_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,7 +17,8 @@ class _CustomerServiceHistoryPageState
     extends State<CustomerServiceHistoryPage> {
   CustomerServiceSubmissionType? _selectedType;
 
-  late final _submissions = MockCustomerServiceRepository().getSubmissions();
+  late Future<List<CustomerServiceSubmission>> _submissions =
+      CustomerServiceRepository().getSubmissions();
 
   List<CustomerServiceSubmission> _visibleItems(
     List<CustomerServiceSubmission> items,
@@ -33,13 +35,21 @@ class _CustomerServiceHistoryPageState
           if (snapshot.connectionState != ConnectionState.done) {
             return const Scaffold(
               appBar: _HistoryAppBar(),
-              body: Center(child: CircularProgressIndicator()),
+              body: CustomerServiceHistorySkeleton(),
             );
           }
           if (snapshot.hasError) {
-            return const Scaffold(
+            return Scaffold(
               appBar: _HistoryAppBar(),
-              body: Center(child: Text('Gagal memuat riwayat')),
+              body: Center(
+                child: TextButton(
+                  onPressed: () => setState(
+                    () => _submissions = CustomerServiceRepository()
+                        .getSubmissions(),
+                  ),
+                  child: const Text('Gagal memuat riwayat. Coba lagi'),
+                ),
+              ),
             );
           }
           return _buildHistory(context, snapshot.data ?? const []);
@@ -122,7 +132,9 @@ class _CustomerServiceHistoryPageState
                               submission: submission,
                               onTap: () => context.pushNamed(
                                 'customer-history-detail',
-                                pathParameters: {'submissionId': submission.id},
+                                pathParameters: {
+                                  'submissionId': '${submission.resourceId}',
+                                },
                               ),
                             );
                           },
@@ -225,7 +237,7 @@ class _HistorySummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Riwayat Customer Service',
+                'Riwayat Layanan Pelanggan',
                 style: TextStyle(
                   fontFamily: AppFonts.primaryFont,
                   color: Color(0xFF1E293B),

@@ -1,53 +1,60 @@
 enum CustomerServiceSubmissionType { feedback, complaint }
 
-enum CustomerServiceSubmissionStatus { waiting, replied }
+enum CustomerServiceSubmissionStatus { waiting, replied, finished }
+
+class CustomerServiceMessage {
+  const CustomerServiceMessage({
+    required this.id,
+    required this.message,
+    required this.senderType,
+    required this.sentAt,
+    required this.isRead,
+    this.senderName,
+  });
+
+  final int id;
+  final String message;
+  final String senderType;
+  final DateTime sentAt;
+  final bool isRead;
+  final String? senderName;
+
+  bool get isCustomer => senderType.toLowerCase() == 'customer';
+}
 
 class CustomerServiceSubmission {
   const CustomerServiceSubmission({
     required this.id,
+    required this.resourceId,
     required this.type,
     required this.status,
     required this.name,
     required this.category,
     required this.message,
     required this.createdAt,
-    this.attachmentName,
+    this.attachmentReference,
     this.adminName,
     this.adminReply,
     this.repliedAt,
+    this.messages = const [],
   });
 
   final String id;
+  final int resourceId;
   final CustomerServiceSubmissionType type;
   final CustomerServiceSubmissionStatus status;
   final String name;
   final String category;
   final String message;
   final DateTime createdAt;
-  final String? attachmentName;
+  final String? attachmentReference;
   final String? adminName;
   final String? adminReply;
   final DateTime? repliedAt;
+  final List<CustomerServiceMessage> messages;
 
   bool get hasReply =>
-      status == CustomerServiceSubmissionStatus.replied &&
+      status != CustomerServiceSubmissionStatus.waiting ||
+      messages.any((item) => !item.isCustomer) ||
       adminReply?.trim().isNotEmpty == true;
-  factory CustomerServiceSubmission.fromJson(Map<String, dynamic> json) =>
-      CustomerServiceSubmission(
-        id: json['id'] as String,
-        type: CustomerServiceSubmissionType.values.byName(
-          json['type'] as String,
-        ),
-        status: CustomerServiceSubmissionStatus.values.byName(
-          json['status'] as String,
-        ),
-        name: json['name'] as String,
-        category: json['category'] as String,
-        message: json['message'] as String,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        attachmentName: json['attachment_name'] as String?,
-        adminName: json['admin_name'] as String?,
-        adminReply: json['admin_reply'] as String?,
-        repliedAt: DateTime.tryParse(json['replied_at']?.toString() ?? ''),
-      );
 }

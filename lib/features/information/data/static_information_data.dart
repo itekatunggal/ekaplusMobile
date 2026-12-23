@@ -103,7 +103,7 @@ const faqItems = <FaqItem>[
         'Apabila pelanggan lupa password, pelanggan dapat menggunakan fitur '
         '"Lupa Password" pada halaman login untuk melakukan proses pemulihan '
         'akun. Ikuti petunjuk verifikasi yang tersedia pada aplikasi. Apabila '
-        'masih mengalami kendala, silakan menghubungi Customer Service EKA+.',
+        'masih mengalami kendala, silakan menghubungi Layanan Pelanggan EKA+.',
   ),
   FaqItem(
     category: 'Akun & Registrasi',
@@ -120,7 +120,7 @@ const faqItems = <FaqItem>[
     answer:
         'Apabila pelanggan mengalami kendala saat mengakses akun, pastikan '
         'koneksi internet stabil dan informasi login yang dimasukkan sudah benar. '
-        'Jika kendala masih terjadi, silakan menghubungi Customer Service EKA+ '
+        'Jika kendala masih terjadi, silakan menghubungi Layanan Pelanggan EKA+ '
         'dengan menyampaikan informasi akun dan kendala yang dialami agar dapat '
         'dilakukan pemeriksaan lebih lanjut.',
   ),
@@ -182,7 +182,7 @@ const faqItems = <FaqItem>[
     question: 'Bagaimana jika poin dari transaksi belum masuk?',
     answer:
         'Apabila poin dari transaksi yang memenuhi ketentuan belum tercatat pada '
-        'akun EKA+, pelanggan dapat menghubungi Customer Service EKA+ dengan '
+        'akun EKA+, pelanggan dapat menghubungi Layanan Pelanggan EKA+ dengan '
         'menyertakan informasi transaksi terkait, seperti nomor Sales Order atau '
         'Sales Invoice. Tim ETM akan melakukan pemeriksaan dan verifikasi lebih '
         'lanjut.',
@@ -251,7 +251,7 @@ const faqItems = <FaqItem>[
         'Apabila Sales Invoice belum muncul pada aplikasi EKA+, pelanggan dapat '
         'memastikan terlebih dahulu bahwa transaksi telah tercatat dan invoice '
         'telah diterbitkan oleh ETM. Jika invoice tetap belum tersedia, pelanggan '
-        'dapat menghubungi Sales atau Customer Service EKA+ dengan menyertakan '
+        'dapat menghubungi Sales atau Layanan Pelanggan EKA+ dengan menyertakan '
         'nomor transaksi atau informasi pembelian terkait agar dapat dilakukan '
         'pengecekan lebih lanjut.',
   ),
@@ -285,7 +285,7 @@ const faqItems = <FaqItem>[
         '• Menutup dan membuka kembali aplikasi.\n'
         '• Memastikan aplikasi telah menggunakan versi terbaru.\n'
         '• Melakukan login kembali ke akun EKA+.\n\n'
-        'Jika kendala masih terjadi, silakan menghubungi Customer Service EKA+ '
+        'Jika kendala masih terjadi, silakan menghubungi Layanan Pelanggan EKA+ '
         'dengan menyampaikan detail kendala yang dialami agar dapat dilakukan '
         'pemeriksaan lebih lanjut.',
   ),
@@ -422,7 +422,7 @@ const privacyDocument = LegalDocument(
         'Apabila pelanggan memiliki pertanyaan, permintaan, atau pengaduan '
             'mengenai Kebijakan Privasi, pelanggan dapat menghubungi:',
         'PT Ekatunggal Tunas Mandiri\n'
-            'Customer Service EKA+\n'
+            'Layanan Pelanggan EKA+\n'
             'Telepon/WhatsApp: 08111115365\n'
             'Email: ekatunggalofficial@gmail.com\n'
             'Instagram: ekatunggalgroup',

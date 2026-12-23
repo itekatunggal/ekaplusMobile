@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io' as io;
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/zoomable_image.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/cubit/auth_session_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/cubit/auth_session_state.dart';
 import 'package:ekaplus_ekatunggal/features/product/domain/entities/product.dart';
@@ -517,27 +518,9 @@ class _FullScreenGalleryViewerState extends State<_FullScreenGalleryViewer> {
               final variant = widget.variants[index];
               final imageUrl = ApiConfig.getImageUrl(variant.image);
 
-              return PhotoView(
+              return ZoomableImage(
                 imageProvider: CachedNetworkImageProvider(imageUrl),
-                minScale: PhotoViewComputedScale.contained,
-                maxScale: PhotoViewComputedScale.covered * 4,
-                initialScale: PhotoViewComputedScale.contained,
-                backgroundDecoration: const BoxDecoration(color: Colors.black),
-                // Listen to scale changes
-                scaleStateChangedCallback: _onScaleChanged,
-                loadingBuilder: (context, event) => const Center(
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 3,
-                  ),
-                ),
-                errorBuilder: (context, error, stackTrace) => const Center(
-                  child: Icon(
-                    Icons.image_outlined,
-                    color: Colors.white54,
-                    size: 80,
-                  ),
-                ),
+                onScaleChanged: _onScaleChanged,
               );
             },
           ),
