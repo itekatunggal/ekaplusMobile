@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/member/presentation/pages/company_selection_page.dart
 
 import 'package:ekaplus_ekatunggal/features/member/domain/usecases/get_member_registrations_by_user_id.dart';
@@ -78,83 +79,91 @@ class _CompanySelectionPageState extends State<CompanySelectionPage> {
         title: 'Hubungkan Perusahaan',
         subtitle: 'Pilih jenis pendaftaran',
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Pilih Jenis Pendaftaran',
-                style: TextStyle(
-                  fontFamily: AppFonts.primaryFont,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.blackColor,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Anda dapat mendaftarkan perusahaan baru atau menambahkan cabang dari perusahaan yang sudah terdaftar.',
-                style: TextStyle(
-                  fontFamily: AppFonts.primaryFont,
-                  fontSize: 13,
-                  color: AppColors.grayColor,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 32),
-              _buildOptionCard(
-                context: context,
-                icon: Icons.business,
-                iconColor: AppColors.primaryColor,
-                title: 'Perusahaan Baru',
-                subtitle: _hasPendingNewCompanyRequest
-                    ? 'Tidak tersedia saat masih ada pengajuan Request/In Review'
-                    : 'Daftarkan perusahaan baru dengan data lengkap',
-                description:
-                    'Pilih opsi ini untuk mendaftarkan perusahaan yang benar-benar baru. Anda perlu mengisi semua data perusahaan.',
-                onTap: _isLoadingRegistrations ? null : _handleNewCompanyTap,
-                isDisabled:
-                    _isLoadingRegistrations || _hasPendingNewCompanyRequest,
-              ),
-              const SizedBox(height: 16),
-              _buildOptionCard(
-                context: context,
-                icon: Icons.account_tree,
-                iconColor: Colors.green[700]!,
-                title: 'Cabang Perusahaan',
-                subtitle: 'Tambahkan cabang dari perusahaan yang sudah aktif',
-                description:
-                    'Pilih opsi ini untuk menambahkan cabang. Data akan diambil dari perusahaan induk, Anda hanya perlu mengubah nama cabang, lokasi, dan alamat.',
-                onTap: () {
-                  context.pushNamed('addBCID');
-                },
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => context.pop(),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: AppColors.grayColor),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    'Batal',
+      body: RefreshIndicator(
+        onRefresh: _loadRegistrationState,
+        child: RefreshViewport(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pilih Jenis Pendaftaran',
                     style: TextStyle(
                       fontFamily: AppFonts.primaryFont,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.grayColor,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.blackColor,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Anda dapat mendaftarkan perusahaan baru atau menambahkan cabang dari perusahaan yang sudah terdaftar.',
+                    style: TextStyle(
+                      fontFamily: AppFonts.primaryFont,
+                      fontSize: 13,
+                      color: AppColors.grayColor,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  _buildOptionCard(
+                    context: context,
+                    icon: Icons.business,
+                    iconColor: AppColors.primaryColor,
+                    title: 'Perusahaan Baru',
+                    subtitle: _hasPendingNewCompanyRequest
+                        ? 'Tidak tersedia saat masih ada pengajuan Request/In Review'
+                        : 'Daftarkan perusahaan baru dengan data lengkap',
+                    description:
+                        'Pilih opsi ini untuk mendaftarkan perusahaan yang benar-benar baru. Anda perlu mengisi semua data perusahaan.',
+                    onTap: _isLoadingRegistrations
+                        ? null
+                        : _handleNewCompanyTap,
+                    isDisabled:
+                        _isLoadingRegistrations || _hasPendingNewCompanyRequest,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildOptionCard(
+                    context: context,
+                    icon: Icons.account_tree,
+                    iconColor: Colors.green[700]!,
+                    title: 'Cabang Perusahaan',
+                    subtitle:
+                        'Tambahkan cabang dari perusahaan yang sudah aktif',
+                    description:
+                        'Pilih opsi ini untuk menambahkan cabang. Data akan diambil dari perusahaan induk, Anda hanya perlu mengubah nama cabang, lokasi, dan alamat.',
+                    onTap: () {
+                      context.pushNamed('addBCID');
+                    },
+                  ),
+                  const Spacer(),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () => context.pop(),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: AppColors.grayColor),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        'Batal',
+                        style: TextStyle(
+                          fontFamily: AppFonts.primaryFont,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.grayColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

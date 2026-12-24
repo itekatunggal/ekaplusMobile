@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/product/presentation/pages/products_highlight_page.dart
 import 'dart:io' as io;
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_bar.dart';
@@ -112,7 +113,7 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
     final maxScroll = _scrollController.position.maxScrollExtent;
     final currentScroll = _scrollController.position.pixels;
 
-    if (currentScroll >= maxScroll * 0.85) {
+    if (maxScroll > 0 && currentScroll >= maxScroll * 0.85) {
       final currentState = _bloc.state;
 
       if (currentState is ProductListLoaded &&
@@ -125,9 +126,11 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
     }
   }
 
-  Future<void> _refresh() async {
-    _loadInitialData();
-  }
+  Future<void> _refresh() => refreshBloc(
+    _bloc.stream,
+    _loadInitialData,
+    (state) => state is ProductListLoaded || state is ProductError,
+  );
 
   @override
   Widget build(BuildContext context) {

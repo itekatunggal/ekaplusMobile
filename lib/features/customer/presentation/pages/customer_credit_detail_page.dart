@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/features/customer/data/services/customer_credit_limit_service.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/customer/data/models/customer_credit_policy.dart';
@@ -5,7 +6,7 @@ import 'package:ekaplus_ekatunggal/features/member/domain/entities/active_member
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-class CustomerCreditDetailPage extends StatelessWidget {
+class CustomerCreditDetailPage extends StatefulWidget {
   const CustomerCreditDetailPage({
     super.key,
     required this.company,
@@ -14,6 +15,34 @@ class CustomerCreditDetailPage extends StatelessWidget {
 
   final ActiveMemberCompany company;
   final CustomerCreditPolicy policy;
+
+  @override
+  State<CustomerCreditDetailPage> createState() =>
+      _CustomerCreditDetailPageState();
+}
+
+class _CustomerCreditDetailPageState extends State<CustomerCreditDetailPage> {
+  ActiveMemberCompany get company => widget.company;
+  late CustomerCreditPolicy policy = widget.policy;
+  final _service = CustomerCreditLimitService();
+
+  Future<void> _refresh() async {
+    try {
+      final result = await _service.fetch(
+        company.branchCustomerCode ?? '',
+        branchCustomerId: company.branchCustomerId,
+      );
+      if (mounted) setState(() => policy = result);
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'Gagal memuat plafon kredit.',
+          type: AppSnackbarType.error,
+        );
+      }
+    }
+  }
 
   static final NumberFormat _rupiah = NumberFormat.currency(
     locale: 'id_ID',
@@ -53,77 +82,80 @@ class CustomerCreditDetailPage extends StatelessWidget {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 28),
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 28),
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              children: [
+                _OverviewCard(
+                  remainingCredit: _money(policy.remainingCredit),
+                  ratio: ratio,
+                  percentage: percentage,
+                  availablePercentage: availablePercentage,
+                  usageColor: usageColor,
+                  isAvailable: policy.hasCreditLimit,
+                ),
+                const SizedBox(height: 16),
+                _DetailCard(
+                  title: 'Ringkasan Plafon',
+                  children: [
+                    _DetailRow(
+                      label: 'Total Plafon Kredit',
+                      value: _money(policy.finalCreditLimit),
+                      indicatorColor: const Color(0xFFCBD5E1),
+                    ),
+                    _DetailRow(
+                      label: 'Plafon Terpakai',
+                      value: _money(policy.totalLimitOutstanding),
+                      valueColor: usageColor,
+                      indicatorColor: usageColor,
+                    ),
+                    _DetailRow(
+                      label: 'Sisa Plafon Kredit',
+                      value: _money(policy.remainingCredit),
+                      indicatorColor: AppColors.primaryColor,
+                      showDivider: false,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _DetailCard(
+                  title: 'Informasi Ketentuan',
+                  children: [
+                    _InformationRow(
+                      icon: Icons.calendar_today_outlined,
+                      iconColor: const Color(0xFFD97706),
+                      iconBackground: const Color(0xFFFFFBEB),
+                      label: 'TOP (Term of Payment)',
+                      value: policy.paymentTermDays == null
+                          ? 'Belum ditetapkan'
+                          : '${policy.paymentTermDays} Hari',
+                      valueAsBadge: true,
+                    ),
+                    _InformationRow(
+                      icon: Icons.verified_user_outlined,
+                      iconColor: const Color(0xFF2563EB),
+                      iconBackground: const Color(0xFFEFF6FF),
+                      label: 'Level Limit',
+                      value: policy.creditLimitLevelLabel,
+                    ),
+                    _InformationRow(
+                      icon: Icons.apartment_rounded,
+                      iconColor: AppColors.primaryColor,
+                      iconBackground: const Color(0xFFFFF1F2),
+                      label: 'Entitas Limit',
+                      value: ownerName.isEmpty
+                          ? policy.limitOwnerFallback
+                          : ownerName,
+                      showDivider: false,
+                    ),
+                  ],
+                ),
+              ],
             ),
-            children: [
-              _OverviewCard(
-                remainingCredit: _money(policy.remainingCredit),
-                ratio: ratio,
-                percentage: percentage,
-                availablePercentage: availablePercentage,
-                usageColor: usageColor,
-                isAvailable: policy.hasCreditLimit,
-              ),
-              const SizedBox(height: 16),
-              _DetailCard(
-                title: 'Ringkasan Plafon',
-                children: [
-                  _DetailRow(
-                    label: 'Total Plafon Kredit',
-                    value: _money(policy.finalCreditLimit),
-                    indicatorColor: const Color(0xFFCBD5E1),
-                  ),
-                  _DetailRow(
-                    label: 'Plafon Terpakai',
-                    value: _money(policy.totalLimitOutstanding),
-                    valueColor: usageColor,
-                    indicatorColor: usageColor,
-                  ),
-                  _DetailRow(
-                    label: 'Sisa Plafon Kredit',
-                    value: _money(policy.remainingCredit),
-                    indicatorColor: AppColors.primaryColor,
-                    showDivider: false,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _DetailCard(
-                title: 'Informasi Ketentuan',
-                children: [
-                  _InformationRow(
-                    icon: Icons.calendar_today_outlined,
-                    iconColor: const Color(0xFFD97706),
-                    iconBackground: const Color(0xFFFFFBEB),
-                    label: 'TOP (Term of Payment)',
-                    value: policy.paymentTermDays == null
-                        ? 'Belum ditetapkan'
-                        : '${policy.paymentTermDays} Hari',
-                    valueAsBadge: true,
-                  ),
-                  _InformationRow(
-                    icon: Icons.verified_user_outlined,
-                    iconColor: const Color(0xFF2563EB),
-                    iconBackground: const Color(0xFFEFF6FF),
-                    label: 'Level Limit',
-                    value: policy.creditLimitLevelLabel,
-                  ),
-                  _InformationRow(
-                    icon: Icons.apartment_rounded,
-                    iconColor: AppColors.primaryColor,
-                    iconBackground: const Color(0xFFFFF1F2),
-                    label: 'Entitas Limit',
-                    value: ownerName.isEmpty
-                        ? policy.limitOwnerFallback
-                        : ownerName,
-                    showDivider: false,
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
       ),

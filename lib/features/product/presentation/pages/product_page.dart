@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // ignore_for_file: empty_catches
 
 import 'dart:async';
@@ -79,7 +80,7 @@ class _ProductPageState extends State<ProductPage> {
     if (!_scrollController.hasClients) return false;
     final maxScroll = _scrollController.position.maxScrollExtent;
     final currentScroll = _scrollController.offset;
-    return currentScroll >= (maxScroll * 0.9);
+    return maxScroll > 0 && currentScroll >= (maxScroll * 0.9);
   }
 
   void _onSearchChanged(String value) {
@@ -776,151 +777,170 @@ class _ProductPageState extends State<ProductPage> {
 
                         // Product Grid
                         Expanded(
-                          child: BlocBuilder<ProductBloc, ProductState>(
-                            bloc: pBloc,
-                            builder: (context, state) {
-                              // Initialize products only once
-                              if (!_isInitialized &&
-                                  state is! ProductListLoaded &&
-                                  state is! ProductListLoading) {
-                                WidgetsBinding.instance.addPostFrameCallback((
-                                  _,
-                                ) {
-                                  if (!_isInitialized) {
-                                    _loadProducts();
-                                    _isInitialized = true;
-                                  }
-                                });
-                              }
+                          child: RefreshIndicator(
+                            onRefresh: () => refreshBloc(
+                              pBloc.stream,
+                              _loadProducts,
+                              (state) =>
+                                  state is ProductListLoaded ||
+                                  state is ProductError,
+                            ),
+                            child: BlocBuilder<ProductBloc, ProductState>(
+                              bloc: pBloc,
+                              builder: (context, state) {
+                                // Initialize products only once
+                                if (!_isInitialized &&
+                                    state is! ProductListLoaded &&
+                                    state is! ProductListLoading) {
+                                  WidgetsBinding.instance.addPostFrameCallback((
+                                    _,
+                                  ) {
+                                    if (!_isInitialized) {
+                                      _loadProducts();
+                                      _isInitialized = true;
+                                    }
+                                  });
+                                }
 
-                              if (state is ProductListLoading) {
-                                return _buildLoadingShimmer(screenWidth);
-                              }
+                                if (state is ProductListLoading) {
+                                  return _buildLoadingShimmer(screenWidth);
+                                }
 
-                              if (state is ProductError) {
-                                return Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.error_outline,
-                                        size: 64,
-                                        color: Colors.grey.shade400,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        state.message,
-                                        style: TextStyle(
-                                          color: Colors.grey.shade600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      ElevatedButton(
-                                        onPressed: _loadProducts,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor:
-                                              AppColors.primaryColor,
-                                        ),
-                                        child: const Text('Coba Lagi'),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-
-                              if (state is ProductListLoaded) {
-                                _restoreScrollPosition();
-
-                                if (state.products.isEmpty) {
-                                  return Center(
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.inventory_2_outlined,
-                                          size: 64,
-                                          color: Colors.grey.shade400,
-                                        ),
-                                        const SizedBox(height: 16),
-                                        Text(
-                                          'Tidak ada produk ditemukan',
-                                          style: TextStyle(
-                                            color: Colors.grey.shade600,
-                                            fontSize: 16,
+                                if (state is ProductError) {
+                                  return RefreshViewport(
+                                    child: Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.error_outline,
+                                            size: 64,
+                                            color: Colors.grey.shade400,
                                           ),
-                                        ),
-                                        if (_selectedTypeIds.isNotEmpty ||
-                                            _selectedCategoryIds.isNotEmpty)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 12,
-                                            ),
-                                            child: TextButton(
-                                              onPressed: _clearAllFilters,
-                                              child: const Text(
-                                                'Hapus Filter',
-                                                style: TextStyle(
-                                                  color: AppColors.primaryColor,
-                                                ),
-                                              ),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            state.message,
+                                            style: TextStyle(
+                                              color: Colors.grey.shade600,
                                             ),
                                           ),
-                                      ],
+                                          const SizedBox(height: 16),
+                                          ElevatedButton(
+                                            onPressed: _loadProducts,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  AppColors.primaryColor,
+                                            ),
+                                            child: const Text('Coba Lagi'),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   );
                                 }
 
-                                return Column(
-                                  children: [
-                                    Expanded(
-                                      child: GridView.builder(
-                                        controller: _scrollController,
-                                        padding: const EdgeInsets.all(16),
-                                        gridDelegate:
-                                            SliverGridDelegateWithFixedCrossAxisCount(
-                                              crossAxisCount: crossAxisCount,
-                                              childAspectRatio: aspectRatio,
-                                              crossAxisSpacing: spacing,
-                                              mainAxisSpacing: spacing,
-                                            ),
-                                        itemCount: state.products.length,
-                                        itemBuilder: (context, index) {
-                                          final product = state.products[index];
-                                          return ProductCard(
-                                            product: product,
-                                            onTap: () {
-                                              if (_scrollController
-                                                  .hasClients) {
-                                                _savedScrollPosition =
-                                                    _scrollController.offset;
-                                                _shouldRestoreScroll = true;
-                                              }
+                                if (state is ProductListLoaded) {
+                                  _restoreScrollPosition();
 
-                                              context.pushNamed(
-                                                'productDetail',
-                                                pathParameters: {
-                                                  'id': product.id.toString(),
-                                                },
-                                              );
-                                            },
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                    if (state.isLoadingMore)
-                                      Container(
-                                        padding: const EdgeInsets.all(16),
-                                        child: const CircularProgressIndicator(
-                                          strokeWidth: 2,
+                                  if (state.products.isEmpty) {
+                                    return RefreshViewport(
+                                      child: Center(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.inventory_2_outlined,
+                                              size: 64,
+                                              color: Colors.grey.shade400,
+                                            ),
+                                            const SizedBox(height: 16),
+                                            Text(
+                                              'Tidak ada produk ditemukan',
+                                              style: TextStyle(
+                                                color: Colors.grey.shade600,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                            if (_selectedTypeIds.isNotEmpty ||
+                                                _selectedCategoryIds.isNotEmpty)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: 12,
+                                                ),
+                                                child: TextButton(
+                                                  onPressed: _clearAllFilters,
+                                                  child: const Text(
+                                                    'Hapus Filter',
+                                                    style: TextStyle(
+                                                      color: AppColors
+                                                          .primaryColor,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
                                         ),
                                       ),
-                                  ],
-                                );
-                              }
+                                    );
+                                  }
 
-                              return const SizedBox.shrink();
-                            },
+                                  return Column(
+                                    children: [
+                                      Expanded(
+                                        child: GridView.builder(
+                                          physics:
+                                              const AlwaysScrollableScrollPhysics(),
+                                          controller: _scrollController,
+                                          padding: const EdgeInsets.all(16),
+                                          gridDelegate:
+                                              SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: crossAxisCount,
+                                                childAspectRatio: aspectRatio,
+                                                crossAxisSpacing: spacing,
+                                                mainAxisSpacing: spacing,
+                                              ),
+                                          itemCount: state.products.length,
+                                          itemBuilder: (context, index) {
+                                            final product =
+                                                state.products[index];
+                                            return ProductCard(
+                                              product: product,
+                                              onTap: () {
+                                                if (_scrollController
+                                                    .hasClients) {
+                                                  _savedScrollPosition =
+                                                      _scrollController.offset;
+                                                  _shouldRestoreScroll = true;
+                                                }
+
+                                                context.pushNamed(
+                                                  'productDetail',
+                                                  pathParameters: {
+                                                    'id': product.id.toString(),
+                                                  },
+                                                );
+                                              },
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      if (state.isLoadingMore)
+                                        Container(
+                                          padding: const EdgeInsets.all(16),
+                                          child:
+                                              const CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                        ),
+                                    ],
+                                  );
+                                }
+
+                                return const SizedBox.shrink();
+                              },
+                            ),
                           ),
                         ),
                       ],

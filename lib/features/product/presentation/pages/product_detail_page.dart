@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/product/presentation/pages/product_detail_page.dart
 
 // ignore_for_file: unused_element, unused_element_parameter
@@ -180,37 +181,56 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       child: Scaffold(
         backgroundColor: Colors.white,
         extendBodyBehindAppBar: true,
-        body: BlocBuilder<ProductBloc, ProductState>(
-          bloc: _productBloc,
-          buildWhen: (previous, current) {
-            return current is ProductDetailLoading ||
-                current is ProductError ||
-                current is ProductDetailLoaded;
-          },
-          builder: (context, state) {
-            if (state is ProductDetailLoading) {
-              return const _LoadingShimmer();
-            }
-
-            if (state is ProductError) {
-              return _ErrorView(
-                message: state.message,
-                onRetry: _loadProductDetail,
-              );
-            }
-
-            if (state is ProductDetailLoaded) {
-              if (state.product.variants.isEmpty) {
-                return const _EmptyView(message: 'Tidak ada varian tersedia');
+        body: RefreshIndicator(
+          edgeOffset: MediaQuery.of(context).padding.top + 60,
+          onRefresh: () => refreshBloc(
+            _productBloc.stream,
+            () {
+              _resetState();
+              _loadProductDetail();
+            },
+            (state) => state is ProductDetailLoaded || state is ProductError,
+          ),
+          child: BlocBuilder<ProductBloc, ProductState>(
+            bloc: _productBloc,
+            buildWhen: (previous, current) {
+              return current is ProductDetailLoading ||
+                  current is ProductError ||
+                  current is ProductDetailLoaded;
+            },
+            builder: (context, state) {
+              if (state is ProductDetailLoading) {
+                return const _LoadingShimmer();
               }
-              return _buildProductContent(state.product);
-            }
 
-            return _EmptyView(
-              message: 'Data tidak tersedia',
-              onRetry: _loadProductDetail,
-            );
-          },
+              if (state is ProductError) {
+                return RefreshViewport(
+                  child: _ErrorView(
+                    message: state.message,
+                    onRetry: _loadProductDetail,
+                  ),
+                );
+              }
+
+              if (state is ProductDetailLoaded) {
+                if (state.product.variants.isEmpty) {
+                  return RefreshViewport(
+                    child: const _EmptyView(
+                      message: 'Tidak ada varian tersedia',
+                    ),
+                  );
+                }
+                return _buildProductContent(state.product);
+              }
+
+              return RefreshViewport(
+                child: _EmptyView(
+                  message: 'Data tidak tersedia',
+                  onRetry: _loadProductDetail,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -233,77 +253,68 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
     final selectedVariant = product.variants[_selectedVariantIndex];
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        _resetState();
-        _productBloc.add(ProductEventGetDetail(widget.productId));
-        await Future.delayed(const Duration(milliseconds: 500));
-      },
-      color: AppColors.primaryColor,
-      edgeOffset: MediaQuery.of(context).padding.top + 60,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Swipeable Full Image Section
-            _SwipeableImageSection(
-              variants: product.variants,
-              selectedIndex: _selectedVariantIndex,
-              pageController: _pageController,
-              wishlistBloc: _wishlistBloc,
-              onPageChanged: _onPageChanged,
-              onBackPressed: () => Navigator.pop(context),
-            ),
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Swipeable Full Image Section
+          _SwipeableImageSection(
+            variants: product.variants,
+            selectedIndex: _selectedVariantIndex,
+            pageController: _pageController,
+            wishlistBloc: _wishlistBloc,
+            onPageChanged: _onPageChanged,
+            onBackPressed: () => Navigator.pop(context),
+          ),
 
-            // Content Card yang overlap dengan gambar
-            Transform.translate(
-              offset: const Offset(0, -24),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(24),
-                    topRight: Radius.circular(24),
+          // Content Card yang overlap dengan gambar
+          Transform.translate(
+            offset: const Offset(0, -24),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, -5),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+
+                  // Thumbnail Gallery
+                  if (product.variants.length > 1)
+                    _ThumbnailGallery(
+                      variants: product.variants,
+                      selectedIndex: _selectedVariantIndex,
+                      scrollController: _thumbnailScrollController,
+                      onVariantSelected: (index) {
+                        _selectVariantByIndex(index, product.variants.length);
+                      },
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 20),
+                  if (product.variants.length > 1) const SizedBox(height: 20),
 
-                    // Thumbnail Gallery
-                    if (product.variants.length > 1)
-                      _ThumbnailGallery(
-                        variants: product.variants,
-                        selectedIndex: _selectedVariantIndex,
-                        scrollController: _thumbnailScrollController,
-                        onVariantSelected: (index) {
-                          _selectVariantByIndex(index, product.variants.length);
-                        },
-                      ),
-                    if (product.variants.length > 1) const SizedBox(height: 20),
+                  // Product Info Section
+                  _ProductInfoSection(
+                    variant: selectedVariant,
+                    product: product,
+                  ),
 
-                    // Product Info Section
-                    _ProductInfoSection(
-                      variant: selectedVariant,
-                      product: product,
-                    ),
-
-                    const SizedBox(height: 40),
-                  ],
-                ),
+                  const SizedBox(height: 40),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

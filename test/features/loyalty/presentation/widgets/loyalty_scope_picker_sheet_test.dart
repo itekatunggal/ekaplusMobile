@@ -1,4 +1,6 @@
 import 'package:ekaplus_ekatunggal/features/loyalty/data/repositories/ekapoin_repository_impl.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/loyalty_scope_picker_sheet.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:flutter/material.dart';
@@ -48,12 +50,12 @@ void main() {
     home: Scaffold(
       body: LoyaltyScopePickerSheet(
         contexts: const [gp, gc, bcBogor, bcPalembang],
-        repository: EkapoinRepositoryImpl(),
+        repository: EkapoinRepositoryImpl(_TestLoyaltyService()),
       ),
     ),
   );
 
-  testWidgets('shows searchable hierarchy and point totals', (tester) async {
+  testWidgets('shows the hierarchy with balances for branches', (tester) async {
     tester.view.physicalSize = const Size(430, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -67,7 +69,7 @@ void main() {
     expect(find.text('Honda Motor PT'), findsOneWidget);
     expect(find.text('Bogor'), findsOneWidget);
     expect(find.text('Palembang'), findsOneWidget);
-    expect(find.text('150'), findsNWidgets(2));
+    expect(find.text('150'), findsNothing);
     expect(find.text('100'), findsOneWidget);
     expect(find.text('50'), findsOneWidget);
   });
@@ -89,4 +91,15 @@ void main() {
     expect(find.text('Bogor'), findsNWidgets(2));
     expect(find.text('Palembang'), findsNothing);
   });
+}
+
+class _TestLoyaltyService extends LoyaltyService {
+  @override
+  Future<LoyaltyBalance> getBalance(String bcid) async => LoyaltyBalance(
+    totalPoint: bcid == '101' ? 100 : 50,
+    redeemedPoint: 0,
+    reservedPoint: 0,
+    availablePoint: bcid == '101' ? 100 : 50,
+    buckets: const [],
+  );
 }

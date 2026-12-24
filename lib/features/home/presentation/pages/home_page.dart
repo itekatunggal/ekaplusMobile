@@ -39,8 +39,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late final CustomerPointSummaryCubit _points;
   String? _loadedScope;
-  int? _loadedPromotionBranchId;
-  bool _promotionLoaded = false;
 
   @override
   void initState() {
@@ -63,26 +61,12 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _syncPromotions(int? branchId) {
-    if (_promotionLoaded && branchId == _loadedPromotionBranchId) return;
-    _promotionLoaded = true;
-    _loadedPromotionBranchId = branchId;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<PromotionCubit>().load(branchId: branchId);
-    });
-  }
-
   Future<void> _refresh() async {
     await Future.wait([
       context.read<BannerCubit>().fetchBanners(),
       context.read<SelectedBranchCubit>().load(force: true),
+      if (FeatureFlags.showPromotions) context.read<PromotionCubit>().load(),
     ]);
-    if (!mounted) return;
-    final selectedBranch = context
-        .read<SelectedBranchCubit>()
-        .state
-        .selectedBranch;
-    await context.read<PromotionCubit>().load(branchId: selectedBranch?.id);
     if (!mounted) return;
     final state = context.read<ActiveCompanyCubit>().state;
     final scope = state is ActiveCompanyReady ? state.activeContext : null;
@@ -117,8 +101,6 @@ class _HomePageState extends State<HomePage> {
                 : null;
             _syncPoints(loggedIn ? scope : null);
             final branchState = context.watch<SelectedBranchCubit>().state;
-            final branch = branchState.selectedBranch;
-            _syncPromotions(branch?.id);
             return BlocProvider.value(
               value: _points,
               child: Scaffold(
@@ -150,9 +132,29 @@ class _HomePageState extends State<HomePage> {
                                 scope: scope,
                                 retryBanner: () =>
                                     context.read<BannerCubit>().fetchBanners(),
-                                selectCompany: () {
+                                selectCompany: () async {
                                   if (!loggedIn) {
                                     context.pushNamed('login');
+                                  } else if (companyState
+                                      is ActiveCompanyError) {
+                                    final cubit = context
+                                        .read<ActiveCompanyCubit>();
+                                    await cubit.refreshCompanies();
+                                    if (!context.mounted) return;
+                                    final refreshed = cubit.state;
+                                    if (refreshed is ActiveCompanyError) {
+                                      AppSnackbar.show(
+                                        context,
+                                        message: refreshed.message,
+                                        type: AppSnackbarType.error,
+                                      );
+                                    } else {
+                                      await showCompanyPickerDialog(context);
+                                    }
+                                  } else if (companyState
+                                          is ActiveCompanyLoading ||
+                                      companyState is ActiveCompanyInitial) {
+                                    return;
                                   } else if (scope == null) {
                                     if (FeatureFlags.allowCompanyRegistration) {
                                       showCompanyPickerDialog(context);
@@ -182,7 +184,11 @@ class _HomePageState extends State<HomePage> {
                                     scope,
                                     forceRefresh: true,
                                   ),
-                                  details: scope == null
+                                  chooseBranch: () => showCompanyPickerDialog(
+                                    context,
+                                    branchesOnly: true,
+                                  ),
+                                  details: scope == null || !scope.isBranch
                                       ? null
                                       : () => context.pushNamed(
                                           'loyalty-calculation-detail',
@@ -202,7 +208,7 @@ class _HomePageState extends State<HomePage> {
                                 invoices: () => loggedIn
                                     ? _openInvoices()
                                     : context.pushNamed('login'),
-                                rewards: () {
+                                rewards: () async {
                                   if (!loggedIn) {
                                     context.pushNamed('login');
                                   } else if (scope == null) {
@@ -216,18 +222,35 @@ class _HomePageState extends State<HomePage> {
                                         type: AppSnackbarType.info,
                                       );
                                     }
+                                  } else if (!scope.isBranch) {
+                                    showCompanyPickerDialog(
+                                      context,
+                                      branchesOnly: true,
+                                    );
                                   } else {
-                                    context.pushNamed(
+                                    await context.pushNamed(
                                       'loyalty-rewards',
                                       extra: {
                                         'bcid':
                                             scope.branchCustomerCode ??
                                             scope.bcid?.toString() ??
                                             '',
-                                        'availablePoint':
-                                            _points.state.availablePoint,
+                                        if (_points.state.scopeIdentity ==
+                                                scope.identity &&
+                                            _points.state.status ==
+                                                CustomerPointSummaryStatus
+                                                    .success)
+                                          'availablePoint':
+                                              _points.state.availablePoint,
                                       },
                                     );
+                                    if (mounted &&
+                                        _loadedScope == scope.identity) {
+                                      await _points.loadScope(
+                                        scope,
+                                        forceRefresh: true,
+                                      );
+                                    }
                                   }
                                 },
                                 customerService: () =>
@@ -437,6 +460,7 @@ class _LoyaltyCard extends StatelessWidget {
     required this.login,
     required this.addCompany,
     required this.retry,
+    required this.chooseBranch,
     required this.details,
   });
   final bool loggedIn;
@@ -445,6 +469,7 @@ class _LoyaltyCard extends StatelessWidget {
   final VoidCallback login;
   final VoidCallback addCompany;
   final VoidCallback retry;
+  final VoidCallback chooseBranch;
   final VoidCallback? details;
 
   @override
@@ -546,10 +571,18 @@ class _LoyaltyCard extends StatelessWidget {
             : null,
         action: FeatureFlags.allowCompanyRegistration ? addCompany : null,
       );
+    } else if (!scope!.isBranch) {
+      child = _LoyaltyPrompt(
+        title: 'EkaPoint',
+        message: 'Pilih cabang untuk melihat poin tersedia.',
+        label: 'Pilih Cabang',
+        action: chooseBranch,
+      );
     } else {
       child = BlocBuilder<CustomerPointSummaryCubit, CustomerPointSummaryState>(
         builder: (context, state) {
-          if (state.status == CustomerPointSummaryStatus.loading ||
+          if (state.scopeIdentity != scope!.identity ||
+              state.status == CustomerPointSummaryStatus.loading ||
               state.status == CustomerPointSummaryStatus.initial) {
             return const _LoyaltyShimmer();
           }
@@ -871,8 +904,7 @@ class _PromotionSection extends StatelessWidget {
                 action: seeAll,
               ),
               const SizedBox(height: 8),
-              if ((state.status == PromotionStatus.initial ||
-                      state.status == PromotionStatus.loading) &&
+              if (state.status == PromotionStatus.loading &&
                   state.items.isEmpty)
                 const AspectRatio(aspectRatio: 2.15, child: _ShimmerBox())
               else if (state.status == PromotionStatus.error)
@@ -880,16 +912,16 @@ class _PromotionSection extends StatelessWidget {
                   child: _StateView(
                     icon: Icons.cloud_off_rounded,
                     text: 'Promo belum dapat dimuat',
-                    retry: () => context.read<PromotionCubit>().load(
-                      branchId: state.branchId,
-                    ),
+                    retry: context.read<PromotionCubit>().load,
                   ),
                 )
               else if (state.items.isEmpty)
-                const _Card(
+                _Card(
                   child: _StateView(
                     icon: Icons.local_offer_outlined,
-                    text: 'Belum ada promo aktif',
+                    text: state.status == PromotionStatus.noCompany
+                        ? 'Pilih perusahaan untuk melihat promo'
+                        : 'Belum ada promo aktif',
                   ),
                 )
               else
@@ -906,7 +938,6 @@ class _PromotionSection extends StatelessWidget {
                         onTap: () => context.pushNamed(
                           'promotion-detail',
                           pathParameters: {'id': promotion.id},
-                          extra: promotion,
                         ),
                       ),
                     );
@@ -926,7 +957,9 @@ class _HomePromotionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = ApiConfig.getImageUrl(promotion.coverImage);
+    final imageUrl = ApiConfig.getImageUrl(
+      promotion.bannerImage ?? promotion.coverImage,
+    );
     const fallback = ColoredBox(
       color: AppColors.primaryColor,
       child: Center(
@@ -937,7 +970,7 @@ class _HomePromotionBanner extends StatelessWidget {
         ? fallback
         : CachedNetworkImage(
             imageUrl: imageUrl,
-            fit: BoxFit.cover,
+            fit: BoxFit.contain,
             placeholder: (_, _) => fallback,
             errorWidget: (_, _, _) => fallback,
           );
@@ -947,8 +980,11 @@ class _HomePromotionBanner extends StatelessWidget {
       label: 'Buka detail promo ${promotion.title}',
       excludeSemantics: true,
       child: Material(
-        color: AppColors.primaryColor,
-        borderRadius: BorderRadius.circular(9),
+        color: const Color(0xFFF6F7F9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -958,34 +994,24 @@ class _HomePromotionBanner extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 image,
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [Color(0xB3000000), Color(0x12000000)],
-                      stops: [0, .78],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 14,
-                  right: 54,
-                  bottom: 13,
-                  child: Text(
-                    promotion.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      height: 1.15,
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w700,
-                      shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
-                    ),
-                  ),
-                ),
+                // Positioned(
+                //   left: 14,
+                //   right: 54,
+                //   bottom: 13,
+                //   child: Text(
+                //     promotion.title,
+                //     maxLines: 2,
+                //     overflow: TextOverflow.ellipsis,
+                //     style: const TextStyle(
+                //       color: Colors.white,
+                //       fontSize: 14,
+                //       height: 1.15,
+                //       fontStyle: FontStyle.italic,
+                //       fontWeight: FontWeight.w700,
+                //       shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                //     ),
+                //   ),
+                // ),
               ],
             ),
           ),

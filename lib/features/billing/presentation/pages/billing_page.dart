@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_balance_card.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -143,21 +144,31 @@ class _BillingPageState extends State<BillingPage> {
       );
     }
     if (_error != null) {
-      return _MessageState(
-        icon: Icons.cloud_off_rounded,
-        title: 'Tagihan belum dapat dimuat',
-        message: _error!,
-        actionLabel: 'Coba Lagi',
-        onAction: _load,
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: RefreshViewport(
+          child: _MessageState(
+            icon: Icons.cloud_off_rounded,
+            title: 'Tagihan belum dapat dimuat',
+            message: _error!,
+            actionLabel: 'Coba Lagi',
+            onAction: _load,
+          ),
+        ),
       );
     }
     if (scope == null) {
-      return _MessageState(
-        icon: Icons.business_outlined,
-        title: 'Perusahaan belum dipilih',
-        message: 'Pilih perusahaan aktif untuk melihat dokumen tagihan.',
-        actionLabel: 'Pilih Perusahaan',
-        onAction: _pickCompany,
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: RefreshViewport(
+          child: _MessageState(
+            icon: Icons.business_outlined,
+            title: 'Perusahaan belum dipilih',
+            message: 'Pilih perusahaan aktif untuk melihat dokumen tagihan.',
+            actionLabel: 'Pilih Perusahaan',
+            onAction: _pickCompany,
+          ),
+        ),
       );
     }
 

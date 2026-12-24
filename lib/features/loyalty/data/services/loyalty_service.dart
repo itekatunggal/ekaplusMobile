@@ -275,6 +275,9 @@ class LoyaltyService {
     final data = await _post('loyalty_redemption/method/get_balance', {
       'bcid': bcid,
     }, 'Gagal memuat saldo poin');
+    if (data['available_point'] == null) {
+      throw const FormatException('Saldo poin tidak tersedia');
+    }
     return LoyaltyBalance.fromJson(data);
   }
 

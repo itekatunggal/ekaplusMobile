@@ -105,6 +105,7 @@ class _WishlistListViewState extends State<WishlistListView>
 
         Expanded(
           child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
             controller: _scrollController,
 
             // Sama rata dengan layout Customer/Wishlist.

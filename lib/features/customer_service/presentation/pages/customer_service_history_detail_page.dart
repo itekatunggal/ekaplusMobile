@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -37,6 +38,15 @@ class _CustomerServiceHistoryDetailPageState
     if (oldWidget.submissionId != widget.submissionId) _load();
   }
 
+  Future<void> _retry() async {
+    setState(_load);
+    try {
+      await _submission;
+    } catch (_) {
+      // FutureBuilder displays the retry action.
+    }
+  }
+
   void _load() {
     _submission = CustomerServiceRepository().getSubmissionById(
       widget.submissionId,
@@ -54,16 +64,26 @@ class _CustomerServiceHistoryDetailPageState
           if (snapshot.hasError) {
             return Scaffold(
               appBar: AppBar(title: const Text('DETAIL PENGAJUAN')),
-              body: Center(
-                child: TextButton(
-                  onPressed: () => setState(_load),
-                  child: const Text('Gagal memuat detail. Coba lagi'),
+              body: RefreshIndicator(
+                onRefresh: _retry,
+                child: RefreshViewport(
+                  child: Center(
+                    child: TextButton(
+                      onPressed: () => setState(_load),
+                      child: const Text('Gagal memuat detail. Coba lagi'),
+                    ),
+                  ),
                 ),
               ),
             );
           }
           final submission = snapshot.data;
-          if (submission == null) return const _SubmissionNotFoundPage();
+          if (submission == null) {
+            return RefreshIndicator(
+              onRefresh: _retry,
+              child: const _SubmissionNotFoundPage(),
+            );
+          }
           return _SubmissionDetail(
             key: ValueKey(submission.id),
             submission: submission,
@@ -86,7 +106,30 @@ class _SubmissionDetailState extends State<_SubmissionDetail> {
   final List<_LocalUserReply> _userReplies = [];
   bool _sending = false;
 
-  CustomerServiceSubmission get submission => widget.submission;
+  late CustomerServiceSubmission submission = widget.submission;
+  Future<void> _refresh() async {
+    if (_sending) return;
+    try {
+      final updated = await CustomerServiceRepository().getSubmissionById(
+        submission.resourceId.toString(),
+      );
+      if (!mounted) return;
+      if (updated == null) throw StateError('Pengajuan tidak tersedia');
+      setState(() {
+        submission = updated;
+        _userReplies.clear();
+      });
+      await CustomerServiceRepository().markAdminMessagesRead(updated.messages);
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'Gagal memperbarui percakapan.',
+          type: AppSnackbarType.error,
+        );
+      }
+    }
+  }
 
   bool get _isFeedback =>
       submission.type == CustomerServiceSubmissionType.feedback;
@@ -193,99 +236,105 @@ class _SubmissionDetailState extends State<_SubmissionDetail> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
-              children: [
-                _DetailStatusCard(submission: submission),
-                const SizedBox(height: 14),
-                _DetailSection(
-                  title: 'INFORMASI PENGAJUAN',
-                  child: Column(
-                    children: [
-                      _InfoRow(label: 'Nomor', value: submission.id),
-                      const Divider(height: 17, color: Color(0xFFF1F5F9)),
-                      _InfoRow(
-                        label: 'Jenis',
-                        value: _isFeedback ? 'Masukan' : 'Kendala',
-                      ),
-                      const Divider(height: 17, color: Color(0xFFF1F5F9)),
-                      _InfoRow(label: 'Kategori', value: submission.category),
-                      const Divider(height: 17, color: Color(0xFFF1F5F9)),
-                      _InfoRow(label: 'Nama', value: submission.name),
-                      const Divider(height: 17, color: Color(0xFFF1F5F9)),
-                      _InfoRow(
-                        label: 'Diajukan',
-                        value: formatCustomerServiceDate(submission.createdAt),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _DetailSection(
-                  title: _isFeedback ? 'ISI MASUKAN' : 'DETAIL KENDALA',
-                  child: Text(
-                    submission.message,
-                    style: const TextStyle(
-                      fontFamily: AppFonts.primaryFont,
-                      color: Color(0xFF475569),
-                      fontSize: 11.5,
-                      height: 1.55,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ),
-                if (attachmentReference != null) ...[
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+                children: [
+                  _DetailStatusCard(submission: submission),
                   const SizedBox(height: 14),
                   _DetailSection(
-                    title: 'LAMPIRAN',
-                    child: Material(
-                      color: const Color(0xFFF8FAFC),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(12)),
-                        side: BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        onTap: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => _AttachmentPreviewPage(
-                              reference: attachmentReference,
-                            ),
+                    title: 'INFORMASI PENGAJUAN',
+                    child: Column(
+                      children: [
+                        _InfoRow(label: 'Nomor', value: submission.id),
+                        const Divider(height: 17, color: Color(0xFFF1F5F9)),
+                        _InfoRow(
+                          label: 'Jenis',
+                          value: _isFeedback ? 'Masukan' : 'Kendala',
+                        ),
+                        const Divider(height: 17, color: Color(0xFFF1F5F9)),
+                        _InfoRow(label: 'Kategori', value: submission.category),
+                        const Divider(height: 17, color: Color(0xFFF1F5F9)),
+                        _InfoRow(label: 'Nama', value: submission.name),
+                        const Divider(height: 17, color: Color(0xFFF1F5F9)),
+                        _InfoRow(
+                          label: 'Diajukan',
+                          value: formatCustomerServiceDate(
+                            submission.createdAt,
                           ),
                         ),
-                        leading: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF1F2),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: const Icon(
-                            Icons.image_outlined,
-                            color: AppColors.primaryColor,
-                            size: 22,
-                          ),
-                        ),
-                        title: const Text(
-                          'Lihat lampiran gambar',
-                          style: TextStyle(
-                            fontFamily: AppFonts.primaryFont,
-                            color: Color(0xFF1E293B),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _DetailSection(
+                    title: _isFeedback ? 'ISI MASUKAN' : 'DETAIL KENDALA',
+                    child: Text(
+                      submission.message,
+                      style: const TextStyle(
+                        fontFamily: AppFonts.primaryFont,
+                        color: Color(0xFF475569),
+                        fontSize: 11.5,
+                        height: 1.55,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),
+                  if (attachmentReference != null) ...[
+                    const SizedBox(height: 14),
+                    _DetailSection(
+                      title: 'LAMPIRAN',
+                      child: Material(
+                        color: const Color(0xFFF8FAFC),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(12)),
+                          side: BorderSide(color: Color(0xFFE2E8F0)),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          onTap: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => _AttachmentPreviewPage(
+                                reference: attachmentReference,
+                              ),
+                            ),
+                          ),
+                          leading: Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF1F2),
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Icon(
+                              Icons.image_outlined,
+                              color: AppColors.primaryColor,
+                              size: 22,
+                            ),
+                          ),
+                          title: const Text(
+                            'Lihat lampiran gambar',
+                            style: TextStyle(
+                              fontFamily: AppFonts.primaryFont,
+                              color: Color(0xFF1E293B),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  _AdminReplySection(
+                    submission: submission,
+                    userReplies: _userReplies,
+                  ),
                 ],
-                const SizedBox(height: 14),
-                _AdminReplySection(
-                  submission: submission,
-                  userReplies: _userReplies,
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -950,13 +999,15 @@ class _SubmissionNotFoundPage extends StatelessWidget {
         icon: const Icon(Icons.arrow_back, color: AppColors.primaryColor),
       ),
     ),
-    body: const Center(
-      child: Text(
-        'Pengajuan tidak ditemukan',
-        style: TextStyle(
-          fontFamily: AppFonts.primaryFont,
-          color: Color(0xFF64748B),
-          fontSize: 12,
+    body: RefreshViewport(
+      child: const Center(
+        child: Text(
+          'Pengajuan tidak ditemukan',
+          style: TextStyle(
+            fontFamily: AppFonts.primaryFont,
+            color: Color(0xFF64748B),
+            fontSize: 12,
+          ),
         ),
       ),
     ),

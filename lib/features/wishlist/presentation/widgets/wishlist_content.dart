@@ -3,6 +3,7 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/features/wishlist/domain/entities/wishlist_item.dart';
 import 'package:ekaplus_ekatunggal/features/wishlist/presentation/bloc/wishlist_bloc.dart';
 import 'package:ekaplus_ekatunggal/features/wishlist/presentation/bloc/wishlist_event.dart';
@@ -183,71 +184,80 @@ class _WishlistContentState extends State<WishlistContent>
             });
           }
         },
-        child: BlocBuilder<WishlistBloc, WishlistState>(
-          builder: (context, wishlistState) {
-            // ===============================
-            // DATA TERSEDIA
-            // ===============================
+        child: RefreshIndicator(
+          onRefresh: () => refreshBloc(
+            context.read<WishlistBloc>().stream,
+            _loadWishlist,
+            (state) => state is WishlistLoaded || state is WishlistError,
+          ),
+          child: BlocBuilder<WishlistBloc, WishlistState>(
+            builder: (context, wishlistState) {
+              // ===============================
+              // DATA TERSEDIA
+              // ===============================
 
-            if (_cachedItems != null && _cachedItems!.isNotEmpty) {
-              final filteredItems = _getFilteredItems();
+              if (_cachedItems != null && _cachedItems!.isNotEmpty) {
+                final filteredItems = _getFilteredItems();
 
-              return Column(
-                children: [
-                  // Filter / category chips
-                  _buildFilterSection(items: _cachedItems!),
+                return Column(
+                  children: [
+                    // Filter / category chips
+                    _buildFilterSection(items: _cachedItems!),
 
-                  Expanded(
-                    child: filteredItems.isEmpty
-                        ? _buildSearchEmptyState()
-                        : WishlistListView(
-                            userId: widget.userId,
-                            wishlistItems: filteredItems,
-                            scrollController: _scrollController,
-                            isLoadingMore: false,
-                            isSelectionMode: widget.isSelectionMode,
-                            onExitSelectionMode: widget.onExitSelectionMode,
+                    Expanded(
+                      child: filteredItems.isEmpty
+                          ? RefreshViewport(child: _buildSearchEmptyState())
+                          : WishlistListView(
+                              userId: widget.userId,
+                              wishlistItems: filteredItems,
+                              scrollController: _scrollController,
+                              isLoadingMore: false,
+                              isSelectionMode: widget.isSelectionMode,
+                              onExitSelectionMode: widget.onExitSelectionMode,
+                            ),
+                    ),
+
+                    if (_isLoadingMore && _hasMore)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.3,
+                            color: AppColors.primaryColor,
                           ),
-                  ),
-
-                  if (_isLoadingMore && _hasMore)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.3,
-                          color: AppColors.primaryColor,
                         ),
                       ),
-                    ),
-                ],
-              );
-            }
+                  ],
+                );
+              }
 
-            // ===============================
-            // EMPTY WISHLIST
-            // ===============================
+              // ===============================
+              // EMPTY WISHLIST
+              // ===============================
 
-            if (_cachedItems != null && _cachedItems!.isEmpty && !_isLoading) {
-              return const WishlistEmptyState();
-            }
+              if (_cachedItems != null &&
+                  _cachedItems!.isEmpty &&
+                  !_isLoading) {
+                return RefreshViewport(child: const WishlistEmptyState());
+              }
 
-            // ===============================
-            // ERROR
-            // ===============================
+              // ===============================
+              // ERROR
+              // ===============================
 
-            if (_errorMessage != null) {
-              return _buildErrorState();
-            }
+              if (_errorMessage != null) {
+                return RefreshViewport(child: _buildErrorState());
+              }
 
-            // ===============================
-            // LOADING
-            // ===============================
+              // ===============================
+              // LOADING
+              // ===============================
 
-            return _buildLoadingShimmer();
-          },
+              return _buildLoadingShimmer();
+            },
+          ),
         ),
       ),
     );

@@ -58,13 +58,12 @@ class _LoyaltyScopePickerSheetState extends State<LoyaltyScopePickerSheet> {
     final branches = widget.contexts
         .where((item) => item.isBranch)
         .toList(growable: false);
-    final branchPoints = <int, int>{};
+    final points = <String, int>{};
     await Future.wait(
       branches.map((branch) async {
         try {
-          final snapshot = await widget.repository.getSnapshot(branch);
-          branchPoints[branch.bcid ?? branch.refId] =
-              snapshot.balance.availablePoint;
+          final balance = await widget.repository.getBalance(branch);
+          points[branch.identity] = balance.availablePoint;
         } catch (_) {
           // Satu cabang yang gagal tidak menghalangi scope lainnya.
         }
@@ -72,23 +71,6 @@ class _LoyaltyScopePickerSheetState extends State<LoyaltyScopePickerSheet> {
     );
     if (!mounted) return;
 
-    final points = <String, int>{};
-    for (final item in widget.contexts) {
-      if (item.isBranch) {
-        final point = branchPoints[item.bcid ?? item.refId];
-        if (point != null) points[item.identity] = point;
-        continue;
-      }
-      final descendants = item.descendantBcids
-          .where(branchPoints.containsKey)
-          .toList(growable: false);
-      if (descendants.isNotEmpty) {
-        points[item.identity] = descendants.fold<int>(
-          0,
-          (total, bcid) => total + branchPoints[bcid]!,
-        );
-      }
-    }
     setState(() {
       _points = points;
       _loadingPoints = false;
@@ -142,7 +124,7 @@ class _LoyaltyScopePickerSheetState extends State<LoyaltyScopePickerSheet> {
                       ),
                       SizedBox(height: 5),
                       Text(
-                        'Pilih grup, perusahaan, atau cabang untuk melihat rincian poin.',
+                        'Pilih cabang untuk melihat rincian poin.',
                         style: TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 10,
@@ -226,24 +208,18 @@ class _LoyaltyScopePickerSheetState extends State<LoyaltyScopePickerSheet> {
 
     return [
       for (final gp in gps) ...[
-        _GroupCard(
+        _HierarchyCard(
           item: gp,
-          point: _points[gp.identity],
-          loadingPoint: _loadingPoints,
           expanded: _isExpanded(gp),
-          onSelect: () => _select(gp),
           onToggle: () => _toggle(gp),
           children: _companiesFor(gp, visible),
         ),
         const SizedBox(height: 9),
       ],
       for (final gc in orphanCompanies) ...[
-        _CompanyCard(
+        _HierarchyCard(
           item: gc,
-          point: _points[gc.identity],
-          loadingPoint: _loadingPoints,
           expanded: _isExpanded(gc),
-          onSelect: () => _select(gc),
           onToggle: () => _toggle(gc),
           children: _branchesFor(gc, visible),
         ),
@@ -270,12 +246,9 @@ class _LoyaltyScopePickerSheetState extends State<LoyaltyScopePickerSheet> {
         .map(
           (gc) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _CompanyCard(
+            child: _HierarchyCard(
               item: gc,
-              point: _points[gc.identity],
-              loadingPoint: _loadingPoints,
               expanded: _isExpanded(gc),
-              onSelect: () => _select(gc),
               onToggle: () => _toggle(gc),
               children: _branchesFor(gc, visible),
             ),
@@ -345,22 +318,16 @@ class _LoyaltyScopePickerSheetState extends State<LoyaltyScopePickerSheet> {
   void _select(CustomerContext item) => Navigator.of(context).pop(item);
 }
 
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({
+class _HierarchyCard extends StatelessWidget {
+  const _HierarchyCard({
     required this.item,
-    required this.point,
-    required this.loadingPoint,
     required this.expanded,
-    required this.onSelect,
     required this.onToggle,
     required this.children,
   });
 
   final CustomerContext item;
-  final int? point;
-  final bool loadingPoint;
   final bool expanded;
-  final VoidCallback onSelect;
   final VoidCallback onToggle;
   final List<Widget> children;
 
@@ -369,46 +336,10 @@ class _GroupCard extends StatelessWidget {
     children: [
       _ScopeRow(
         item: item,
-        point: point,
-        loadingPoint: loadingPoint,
+        point: null,
+        loadingPoint: false,
         expanded: expanded,
-        onSelect: onSelect,
-        onToggle: children.isEmpty ? null : onToggle,
-      ),
-      if (expanded && children.isNotEmpty)
-        _HierarchyChildren(children: children),
-    ],
-  );
-}
-
-class _CompanyCard extends StatelessWidget {
-  const _CompanyCard({
-    required this.item,
-    required this.point,
-    required this.loadingPoint,
-    required this.expanded,
-    required this.onSelect,
-    required this.onToggle,
-    required this.children,
-  });
-
-  final CustomerContext item;
-  final int? point;
-  final bool loadingPoint;
-  final bool expanded;
-  final VoidCallback onSelect;
-  final VoidCallback onToggle;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      _ScopeRow(
-        item: item,
-        point: point,
-        loadingPoint: loadingPoint,
-        expanded: expanded,
-        onSelect: onSelect,
+        onSelect: children.isEmpty ? null : onToggle,
         onToggle: children.isEmpty ? null : onToggle,
       ),
       if (expanded && children.isNotEmpty)
@@ -456,7 +387,7 @@ class _ScopeRow extends StatelessWidget {
   final int? point;
   final bool loadingPoint;
   final bool? expanded;
-  final VoidCallback onSelect;
+  final VoidCallback? onSelect;
   final VoidCallback? onToggle;
 
   @override
@@ -523,14 +454,16 @@ class _ScopeRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              _PointBadge(point: point, loading: loadingPoint),
-              const SizedBox(width: 5),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF94A3B8),
-                size: 18,
-              ),
+              if (item.isBranch) ...[
+                const SizedBox(width: 8),
+                _PointBadge(point: point, loading: loadingPoint),
+                const SizedBox(width: 5),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF94A3B8),
+                  size: 18,
+                ),
+              ],
               if (onToggle != null) ...[
                 Container(width: 1, height: 48, color: const Color(0xFFE8EDF3)),
                 IconButton(

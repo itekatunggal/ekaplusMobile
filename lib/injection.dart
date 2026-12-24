@@ -42,6 +42,7 @@ import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/data/repositories/mock_promotion_repository.dart';
+import 'package:ekaplus_ekatunggal/features/promotion/data/repositories/promotion_repository_impl.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/domain/repositories/promotion_repository.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/cubit/promotion_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/article/data/repositories/mock_article_repository.dart';
@@ -128,9 +129,7 @@ final myinjection = GetIt.instance;
 
 PromotionRepository _createPromotionRepository() {
   if (FeatureFlags.useDummyPromotions) return MockPromotionRepository();
-  throw StateError(
-    'Remote PromotionRepository belum didaftarkan di injection.dart.',
-  );
+  return PromotionRepositoryImpl(myinjection());
 }
 
 ArticleRepository _createArticleRepository() {
@@ -307,12 +306,10 @@ Future<void> init() async {
 
   myinjection.registerLazySingleton<LoyaltyService>(() => LoyaltyService());
   myinjection.registerLazySingleton<CustomerContextRepository>(
-    () => CustomerContextRepositoryImpl(
-      profile: FeatureFlags.customerContextProfile,
-    ),
+    () => CustomerContextRepositoryImpl(client: myinjection()),
   );
   myinjection.registerLazySingleton<EkapoinRepository>(
-    EkapoinRepositoryImpl.new,
+    () => EkapoinRepositoryImpl(myinjection()),
   );
   myinjection.registerLazySingleton<LoyaltyProgramHistoryRepository>(
     _createLoyaltyProgramHistoryRepository,
@@ -455,7 +452,9 @@ Future<void> init() async {
   myinjection.registerLazySingleton<PromotionRepository>(
     _createPromotionRepository,
   );
-  myinjection.registerLazySingleton(() => PromotionCubit(myinjection()));
+  myinjection.registerLazySingleton(
+    () => PromotionCubit(myinjection(), myinjection()),
+  );
 
   myinjection.registerLazySingleton<ArticleRepository>(
     _createArticleRepository,

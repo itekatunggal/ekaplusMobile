@@ -47,7 +47,10 @@ class EditProfilePage extends StatelessWidget {
           if (state is! AuthSessionAuthenticated) {
             return _SignedOutState(onBack: () => context.goNamed('account'));
           }
-          return _ProfileContent(user: state.user);
+          return RefreshIndicator(
+            onRefresh: context.read<AuthSessionCubit>().refreshUser,
+            child: _ProfileContent(user: state.user),
+          );
         },
       ),
     );
@@ -64,7 +67,7 @@ class _ProfileContent extends StatelessWidget {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
             child: Center(
               child: ConstrainedBox(

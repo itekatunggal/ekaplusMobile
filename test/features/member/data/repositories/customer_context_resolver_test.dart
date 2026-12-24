@@ -1,82 +1,94 @@
+import 'dart:convert';
+
+import 'package:ekaplus_ekatunggal/features/member/data/repositories/customer_context_repository_impl.dart';
 import 'package:ekaplus_ekatunggal/features/member/data/repositories/customer_context_resolver.dart';
-import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
-  final tree = <Map<String, dynamic>>[
-    {
-      'id': 1,
-      'gp_name': 'GP',
-      'children': [
-        {
-          'id': 10,
-          'gc_name': 'GC A',
-          'children': [
-            {'id': 100, 'name': 'BC-100', 'branch_city': 'Bogor'},
-            {'id': 101, 'name': 'BC-101', 'branch_city': 'Medan'},
-          ],
-        },
-        {
-          'id': 11,
-          'gc_name': 'GC B',
-          'children': [
-            {'id': 102, 'name': 'BC-102', 'branch_city': 'Solo'},
-          ],
-        },
-      ],
-    },
-  ];
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('GP membership grants GP and every descendant exactly once', () {
-    final result = CustomerContextResolver.resolve(
-      groups: tree,
-      memberships: [
-        {'ref_type': 'gpid', 'ref_id': 1, 'status': 'Active'},
-        {'ref_type': 'gcid', 'ref_id': 10, 'status': 'Approved'},
-      ],
-    );
-    expect(result.map((item) => item.identity).toSet(), {
-      'gpid:1',
-      'gcid:10',
-      'gcid:11',
-      'bcid:100',
-      'bcid:101',
-      'bcid:102',
+  final branch = {
+    'level': 'bcid',
+    'id': 39,
+    'code': 'BGR00039',
+    'name': 'ANUGERAH KARYA ASLINDO PT - BOGOR',
+    'children': [],
+  };
+  final company = {
+    'level': 'gcid',
+    'id': 39,
+    'code': 'GC000039',
+    'name': 'ANUGERAH KARYA ASLINDO PT',
+    'children': [branch],
+  };
+  final group = {
+    'level': 'gpid',
+    'id': 36,
+    'code': 'GP00036',
+    'name': 'ANUGERAH KARYA ASLINDO GROUP',
+    'children': [company],
+  };
+
+  test('loads the signed-in user tree from the API', () async {
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'});
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(
+        request.url.path,
+        '/api/resource/member_of/method/memberofusertreeme',
+      );
+      expect(request.headers['authorization'], 'Bearer test-token');
+      expect(jsonDecode(request.body), isEmpty);
+
+      return http.Response(
+        jsonEncode({
+          'status': 'success',
+          'data': {
+            'uid': 21,
+            'highest_level': 'gpid',
+            'items': [group],
+          },
+        }),
+        200,
+      );
     });
-    expect(result.where((item) => item.identity == 'bcid:100'), hasLength(1));
-  });
+    addTearDown(client.close);
 
-  test('GC membership never escalates to GP or sibling GC', () {
-    final result = CustomerContextResolver.resolve(
-      groups: tree,
-      memberships: [
-        {'ref_type': 'gcid', 'ref_id': 10, 'status': 'Active'},
-      ],
-    );
-    expect(result.map((item) => item.identity), [
-      'gcid:10',
-      'bcid:100',
-      'bcid:101',
+    final result = await CustomerContextRepositoryImpl(client: client).load();
+    expect(result.contexts.map((item) => item.identity), [
+      'gpid:36',
+      'gcid:39',
+      'bcid:39',
     ]);
+    final groupContext = result.contexts.first;
+    expect(groupContext.companyCount, 1);
+    expect(groupContext.branchCount, 1);
+    expect(groupContext.descendantBcids, {39});
+    final branchContext = result.contexts.last;
+    expect(branchContext.branchCustomerCode, 'BGR00039');
+    expect(branchContext.displayName, branch['name']);
+    expect(branchContext.parentGpid, 36);
+    expect(branchContext.parentGcid, 39);
   });
 
-  test(
-    'BC membership grants only that BC and inactive membership grants none',
-    () {
-      final bc = CustomerContextResolver.resolve(
-        groups: tree,
-        memberships: [
-          {'ref_type': 'bcid', 'ref_id': 100, 'status': 'Active'},
-        ],
-      );
-      expect(bc.single.refType, CustomerScopeType.bcid);
-      final inactive = CustomerContextResolver.resolve(
-        groups: tree,
-        memberships: [
-          {'ref_type': 'gpid', 'ref_id': 1, 'status': 'Revoked'},
-        ],
-      );
-      expect(inactive, isEmpty);
-    },
-  );
+  test('GC roots include their branches without a GP context', () {
+    final result = CustomerContextResolver.resolve([company]);
+    expect(result.map((item) => item.identity), ['gcid:39', 'bcid:39']);
+    expect(result.first.descendantBcids, {39});
+    expect(result.last.parentGpid, isNull);
+  });
+
+  test('BC roots include only those branches', () {
+    final result = CustomerContextResolver.resolve([branch, branch]);
+    expect(result.single.identity, 'bcid:39');
+    expect(result.single.descendantBcids, {39});
+    expect(result.single.parentGcid, isNull);
+  });
+
+  test('an empty tree yields an empty company picker', () {
+    expect(CustomerContextResolver.resolve([]), isEmpty);
+  });
 }

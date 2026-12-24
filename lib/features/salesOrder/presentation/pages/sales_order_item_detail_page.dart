@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_item_detail_model.dart';
@@ -14,9 +15,11 @@ class SalesOrderItemDetailPage extends StatefulWidget {
     required this.salesOrder,
     required this.salesOrderItem,
     this.initialData,
+    this.reload,
   });
   final String baseUrl, token, salesOrder, salesOrderItem;
   final SalesOrderItemDetail? initialData;
+  final Future<SalesOrderItemDetail> Function()? reload;
   @override
   State<SalesOrderItemDetailPage> createState() =>
       _SalesOrderItemDetailPageState();
@@ -27,17 +30,31 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _future = widget.initialData != null
+        ? Future.value(widget.initialData)
+        : _fetch();
   }
 
-  void _load() => _future = widget.initialData != null
-      ? Future.value(widget.initialData)
-      : SalesOrderItemDetailService().fetch(
-          baseUrl: widget.baseUrl,
-          token: widget.token,
-          salesOrder: widget.salesOrder,
-          salesOrderItem: widget.salesOrderItem,
-        );
+  Future<void> _refresh() async {
+    final request = _fetch();
+    setState(() {
+      _future = request;
+    });
+    try {
+      await request;
+    } catch (_) {
+      // FutureBuilder displays the error.
+    }
+  }
+
+  Future<SalesOrderItemDetail> _fetch() =>
+      widget.reload?.call() ??
+      SalesOrderItemDetailService().fetch(
+        baseUrl: widget.baseUrl,
+        token: widget.token,
+        salesOrder: widget.salesOrder,
+        salesOrderItem: widget.salesOrderItem,
+      );
   @override
   Widget build(BuildContext context) => CustomHeaderScaffold(
     title: 'Detail Produk',
@@ -49,7 +66,8 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
         child: FutureBuilder<SalesOrderItemDetail>(
           future: _future,
           builder: (_, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
+            if (!snapshot.hasData &&
+                snapshot.connectionState != ConnectionState.done) {
               return const Center(
                 child: CircularProgressIndicator(color: AppColors.primaryColor),
               );
@@ -58,7 +76,10 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
               final message = snapshot.error is SalesOrderApiException
                   ? (snapshot.error as SalesOrderApiException).message
                   : 'Detail produk gagal dimuat.';
-              return _error(message);
+              return RefreshIndicator(
+                onRefresh: _refresh,
+                child: RefreshViewport(child: _error(message)),
+              );
             }
             return _content(snapshot.data!);
           },
@@ -104,7 +125,7 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: () => setState(_load),
+            onPressed: _refresh,
             icon: const Icon(Icons.refresh_rounded, size: 17),
             label: const Text('Coba Lagi'),
             style: OutlinedButton.styleFrom(
@@ -178,9 +199,15 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
         Expanded(
           child: TabBarView(
             children: [
-              _summary(detail),
-              _history(detail, detail.deliveryNotes, isInvoice: false),
-              _history(detail, detail.salesInvoices, isInvoice: true),
+              RefreshIndicator(onRefresh: _refresh, child: _summary(detail)),
+              RefreshIndicator(
+                onRefresh: _refresh,
+                child: _history(detail, detail.deliveryNotes, isInvoice: false),
+              ),
+              RefreshIndicator(
+                onRefresh: _refresh,
+                child: _history(detail, detail.salesInvoices, isInvoice: true),
+              ),
             ],
           ),
         ),
@@ -189,6 +216,7 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
   );
 
   Widget _summary(SalesOrderItemDetail d) => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.all(12),
     children: [
       _surface(
@@ -235,22 +263,27 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
         ? detail.invoiceHistoryNote
         : detail.deliveryHistoryNote;
     if (restricted) {
-      return _empty(
-        'Riwayat belum tersedia untuk akun ini.',
-        historyNote == '-'
-            ? 'Akun ini tidak memiliki izin baca dokumen terkait.'
-            : historyNote,
+      return RefreshViewport(
+        child: _empty(
+          'Riwayat belum tersedia untuk akun ini.',
+          historyNote == '-'
+              ? 'Akun ini tidak memiliki izin baca dokumen terkait.'
+              : historyNote,
+        ),
       );
     }
     if (rows.isEmpty) {
-      return _empty(
-        isInvoice
-            ? 'Belum ada riwayat invoice.'
-            : 'Belum ada riwayat pengiriman.',
-        'Riwayat akan tampil saat dokumen terkait tersedia.',
+      return RefreshViewport(
+        child: _empty(
+          isInvoice
+              ? 'Belum ada riwayat invoice.'
+              : 'Belum ada riwayat pengiriman.',
+          'Riwayat akan tampil saat dokumen terkait tersedia.',
+        ),
       );
     }
     return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(12),
       itemCount: rows.length,
       itemBuilder: (_, i) => _historyCard(rows[i], isInvoice),

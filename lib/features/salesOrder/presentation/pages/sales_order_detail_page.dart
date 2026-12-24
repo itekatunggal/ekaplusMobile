@@ -1,3 +1,6 @@
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_detail_service.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_service.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_item_detail_model.dart';
@@ -23,6 +26,53 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
   bool _onlyPending = false;
+  late Map<String, dynamic> _order = widget.salesOrder;
+
+  Future<Map<String, dynamic>> _fetchOrder() async {
+    final name = _s('name');
+    final customer = _s('customer');
+    if (widget.baseUrl.isNotEmpty) {
+      final result = await SalesOrderDetailService().fetchDetail(
+        baseUrl: widget.baseUrl,
+        token: widget.token,
+        salesOrderName: name,
+        expectedCustomer: customer,
+      );
+      return result.toDetailMap();
+    }
+    final result = await SalesOrderService().loadOverview();
+    return result.orders
+        .singleWhere((item) => item.name == name && item.customer == customer)
+        .toDetailMap();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final updated = await _fetchOrder();
+      if (mounted) setState(() => _order = updated);
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'Pesanan gagal diperbarui.',
+          type: AppSnackbarType.error,
+        );
+      }
+    }
+  }
+
+  Future<Map<String, dynamic>?> _reloadRow(
+    String key,
+    String field,
+    Object? id,
+  ) async {
+    final updated = await _fetchOrder();
+    if (mounted) setState(() => _order = updated);
+    final rows = (updated[key] as List? ?? const []).whereType<Map>();
+    final row = rows.singleWhere((row) => row[field] == id);
+    return Map<String, dynamic>.from(row);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -35,16 +85,16 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
     super.dispose();
   }
 
-  String _s(String key) => widget.salesOrder[key]?.toString() ?? '-';
+  String _s(String key) => _order[key]?.toString() ?? '-';
   double _n(String key) {
-    final value = widget.salesOrder[key];
+    final value = _order[key];
     return value is num
         ? value.toDouble()
         : double.tryParse(value?.toString() ?? '') ?? 0;
   }
 
   List<Map<String, dynamic>> get _items =>
-      (widget.salesOrder['items'] as List? ?? const [])
+      (_order['items'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
@@ -102,10 +152,13 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
               child: TabBarView(
                 controller: _tabs,
                 children: [
-                  _summaryContent(),
-                  _orderContent(),
-                  _deliveries(),
-                  _invoices(),
+                  RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: _summaryContent(),
+                  ),
+                  RefreshIndicator(onRefresh: _refresh, child: _orderContent()),
+                  RefreshIndicator(onRefresh: _refresh, child: _deliveries()),
+                  RefreshIndicator(onRefresh: _refresh, child: _invoices()),
                 ],
               ),
             ),
@@ -172,6 +225,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
   }
 
   Widget _summaryContent() => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.all(12),
     children: [
       Text(
@@ -242,13 +296,14 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
   );
 
   Widget _orderContent() {
-    final summary = widget.salesOrder['itemSummary'] is Map
-        ? Map<String, dynamic>.from(widget.salesOrder['itemSummary'])
+    final summary = _order['itemSummary'] is Map
+        ? Map<String, dynamic>.from(_order['itemSummary'])
         : <String, dynamic>{};
     final shown = _onlyPending
         ? _items.where((e) => _num(e['pendingDeliveryQty']) > 0).toList()
         : _items;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(12),
       children: [
         Text(
@@ -457,7 +512,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
   }
 
   List<Map<String, dynamic>> _documents(String key) =>
-      (widget.salesOrder[key] as List? ?? const [])
+      (_order[key] as List? ?? const [])
           .whereType<Map>()
           .map((row) => Map<String, dynamic>.from(row))
           .toList(growable: false);
@@ -465,11 +520,13 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
   Widget _deliveries() {
     final rows = _documents('deliveryNotes');
     if (rows.isEmpty) {
-      return _documentEmpty(
-        icon: Icons.local_shipping_outlined,
-        title: 'Belum ada pengiriman',
-        message:
-            'Informasi jadwal dan dokumen pengiriman akan tampil setelah pesanan diproses untuk dikirim.',
+      return RefreshViewport(
+        child: _documentEmpty(
+          icon: Icons.local_shipping_outlined,
+          title: 'Belum ada pengiriman',
+          message:
+              'Informasi jadwal dan dokumen pengiriman akan tampil setelah pesanan diproses untuk dikirim.',
+        ),
       );
     }
     final totalQty = rows.fold<double>(
@@ -477,6 +534,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
       (value, row) => value + _num(row['totalQty']),
     );
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(12),
       children: [
         _surface(
@@ -502,7 +560,11 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => SalesOrderDeliveryNoteDetailPage(document: row),
+          builder: (_) => SalesOrderDeliveryNoteDetailPage(
+            document: row,
+            reload: () =>
+                _reloadRow('deliveryNotes', 'document', row['document']),
+          ),
         ),
       ),
       child: Row(
@@ -563,11 +625,13 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
   Widget _invoices() {
     final rows = _documents('salesInvoices');
     if (rows.isEmpty) {
-      return _documentEmpty(
-        icon: Icons.receipt_long_outlined,
-        title: 'Belum ada invoice',
-        message:
-            'Invoice, jatuh tempo, dan status pembayaran akan tampil setelah tagihan diterbitkan.',
+      return RefreshViewport(
+        child: _documentEmpty(
+          icon: Icons.receipt_long_outlined,
+          title: 'Belum ada invoice',
+          message:
+              'Invoice, jatuh tempo, dan status pembayaran akan tampil setelah tagihan diterbitkan.',
+        ),
       );
     }
     final total = rows.fold<double>(
@@ -580,6 +644,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
     );
     final currency = rows.first['currency']?.toString() ?? 'IDR';
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(12),
       children: [
         _surface(
@@ -605,7 +670,11 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => SalesOrderInvoiceDetailPage(document: row),
+          builder: (_) => SalesOrderInvoiceDetailPage(
+            document: row,
+            reload: () =>
+                _reloadRow('salesInvoices', 'document', row['document']),
+          ),
         ),
       ),
       child: Row(
@@ -722,6 +791,20 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
           salesOrder: _s('name'),
           salesOrderItem: rowId,
           initialData: responseDetail,
+          reload: widget.baseUrl.isNotEmpty
+              ? null
+              : () async {
+                  final updated = await _reloadRow(
+                    'items',
+                    'rowId',
+                    item['rowId'],
+                  );
+                  return SalesOrderItemDetail.fromJson(
+                    Map<String, dynamic>.from(
+                      updated!['responseDetail'] as Map,
+                    ),
+                  );
+                },
         ),
       ),
     );

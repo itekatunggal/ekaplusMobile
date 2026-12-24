@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/cubit/auth_session_cubit.dart';
@@ -84,18 +85,19 @@ class _WishlistPageState extends State<WishlistPage>
                   if (authState is AuthSessionAuthenticated) {
                     final userId = authState.user.id;
 
-                    if (userId != null) {
-                      return WishlistContent(
-                        key: ValueKey('wishlist_content_$userId'),
-                        userId: userId,
-                        searchQuery: _searchQuery,
-                        isSelectionMode: _isSelectionMode,
-                        onExitSelectionMode: _exitSelectionMode,
-                      );
-                    }
+                    return WishlistContent(
+                      key: ValueKey('wishlist_content_$userId'),
+                      userId: userId,
+                      searchQuery: _searchQuery,
+                      isSelectionMode: _isSelectionMode,
+                      onExitSelectionMode: _exitSelectionMode,
+                    );
                   }
 
-                  return const WishlistLockedState();
+                  return RefreshIndicator(
+                    onRefresh: context.read<AuthSessionCubit>().checkSession,
+                    child: const RefreshViewport(child: WishlistLockedState()),
+                  );
                 },
               ),
             ),

@@ -64,8 +64,17 @@ class _LoyaltyRewardListPageState extends State<LoyaltyRewardListPage> {
 
   Future<void> _refresh() async {
     final nextCatalog = _loadCatalog();
-    setState(() => _catalog = nextCatalog);
-    await nextCatalog;
+    setState(() {
+      _catalog = nextCatalog;
+    });
+    try {
+      await Future.wait<void>([
+        nextCatalog.then<void>((_) {}),
+        context.read<LoyaltyPointCubit>().loadBalance(),
+      ]);
+    } catch (_) {
+      // FutureBuilder displays the catalog error.
+    }
   }
 
   @override
@@ -85,21 +94,28 @@ class _LoyaltyRewardListPageState extends State<LoyaltyRewardListPage> {
             builder: (context, state) => FutureBuilder<_RewardCatalogData>(
               future: _catalog,
               builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
+                if (!snapshot.hasData &&
+                    snapshot.connectionState != ConnectionState.done) {
                   return const _RewardCatalogLoading();
                 }
                 if (snapshot.hasError || snapshot.data == null) {
-                  return _CatalogError(
-                    onRetry: () => setState(() => _catalog = _loadCatalog()),
+                  return RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: _CatalogError(onRetry: _refresh),
                   );
                 }
 
                 final catalog = snapshot.data!;
                 final availablePoint =
-                    widget.initialAvailablePoint ??
                     state.balance?.availablePoint ??
+                    widget.initialAvailablePoint ??
                     catalog.demoAvailablePoint;
-                if (catalog.items.isEmpty) return const _CatalogEmpty();
+                if (catalog.items.isEmpty) {
+                  return RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: const _CatalogEmpty(),
+                  );
+                }
 
                 return RefreshIndicator(
                   color: AppColors.primaryColor,

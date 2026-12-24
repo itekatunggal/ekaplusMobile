@@ -60,8 +60,6 @@ import 'package:ekaplus_ekatunggal/features/branch/domain/entities/branch.dart';
 import 'package:ekaplus_ekatunggal/features/branch/presentation/cubit/selected_branch_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/branch/presentation/pages/branch_detail_page.dart';
 import 'package:ekaplus_ekatunggal/features/branch/presentation/pages/branch_directory_page.dart';
-import 'package:ekaplus_ekatunggal/features/promotion/domain/entities/promotion.dart';
-import 'package:ekaplus_ekatunggal/features/promotion/domain/repositories/promotion_repository.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/pages/promotion_detail_page.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/pages/promotion_list_page.dart';
 import 'package:ekaplus_ekatunggal/features/article/domain/entities/article.dart';
@@ -276,14 +274,8 @@ class MyRouter {
       GoRoute(
         name: 'promotion-detail',
         path: '/promotions/:id',
-        builder: (context, state) {
-          final extra = state.extra;
-          return PromotionDetailResolverPage(
-            id: state.pathParameters['id'] ?? '',
-            repository: myinjection<PromotionRepository>(),
-            initial: extra is Promotion ? extra : null,
-          );
-        },
+        builder: (context, state) =>
+            PromotionDetailResolverPage(id: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         name: 'articles',
@@ -435,14 +427,18 @@ class MyRouter {
         path: '/customer/points/history/:redemptionId',
         name: 'loyalty-redemption-detail',
         builder: (context, state) {
-          final item =
-              (state.extra as Map<String, dynamic>?)?['redemption']
-                  as LoyaltyRedemption?;
-          return item == null
-              ? const Scaffold(
-                  body: Center(child: Text('Aktivitas tidak tersedia')),
-                )
-              : LoyaltyRedemptionDetailPage(item: item);
+          final extra = state.extra as Map<String, dynamic>?;
+          final item = extra?['redemption'] as LoyaltyRedemption?;
+          if (item == null) {
+            return const Scaffold(
+              body: Center(child: Text('Aktivitas tidak tersedia')),
+            );
+          }
+          final bcid = extra?['bcid']?.toString() ?? '';
+          return BlocProvider(
+            create: (_) => LoyaltyPointCubit(LoyaltyService(), bcid),
+            child: LoyaltyRedemptionDetailPage(item: item),
+          );
         },
       ),
 
@@ -1145,9 +1141,7 @@ class AppShell extends StatelessWidget {
         break;
 
       case 'category':
-        context.read<CategoryBloc>().add(
-          const CategoryEventGetAllCategories(1),
-        );
+        context.read<CategoryBloc>().add(const CategoryEventGetByType());
         break;
 
       case 'wishlist':

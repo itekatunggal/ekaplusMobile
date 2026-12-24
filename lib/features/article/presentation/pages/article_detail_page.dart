@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -7,7 +8,7 @@ import 'package:ekaplus_ekatunggal/features/article/domain/repositories/article_
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-class ArticleDetailResolverPage extends StatelessWidget {
+class ArticleDetailResolverPage extends StatefulWidget {
   const ArticleDetailResolverPage({
     super.key,
     required this.id,
@@ -20,12 +21,41 @@ class ArticleDetailResolverPage extends StatelessWidget {
   final Article? initial;
 
   @override
+  State<ArticleDetailResolverPage> createState() =>
+      _ArticleDetailResolverPageState();
+}
+
+class _ArticleDetailResolverPageState extends State<ArticleDetailResolverPage> {
+  late Future<Article?> _article = widget.initial == null
+      ? widget.repository.getArticleById(widget.id)
+      : Future.value(widget.initial);
+
+  @override
+  void didUpdateWidget(ArticleDetailResolverPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.id != oldWidget.id) {
+      _article = widget.repository.getArticleById(widget.id);
+    }
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _article = widget.repository.getArticleById(widget.id);
+    });
+    try {
+      await _article;
+    } catch (_) {
+      // FutureBuilder displays the unavailable state.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (initial != null) return ArticleDetailPage(article: initial!);
     return FutureBuilder<Article?>(
-      future: repository.getArticleById(id),
+      future: _article,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        if (!snapshot.hasData &&
+            snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
             body: Center(
               child: CircularProgressIndicator(color: AppColors.primaryColor),
@@ -33,10 +63,18 @@ class ArticleDetailResolverPage extends StatelessWidget {
           );
         }
         return snapshot.data == null
-            ? const Scaffold(
-                body: Center(child: Text('Artikel tidak tersedia')),
+            ? Scaffold(
+                body: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: const RefreshViewport(
+                    child: Center(child: Text('Artikel tidak tersedia')),
+                  ),
+                ),
               )
-            : ArticleDetailPage(article: snapshot.data!);
+            : RefreshIndicator(
+                onRefresh: _refresh,
+                child: ArticleDetailPage(article: snapshot.data!),
+              );
       },
     );
   }
@@ -53,6 +91,7 @@ class ArticleDetailPage extends StatelessWidget {
     showBackButton: true,
     backgroundColor: const Color(0xFFF6F7F9),
     body: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 28),
       children: [
         _ArticleCover(coverImage: article.coverImage),

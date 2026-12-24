@@ -13,12 +13,16 @@ class CustomerLoyaltyPointCard extends StatelessWidget {
     required this.onCatalogTap,
     required this.onDetailTap,
     required this.onRetry,
+    this.onChooseBranch,
+    this.scopeIdentity,
     this.demoPoints,
   });
 
   final VoidCallback? onCatalogTap;
   final VoidCallback? onDetailTap;
   final VoidCallback onRetry;
+  final VoidCallback? onChooseBranch;
+  final String? scopeIdentity;
   final int? demoPoints;
 
   @override
@@ -61,7 +65,16 @@ class CustomerLoyaltyPointCard extends StatelessWidget {
   );
 
   Widget _content(CustomerPointSummaryState state) {
-    if (state.status == CustomerPointSummaryStatus.initial ||
+    if (onChooseBranch case final chooseBranch?) {
+      return _LoyaltyPrompt(
+        title: 'EkaPoint',
+        message: 'Pilih cabang untuk melihat poin tersedia.',
+        label: 'Pilih Cabang',
+        action: chooseBranch,
+      );
+    }
+    if ((scopeIdentity != null && state.scopeIdentity != scopeIdentity) ||
+        state.status == CustomerPointSummaryStatus.initial ||
         state.status == CustomerPointSummaryStatus.loading) {
       return const _LoyaltyShimmer();
     }

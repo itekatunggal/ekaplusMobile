@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/core/utils/debouncer.dart';
@@ -108,26 +109,37 @@ class _ArticleListPageState extends State<ArticleListPage> {
                 return const _LoadingList();
               }
               if (state.status == ArticleStatus.error) {
-                return _StateView(
-                  title: 'Artikel belum dapat dimuat',
-                  message: state.message ?? 'Silakan coba kembali.',
-                  onRetry: _load,
+                return RefreshIndicator(
+                  onRefresh: _load,
+                  child: RefreshViewport(
+                    child: _StateView(
+                      title: 'Artikel belum dapat dimuat',
+                      message: state.message ?? 'Silakan coba kembali.',
+                      onRetry: _load,
+                    ),
+                  ),
                 );
               }
               if (state.items.isEmpty) {
-                return _StateView(
-                  title: _search.text.isEmpty
-                      ? 'Belum ada artikel'
-                      : 'Artikel tidak ditemukan',
-                  message: _search.text.isEmpty
-                      ? 'Informasi terbaru akan ditampilkan setelah tersedia.'
-                      : 'Coba kata kunci atau kategori lain.',
+                return RefreshIndicator(
+                  onRefresh: _load,
+                  child: RefreshViewport(
+                    child: _StateView(
+                      title: _search.text.isEmpty
+                          ? 'Belum ada artikel'
+                          : 'Artikel tidak ditemukan',
+                      message: _search.text.isEmpty
+                          ? 'Informasi terbaru akan ditampilkan setelah tersedia.'
+                          : 'Coba kata kunci atau kategori lain.',
+                    ),
+                  ),
                 );
               }
               return RefreshIndicator(
                 color: AppColors.primaryColor,
                 onRefresh: _load,
                 child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   key: const PageStorageKey('article-list-scroll'),
                   padding: const EdgeInsets.only(bottom: 28),
                   itemCount: state.items.length,

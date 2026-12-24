@@ -1,120 +1,137 @@
+import 'dart:convert';
+
 import 'package:ekaplus_ekatunggal/features/loyalty/data/repositories/ekapoin_repository_impl.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final repository = EkapoinRepositoryImpl();
 
-  CustomerContext scope(
-    CustomerScopeType type,
-    int id,
-    Set<int> bcids, {
-    int? gpid = 1001,
-    int? gcid,
-  }) => CustomerContext(
-    refType: type,
-    refId: id,
-    displayName: 'Scope $id',
-    descendantBcids: bcids,
-    gpid: gpid,
-    gcid: gcid,
-    bcid: type == CustomerScopeType.bcid ? id : null,
+  const branch = CustomerContext(
+    refType: CustomerScopeType.bcid,
+    refId: 39,
+    displayName: 'ANUGERAH KARYA ASLINDO PT - BOGOR',
+    bcid: 39,
+    branchCustomerCode: 'BGR00039',
+    descendantBcids: {39},
+  );
+  const group = CustomerContext(
+    refType: CustomerScopeType.gpid,
+    refId: 36,
+    displayName: 'ANUGERAH KARYA ASLINDO GROUP',
+    gpid: 36,
+    descendantBcids: {39},
   );
 
-  test(
-    'aggregates GP, GC, and BC balances and categories from atomic rows',
-    () async {
-      final gp = await repository.getSnapshot(
-        scope(CustomerScopeType.gpid, 1001, {101, 102, 103, 104}),
-      );
-      expect(gp.balance.availablePoint, 350);
-      expect(gp.categoryPoints, {
-        'Kawat': 160,
-        'Busa': 90,
-        'Plastik': 70,
-        'Aksesoris': 30,
-      });
+  const balanceResponse = {
+    'total_point': 8000,
+    'redeemed_point': 2000,
+    'reserved_point': 1000,
+    'available_point': 5000,
+    'buckets': [
+      {'ready': true, 'expired': false, 'valid_from': '2026-01-01'},
+    ],
+  };
 
-      final gc = await repository.getSnapshot(
-        scope(CustomerScopeType.gcid, 2001, {101, 102}, gcid: 2001),
-      );
-      expect(gc.balance.availablePoint, 150);
-      expect(gc.activities.map((item) => item.bcid).toSet(), {101, 102});
-
-      final bc = await repository.getSnapshot(
-        scope(CustomerScopeType.bcid, 101, {101}, gcid: 2001),
-      );
-      expect(bc.balance.availablePoint, 100);
-      expect(bc.categoryPoints, {'Kawat': 60, 'Busa': 40});
-    },
-  );
-
-  test('history is scoped, sorted, paginated, and keeps full total', () async {
-    final gpScope = scope(CustomerScopeType.gpid, 1001, {101, 102, 103, 104});
-    final first = await repository.getHistory(gpScope, page: 1, limit: 2);
-    final second = await repository.getHistory(gpScope, page: 2, limit: 2);
-    expect(first.total, 4);
-    expect(second.total, 4);
-    expect(first.items.map((item) => item.id), ['EP-004', 'EP-003']);
-    expect(second.items.map((item) => item.id), ['EP-002', 'EP-001']);
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'});
   });
 
-  test('rejects parent mapping leaks and conflicting duplicate IDs', () async {
-    await expectLater(
-      repository.getSnapshot(
-        scope(CustomerScopeType.gcid, 2001, {103}, gcid: 2001),
-        forceRefresh: true,
-      ),
-      throwsA(isA<FormatException>()),
-    );
+  test('loads only the balance endpoint for the active branch', () async {
+    var requests = 0;
+    final client = MockClient((request) async {
+      requests++;
+      expect(request.method, 'POST');
+      expect(
+        request.url.path,
+        '/api/resource/loyalty_redemption/method/get_balance',
+      );
+      expect(request.headers['authorization'], 'Bearer test-token');
+      expect(jsonDecode(request.body), {'bcid': 'BGR00039'});
+      return _response(balanceResponse);
+    });
+    addTearDown(client.close);
+    final repository = EkapoinRepositoryImpl(LoyaltyService(client: client));
 
-    final conflicting = EkapoinRepositoryImpl(
-      responseLoader: () async => {
-        'data': {
-          'calculation': {
-            'calculation_id': 1,
-            'calculation_name': 'C',
-            'period_name': 'P',
-            'ready': true,
-            'expired': false,
-            'valid_from': '2026-01-01',
-            'valid_to': null,
-          },
-          'activities': [_activity('same', 10), _activity('same', 20)],
-        },
-      },
-    );
-    await expectLater(
-      conflicting.getSnapshot(
-        scope(CustomerScopeType.bcid, 101, {101}, gcid: 2001),
-      ),
-      throwsA(isA<FormatException>()),
-    );
+    final first = repository.getBalance(branch);
+    final second = repository.getBalance(branch);
+    expect((await first).availablePoint, 5000);
+    expect((await second).availablePoint, 5000);
+    expect(requests, 1);
+    await repository.getBalance(branch, forceRefresh: true);
+    expect(requests, 2);
+
+    await expectLater(repository.getBalance(group), throwsFormatException);
+    expect(requests, 2);
+  });
+
+  test('loads earnings and approved redemptions for the same branch', () async {
+    final paths = <String>{};
+    final client = MockClient((request) async {
+      final path = request.url.pathSegments.last;
+      paths.add(path);
+      expect(jsonDecode(request.body)['bcid'], 'BGR00039');
+      return switch (path) {
+        'get_balance' => _response(balanceResponse),
+        'get_customer_point_detail' => _response({
+          'period_name': 'LOYALTY-2026',
+          'total_point': 8000,
+          'rows': [
+            {
+              'category': 'Penjualan Kain',
+              'purchase_amount': 80000000,
+              'awarded_point': 8000,
+            },
+          ],
+        }),
+        'get_history' => _response({
+          'rows': [
+            {
+              'id': '1',
+              'status': 'APPROVED',
+              'point_used': 2000,
+              'reward_name': 'Hadiah',
+              'completed_at': '2026-02-01',
+            },
+            {'id': '2', 'status': 'PENDING', 'point_used': 1000},
+          ],
+        }),
+        _ => throw StateError('Endpoint tidak terduga: $path'),
+      };
+    });
+    addTearDown(client.close);
+    final repository = EkapoinRepositoryImpl(LoyaltyService(client: client));
+
+    final snapshot = await repository.getSnapshot(branch);
+    expect(paths, {'get_balance', 'get_customer_point_detail', 'get_history'});
+    expect(snapshot.balance.availablePoint, 5000);
+    expect(snapshot.ledger.earnedPoint, 8000);
+    expect(snapshot.categoryPoints, {'Kain': 8000});
+    expect(snapshot.activities.map((activity) => activity.type), [
+      LoyaltyPointActivityType.used,
+      LoyaltyPointActivityType.earned,
+    ]);
+  });
+
+  test('retries an invalid balance response and accepts a real zero', () async {
+    var requests = 0;
+    final client = MockClient((_) async {
+      requests++;
+      return requests == 1 ? _response({}) : _response({'available_point': 0});
+    });
+    addTearDown(client.close);
+    final repository = EkapoinRepositoryImpl(LoyaltyService(client: client));
+
+    await expectLater(repository.getBalance(branch), throwsFormatException);
+    expect((await repository.getBalance(branch)).availablePoint, 0);
+    expect(requests, 2);
   });
 }
 
-Map<String, dynamic> _activity(String id, int point) => {
-  'id': id,
-  'calculation_id': 1,
-  'gpid': 1001,
-  'gcid': 2001,
-  'bcid': 101,
-  'bc_ref': 'BC-101',
-  'branch_id': 1,
-  'type': 'earned',
-  'title': 'Earned',
-  'description': 'BC 101',
-  'point': point,
-  'occurred_at': '2026-01-01',
-  'category_points': {'Kawat': point},
-  'category_sources': [
-    {
-      'account': 'Kawat',
-      'awarded_point': point,
-      'branch_id': 1,
-      'bcid': 101,
-      'bc_ref': 'BC-101',
-    },
-  ],
-};
+http.Response _response(Map<String, dynamic> data) =>
+    http.Response(jsonEncode({'status': 'success', 'data': data}), 200);

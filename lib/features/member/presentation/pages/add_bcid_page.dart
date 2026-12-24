@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:convert';
 
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -64,6 +65,11 @@ class _AddBCIDPageState extends State<AddBCIDPage> {
 
     if (!mounted) return;
     setState(() {
+      if (_selectedParent != null) {
+        _selectedParent = rows
+            .where((row) => row.gcidId == _selectedParent!.gcidId)
+            .firstOrNull;
+      }
       _parentGcOptions = rows;
       _isLoading = false;
     });
@@ -267,178 +273,186 @@ class _AddBCIDPageState extends State<AddBCIDPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _parentGcOptions.isEmpty
-          ? _buildEmptyState()
-          : Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 1),
-                          child: Icon(
-                            Icons.info,
-                            size: 16,
-                            color: Color(0xFF2563EB),
-                          ),
+          ? RefreshIndicator(
+              onRefresh: _loadGcOptions,
+              child: RefreshViewport(child: _buildEmptyState()),
+            )
+          : RefreshIndicator(
+              onRefresh: _loadGcOptions,
+              child: RefreshViewport(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFBFDBFE)),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Pilih Group Customer (GCID) yang sudah Anda miliki. Form Hubungkan Usaha akan terisi otomatis setelah pemilihan.',
-                            style: TextStyle(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.only(top: 1),
+                              child: Icon(
+                                Icons.info,
+                                size: 16,
+                                color: Color(0xFF2563EB),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Pilih Group Customer (GCID) yang sudah Anda miliki. Form Hubungkan Usaha akan terisi otomatis setelah pemilihan.',
+                                style: TextStyle(
+                                  fontFamily: AppFonts.primaryFont,
+                                  fontSize: 12,
+                                  color: const Color(0xFF1D4ED8),
+                                  height: 1.45,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Pilih Group Customer',
+                        style: TextStyle(
+                          fontFamily: AppFonts.primaryFont,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFD1D5DB)),
+                        ),
+                        child: DropdownButtonFormField<ActiveMemberCompany>(
+                          value: _selectedParent,
+                          isExpanded: true,
+                          icon: const Icon(Icons.expand_more_rounded),
+                          decoration: InputDecoration(
+                            labelText: 'GCID (Nama Group Customer) *',
+                            labelStyle: TextStyle(
                               fontFamily: AppFonts.primaryFont,
                               fontSize: 12,
-                              color: const Color(0xFF1D4ED8),
-                              height: 1.45,
+                              color: const Color(0xFF6B7280),
                             ),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 0,
+                              vertical: 8,
+                            ),
+                          ),
+                          items: _parentGcOptions.map((item) {
+                            final name = item.gcName ?? item.displayName;
+                            return DropdownMenuItem(
+                              value: item,
+                              child: Text(
+                                name,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: AppFonts.primaryFont,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF111827),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (value) =>
+                              setState(() => _selectedParent = value),
+                        ),
+                      ),
+                      if (_selectedParent != null) ...[
+                        const SizedBox(height: 18),
+                        Center(
+                          child: Text(
+                            'DETAIL PILIHAN',
+                            style: TextStyle(
+                              fontFamily: AppFonts.primaryFont,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.7,
+                              color: const Color(0xFF6B7280),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x0A000000),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _kvStack(
+                                'Group Customer',
+                                _selectedParent!.gcName ?? '-',
+                                icon: Icons.maps_home_work,
+                              ),
+                              const Divider(height: 20),
+                              _kvStack(
+                                'List Branch Customer',
+                                _selectedParent!.displayName,
+                                icon: Icons.location_on,
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Pilih Group Customer',
-                    style: TextStyle(
-                      fontFamily: AppFonts.primaryFont,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF111827),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFD1D5DB)),
-                    ),
-                    child: DropdownButtonFormField<ActiveMemberCompany>(
-                      value: _selectedParent,
-                      isExpanded: true,
-                      icon: const Icon(Icons.expand_more_rounded),
-                      decoration: InputDecoration(
-                        labelText: 'GCID (Nama Group Customer) *',
-                        labelStyle: TextStyle(
-                          fontFamily: AppFonts.primaryFont,
-                          fontSize: 12,
-                          color: const Color(0xFF6B7280),
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 0,
-                          vertical: 8,
-                        ),
-                      ),
-                      items: _parentGcOptions.map((item) {
-                        final name = item.gcName ?? item.displayName;
-                        return DropdownMenuItem(
-                          value: item,
-                          child: Text(
-                            name,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: AppFonts.primaryFont,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF111827),
+                      const Spacer(),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: _continueToForm,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryColor,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                        );
-                      }).toList(),
-                      onChanged: (value) =>
-                          setState(() => _selectedParent = value),
-                    ),
+                          child: Text(
+                            'Lanjut Isi Form Cabang',
+                            style: TextStyle(
+                              fontFamily: AppFonts.primaryFont,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                   ),
-                  if (_selectedParent != null) ...[
-                    const SizedBox(height: 18),
-                    Center(
-                      child: Text(
-                        'DETAIL PILIHAN',
-                        style: TextStyle(
-                          fontFamily: AppFonts.primaryFont,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.7,
-                          color: const Color(0xFF6B7280),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0A000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _kvStack(
-                            'Group Customer',
-                            _selectedParent!.gcName ?? '-',
-                            icon: Icons.maps_home_work,
-                          ),
-                          const Divider(height: 20),
-                          _kvStack(
-                            'List Branch Customer',
-                            _selectedParent!.displayName,
-                            icon: Icons.location_on,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _continueToForm,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryColor,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Lanjut Isi Form Cabang',
-                        style: TextStyle(
-                          fontFamily: AppFonts.primaryFont,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
+                ),
               ),
             ),
     );

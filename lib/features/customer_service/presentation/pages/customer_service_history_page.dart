@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/customer_service_repository.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/domain/entities/customer_service_submission.dart';
@@ -20,6 +21,18 @@ class _CustomerServiceHistoryPageState
   late Future<List<CustomerServiceSubmission>> _submissions =
       CustomerServiceRepository().getSubmissions();
 
+  Future<void> _refresh() async {
+    final request = CustomerServiceRepository().getSubmissions();
+    setState(() {
+      _submissions = request;
+    });
+    try {
+      await request;
+    } catch (_) {
+      // FutureBuilder displays the retry action.
+    }
+  }
+
   List<CustomerServiceSubmission> _visibleItems(
     List<CustomerServiceSubmission> items,
   ) {
@@ -32,7 +45,8 @@ class _CustomerServiceHistoryPageState
       FutureBuilder<List<CustomerServiceSubmission>>(
         future: _submissions,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
+          if (!snapshot.hasData &&
+              snapshot.connectionState != ConnectionState.done) {
             return const Scaffold(
               appBar: _HistoryAppBar(),
               body: CustomerServiceHistorySkeleton(),
@@ -41,13 +55,15 @@ class _CustomerServiceHistoryPageState
           if (snapshot.hasError) {
             return Scaffold(
               appBar: _HistoryAppBar(),
-              body: Center(
-                child: TextButton(
-                  onPressed: () => setState(
-                    () => _submissions = CustomerServiceRepository()
-                        .getSubmissions(),
+              body: RefreshIndicator(
+                onRefresh: _refresh,
+                child: RefreshViewport(
+                  child: Center(
+                    child: TextButton(
+                      onPressed: _refresh,
+                      child: const Text('Gagal memuat riwayat. Coba lagi'),
+                    ),
                   ),
-                  child: const Text('Gagal memuat riwayat. Coba lagi'),
                 ),
               ),
             );
@@ -119,26 +135,30 @@ class _CustomerServiceHistoryPageState
                 ),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: visible.isEmpty
-                      ? const _EmptyHistory()
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 28),
-                          itemCount: visible.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final submission = visible[index];
-                            return _SubmissionCard(
-                              submission: submission,
-                              onTap: () => context.pushNamed(
-                                'customer-history-detail',
-                                pathParameters: {
-                                  'submissionId': '${submission.resourceId}',
-                                },
-                              ),
-                            );
-                          },
-                        ),
+                  child: RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: visible.isEmpty
+                        ? const RefreshViewport(child: _EmptyHistory())
+                        : ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 28),
+                            itemCount: visible.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final submission = visible[index];
+                              return _SubmissionCard(
+                                submission: submission,
+                                onTap: () => context.pushNamed(
+                                  'customer-history-detail',
+                                  pathParameters: {
+                                    'submissionId': '${submission.resourceId}',
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                  ),
                 ),
               ],
             ),

@@ -15,6 +15,7 @@ class LoyaltyProgramHistoryDetailPage extends StatelessWidget {
     subtitle: item.programCode,
     showBackButton: true,
     body: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 30),
       children: [
         _HeroCard(item: item),

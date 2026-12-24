@@ -4,43 +4,82 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class SalesOrderDeliveryNoteDetailPage extends StatelessWidget {
-  const SalesOrderDeliveryNoteDetailPage({super.key, required this.document});
+  const SalesOrderDeliveryNoteDetailPage({
+    super.key,
+    required this.document,
+    this.reload,
+  });
 
+  final Future<Map<String, dynamic>?> Function()? reload;
   final Map<String, dynamic> document;
 
   @override
   Widget build(BuildContext context) => _DocumentDetailPage(
     title: 'Detail Pengiriman',
     document: document,
+    reload: reload,
     type: _DocumentType.deliveryNote,
   );
 }
 
 class SalesOrderInvoiceDetailPage extends StatelessWidget {
-  const SalesOrderInvoiceDetailPage({super.key, required this.document});
+  const SalesOrderInvoiceDetailPage({
+    super.key,
+    required this.document,
+    this.reload,
+  });
 
+  final Future<Map<String, dynamic>?> Function()? reload;
   final Map<String, dynamic> document;
 
   @override
   Widget build(BuildContext context) => _DocumentDetailPage(
     title: 'Detail Invoice',
     document: document,
+    reload: reload,
     type: _DocumentType.invoice,
   );
 }
 
 enum _DocumentType { deliveryNote, invoice }
 
-class _DocumentDetailPage extends StatelessWidget {
+class _DocumentDetailPage extends StatefulWidget {
   const _DocumentDetailPage({
     required this.title,
     required this.document,
     required this.type,
+    required this.reload,
   });
 
   final String title;
+  final Future<Map<String, dynamic>?> Function()? reload;
   final Map<String, dynamic> document;
   final _DocumentType type;
+
+  @override
+  State<_DocumentDetailPage> createState() => _DocumentDetailPageState();
+}
+
+class _DocumentDetailPageState extends State<_DocumentDetailPage> {
+  late Map<String, dynamic> document = widget.document;
+  String get title => widget.title;
+  _DocumentType get type => widget.type;
+
+  Future<void> _refresh() async {
+    try {
+      final next = await widget.reload!();
+      if (next == null) throw StateError('Dokumen tidak tersedia');
+      if (mounted) setState(() => document = next);
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'Dokumen gagal diperbarui.',
+          type: AppSnackbarType.error,
+        );
+      }
+    }
+  }
 
   bool get _isDelivery => type == _DocumentType.deliveryNote;
   String _s(String key) => document[key]?.toString().trim().isNotEmpty == true
@@ -67,22 +106,33 @@ class _DocumentDetailPage extends StatelessWidget {
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680),
-        child: ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            _documentHeader(),
-            const SizedBox(height: 12),
-            if (_isDelivery) _deliveryInformation() else _invoiceInformation(),
-            if (_isDelivery && _hasValue(document['destination'])) ...[
-              const SizedBox(height: 12),
-              _addressSection(),
-            ],
-            if (_items.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _itemsSection(),
-            ],
-            const SizedBox(height: 16),
-          ],
+        child: Builder(
+          builder: (_) {
+            final content = ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              children: [
+                _documentHeader(),
+                const SizedBox(height: 12),
+                if (_isDelivery)
+                  _deliveryInformation()
+                else
+                  _invoiceInformation(),
+                if (_isDelivery && _hasValue(document['destination'])) ...[
+                  const SizedBox(height: 12),
+                  _addressSection(),
+                ],
+                if (_items.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _itemsSection(),
+                ],
+                const SizedBox(height: 16),
+              ],
+            );
+            return widget.reload == null
+                ? content
+                : RefreshIndicator(onRefresh: _refresh, child: content);
+          },
         ),
       ),
     ),

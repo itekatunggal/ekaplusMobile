@@ -37,10 +37,13 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     on<ProductEventClearCache>(_onClearCache);
   }
 
+  int _listRevision = 0;
+
   Future<void> _onLoadFirstPage(
     ProductEventLoadFirstPage event,
     Emitter<ProductState> emit,
   ) async {
+    final revision = ++_listRevision;
     emit(const ProductListLoading());
 
     final limit = event.limit ?? _defaultLimit;
@@ -54,14 +57,10 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       fields: event.fields,
     );
 
+    if (revision != _listRevision) return;
     result.fold(
       (failure) {
-        // If network failure, keep showing shimmer (dialog will handle notification)
-        if (_isNetworkError(failure)) {
-          emit(const ProductListLoading());
-        } else {
-          emit(ProductError(failure.message ?? 'Cannot get products'));
-        }
+        emit(ProductError(failure.message ?? 'Cannot get products'));
       },
       (products) {
         emit(
@@ -84,6 +83,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     ProductEventLoadNextPage event,
     Emitter<ProductState> emit,
   ) async {
+    final revision = _listRevision;
     final current = state;
     if (current is! ProductListLoaded) return;
     if (!current.hasMore || current.isLoadingMore) return;
@@ -101,6 +101,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       fields: current.fields,
     );
 
+    if (revision != _listRevision) return;
     result.fold(
       (failure) {
         // If network failure, keep current state (dialog will handle notification)
@@ -139,12 +140,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     final result = await getProduct.execute(event.productId);
 
     result.fold((failure) {
-      // If network failure, keep showing shimmer (dialog will handle notification)
-      if (_isNetworkError(failure)) {
-        emit(const ProductDetailLoading());
-      } else {
-        emit(ProductError(failure.message ?? 'Cannot get product detail'));
-      }
+      emit(ProductError(failure.message ?? 'Cannot get product detail'));
     }, (product) => emit(ProductDetailLoaded(product)));
   }
 
@@ -165,12 +161,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
 
     result.fold(
       (failure) {
-        // If network failure, keep showing shimmer (dialog will handle notification)
-        if (_isNetworkError(failure)) {
-          emit(const ProductListLoading());
-        } else {
-          emit(ProductError(failure.message ?? 'Cannot get hot deals'));
-        }
+        emit(ProductError(failure.message ?? 'Cannot get hot deals'));
       },
       (products) {
         emit(

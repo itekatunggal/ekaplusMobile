@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/member/presentation/pages/member_list_page.dart
 
 import 'dart:convert';
@@ -95,10 +96,10 @@ class _MemberListPageState extends State<MemberListPage>
   }
 
   Future<void> _refreshAll() async {
-    if (_showRegistrationTab) {
-      rBlok.getUserRegistrations();
-    }
-    rBlok.getActiveMemberCompanies();
+    await Future.wait([
+      if (_showRegistrationTab) rBlok.getUserRegistrations(),
+      rBlok.getActiveMemberCompanies(),
+    ]);
   }
 
   void _showFloatingToast(String message, {bool isError = false}) {
@@ -364,6 +365,7 @@ class _MemberListPageState extends State<MemberListPage>
     return RefreshIndicator(
       onRefresh: () async => _refreshAll(),
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: _userRegistrations.length,
         itemBuilder: (context, index) {
@@ -441,6 +443,7 @@ class _MemberListPageState extends State<MemberListPage>
               ? activeState.activeBcid
               : null;
           return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             itemCount: visibleCompanies.length,
             itemBuilder: (context, index) {
@@ -512,63 +515,68 @@ class _MemberListPageState extends State<MemberListPage>
     String? buttonText,
     VoidCallback? onPressed,
   }) {
-    return Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        children: [
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 44, color: Colors.grey.shade400),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: AppFonts.primaryFont,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1E293B),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: AppFonts.primaryFont,
-              fontSize: 13,
-              color: AppColors.grayColor,
-              height: 1.5,
-            ),
-          ),
-          const Spacer(),
-          if (buttonText != null && onPressed != null)
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: onPressed,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.secondaryColor,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+    return RefreshIndicator(
+      onRefresh: _refreshAll,
+      child: RefreshViewport(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            children: [
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  shape: BoxShape.circle,
                 ),
-                child: Text(
-                  buttonText,
-                  style: TextStyle(
-                    fontFamily: AppFonts.primaryFont,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
+                child: Icon(icon, size: 44, color: Colors.grey.shade400),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppFonts.primaryFont,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E293B),
                 ),
               ),
-            ),
-        ],
+              const SizedBox(height: 8),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppFonts.primaryFont,
+                  fontSize: 13,
+                  color: AppColors.grayColor,
+                  height: 1.5,
+                ),
+              ),
+              const Spacer(),
+              if (buttonText != null && onPressed != null)
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: onPressed,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.secondaryColor,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: Text(
+                      buttonText,
+                      style: TextStyle(
+                        fontFamily: AppFonts.primaryFont,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

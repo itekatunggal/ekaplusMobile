@@ -41,10 +41,13 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
     on<ClearWishlistCache>(_onClearCache);
   }
 
+  int _listRevision = 0;
+
   Future<void> _onLoadFirstPage(
     LoadWishlistFirstPage event,
     Emitter<WishlistState> emit,
   ) async {
+    final revision = ++_listRevision;
     emit(WishlistLoading());
 
     final userData = await SessionManager.getCurrentUser();
@@ -74,6 +77,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
       fields: event.fields,
     );
 
+    if (revision != _listRevision) return;
     result.fold(
       (failure) {
         emit(
@@ -107,6 +111,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
     LoadWishlistNextPage event,
     Emitter<WishlistState> emit,
   ) async {
+    final revision = _listRevision;
     final current = state;
     if (current is! WishlistLoaded) return;
     if (!current.hasMore || current.isLoadingMore) return;
@@ -129,6 +134,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
       fields: current.fields,
     );
 
+    if (revision != _listRevision) return;
     result.fold(
       (failure) {
         // If network failure, keep current state (dialog will handle notification)
@@ -339,6 +345,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
   }
 
   void _onClearCache(ClearWishlistCache event, Emitter<WishlistState> emit) {
+    ++_listRevision;
     emit(WishlistInitial());
   }
 }

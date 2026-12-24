@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/features/billing/data/services/billing_service.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_balance_card.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -28,7 +29,31 @@ class _BillingDetailPageState extends State<BillingDetailPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
 
-  BillingInvoice get invoice => widget.invoice;
+  late BillingInvoice invoice = widget.invoice;
+  late DateTime _asOfDate = widget.asOfDate;
+
+  Future<void> _refresh() async {
+    try {
+      final result = await BillingService().loadOverview();
+      final updated = result.invoices.singleWhere(
+        (item) => item.id == invoice.id && item.bcid == invoice.bcid,
+      );
+      if (!mounted) return;
+      setState(() {
+        invoice = updated;
+        _asOfDate = result.asOfDate;
+      });
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'Tagihan gagal diperbarui.',
+          type: AppSnackbarType.error,
+        );
+      }
+    }
+  }
+
   Map<String, dynamic> get raw => invoice.raw;
   List<Map<String, dynamic>> get items => _maps(raw['items']);
   List<Map<String, dynamic>> get payments => _maps(raw['payments']);
@@ -126,10 +151,16 @@ class _BillingDetailPageState extends State<BillingDetailPage>
                 child: TabBarView(
                   controller: _tabs,
                   children: [
-                    _summaryTab(),
-                    _itemsTab(),
-                    _paymentsTab(),
-                    _documentsTab(),
+                    RefreshIndicator(onRefresh: _refresh, child: _summaryTab()),
+                    RefreshIndicator(onRefresh: _refresh, child: _itemsTab()),
+                    RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: _paymentsTab(),
+                    ),
+                    RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: _documentsTab(),
+                    ),
                   ],
                 ),
               ),
@@ -141,7 +172,7 @@ class _BillingDetailPageState extends State<BillingDetailPage>
   }
 
   Widget _summaryTab() {
-    final days = invoice.dueDate?.difference(widget.asOfDate).inDays;
+    final days = invoice.dueDate?.difference(_asOfDate).inDays;
     final settled = !invoice.isOutstanding;
     final overdue = days != null && days < 0 && invoice.isOutstanding;
     final dueLabel = settled
@@ -154,6 +185,7 @@ class _BillingDetailPageState extends State<BillingDetailPage>
         ? 'Jatuh tempo hari ini'
         : 'Jatuh tempo dalam $days hari';
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
       children: [
         _StatusBanner(overdue: overdue, settled: settled, label: dueLabel),
@@ -217,6 +249,7 @@ class _BillingDetailPageState extends State<BillingDetailPage>
   }
 
   Widget _itemsTab() => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
     children: [
       if (items.isEmpty)
@@ -236,6 +269,7 @@ class _BillingDetailPageState extends State<BillingDetailPage>
   );
 
   Widget _paymentsTab() => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
     children: [
       _Section(
@@ -276,6 +310,7 @@ class _BillingDetailPageState extends State<BillingDetailPage>
   );
 
   Widget _documentsTab() => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
     children: [
       Text('Referensi Dokumen', style: _style(12, FontWeight.w700)),
@@ -343,25 +378,27 @@ class _BillingDetailPageState extends State<BillingDetailPage>
     }
   }
 
+  Future<Map<String, dynamic>?> _findDeliveryNote(String number) async {
+    final overview = await SalesOrderService().loadOverview();
+    for (final order in overview.orders.where(
+      (order) => order.bcid == invoice.bcid,
+    )) {
+      for (final note in _maps(order.toDetailMap()['deliveryNotes'])) {
+        if (_string(note['document'], fallback: '') == number) return note;
+      }
+    }
+    return null;
+  }
+
   Future<void> _openDeliveryNote(String number) async {
     try {
-      final overview = await SalesOrderService().loadOverview();
-      Map<String, dynamic>? found;
-      for (final order in overview.orders) {
-        final notes = _maps(order.toDetailMap()['deliveryNotes']);
-        for (final note in notes) {
-          if (_string(note['document'], fallback: '') == number) {
-            found = note;
-            break;
-          }
-        }
-        if (found != null) break;
-      }
+      final found = await _findDeliveryNote(number);
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => SalesOrderDeliveryNoteDetailPage(
             document: found ?? _fallbackDeliveryNote(number),
+            reload: () => _findDeliveryNote(number),
           ),
         ),
       );

@@ -86,6 +86,12 @@ class _NoopEkapoinRepository implements EkapoinRepository {
   void clearCache() {}
 
   @override
+  Future<Never> getBalance(
+    CustomerContext scope, {
+    bool forceRefresh = false,
+  }) => throw UnimplementedError();
+
+  @override
   Future<EkapoinHistoryPage> getHistory(
     CustomerContext scope, {
     int page = 1,

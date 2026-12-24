@@ -1,174 +1,112 @@
-import 'dart:convert';
-
-import 'package:ekaplus_ekatunggal/core/data/dummy_json_loader.dart';
+import 'package:ekaplus_ekatunggal/features/loyalty/data/services/loyalty_service.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 
 class EkapoinRepositoryImpl implements EkapoinRepository {
-  EkapoinRepositoryImpl({
-    Future<Map<String, dynamic>> Function()? responseLoader,
-  }) : _responseLoader = responseLoader ?? _loadLocalResponse;
+  EkapoinRepositoryImpl(this._service);
 
-  final Future<Map<String, dynamic>> Function() _responseLoader;
-  final Map<String, EkapoinSnapshot> _cache = {};
-
-  static Future<Map<String, dynamic>> _loadLocalResponse() =>
-      DummyJsonLoader.object('loyalty_calculation.json');
+  final LoyaltyService _service;
+  final _balances = <String, Future<LoyaltyBalance>>{};
 
   @override
   bool get isDemo => false;
+
+  @override
+  Future<LoyaltyBalance> getBalance(
+    CustomerContext scope, {
+    bool forceRefresh = false,
+  }) async {
+    final bcid = _branchCode(scope);
+    final existing = _balances[bcid];
+    if (!forceRefresh && existing != null) return existing;
+
+    final request = _service.getBalance(bcid);
+    _balances[bcid] = request;
+    try {
+      return await request;
+    } catch (_) {
+      if (identical(_balances[bcid], request)) _balances.remove(bcid);
+      rethrow;
+    }
+  }
 
   @override
   Future<EkapoinSnapshot> getSnapshot(
     CustomerContext scope, {
     bool forceRefresh = false,
   }) async {
-    final cached = _cache[scope.identity];
-    if (!forceRefresh && cached != null) {
-      return cached;
-    }
-    final response = await _responseLoader();
-    final data = Map<String, dynamic>.from(response['data'] as Map);
-    final calculation = Map<String, dynamic>.from(data['calculation'] as Map);
-    final seen = <String, String>{};
-    final activities = <LoyaltyPointActivity>[];
-    final categoryTotals = <String, int>{};
-    final sources = <LoyaltyCategorySource>[];
-
-    for (final raw in data['activities'] as List) {
-      final item = Map<String, dynamic>.from(raw as Map);
-      final id = item['id'].toString();
-      final canonical = jsonEncode(item);
-      if (seen[id] case final previous?) {
-        if (previous != canonical) {
-          throw FormatException('Aktivitas duplikat konflik: $id');
-        }
-        continue;
-      }
-      seen[id] = canonical;
-      final bcid = _int(item['bcid']);
-      if (!scope.descendantBcids.contains(bcid)) continue;
-      if (scope.gpid != null && _int(item['gpid']) != scope.gpid) {
-        throw FormatException('Mapping GP tidak valid untuk $id');
-      }
-      if (scope.refType != CustomerScopeType.gpid &&
-          scope.gcid != null &&
-          _int(item['gcid']) != scope.gcid) {
-        throw FormatException('Mapping GC tidak valid untuk $id');
-      }
-      final type = LoyaltyPointActivityType.values.byName(
-        item['type'].toString(),
-      );
-      final point = _int(item['point']);
-      final categoryPoints = Map<String, dynamic>.from(
-        item['category_points'] as Map? ?? const {},
-      ).map((key, value) => MapEntry(key, _int(value)));
-      if (type == LoyaltyPointActivityType.earned &&
-          categoryPoints.values.fold<int>(0, (sum, value) => sum + value) !=
-              point) {
-        throw FormatException('Jumlah kategori tidak sama dengan poin: $id');
-      }
-      final itemSources = (item['category_sources'] as List? ?? const [])
-          .map((rawSource) {
-            final source = Map<String, dynamic>.from(rawSource as Map);
-            if (_int(source['bcid']) != bcid) {
-              throw FormatException('Sumber kategori lintas BC: $id');
-            }
-            return LoyaltyCategorySource(
-              category: source['account'].toString(),
-              awardedPoint: _int(source['awarded_point']),
-              bcid: bcid,
-              branchCustomerCode: source['bc_ref'].toString(),
-              branchId: _nullableInt(source['branch_id']),
-              companyName: item['description']?.toString(),
-            );
-          })
-          .toList(growable: false);
-      if (type == LoyaltyPointActivityType.earned) {
-        for (final entry in categoryPoints.entries) {
-          categoryTotals.update(
-            entry.key,
-            (value) => value + entry.value,
-            ifAbsent: () => entry.value,
+    final bcid = _branchCode(scope);
+    final (balance, earnings, redemptions) = await (
+      getBalance(scope, forceRefresh: forceRefresh),
+      _service.getEarnings(bcid),
+      _service.getHistory(bcid, limit: 100),
+    ).wait;
+    final activeBuckets =
+        balance.buckets
+            .where((bucket) => bucket.ready && !bucket.expired)
+            .toList()
+          ..sort(
+            (first, second) => (second.validFrom?.millisecondsSinceEpoch ?? 0)
+                .compareTo(first.validFrom?.millisecondsSinceEpoch ?? 0),
           );
-        }
-        sources.addAll(itemSources);
-      }
-      activities.add(
-        LoyaltyPointActivity(
-          id: id,
-          title: item['title'].toString(),
-          description: item['description'].toString(),
-          point: point,
-          type: type,
-          occurredAt: DateTime.tryParse(item['occurred_at'].toString()),
-          categoryPoints: categoryPoints,
-          gpid: _int(item['gpid']),
-          gcid: _int(item['gcid']),
-          bcid: bcid,
-          branchId: _nullableInt(item['branch_id']),
-          branchCustomerCode: item['bc_ref']?.toString(),
-          categorySources: itemSources,
-        ),
+    final current = activeBuckets.firstOrNull;
+    final categoryPoints = <String, int>{};
+    for (final row in earnings.rows.where((row) => row.awardedPoint > 0)) {
+      categoryPoints.update(
+        row.category,
+        (points) => points + row.awardedPoint,
+        ifAbsent: () => row.awardedPoint,
       );
     }
-    activities.sort((a, b) {
-      final date = (b.occurredAt ?? DateTime.fromMillisecondsSinceEpoch(0))
-          .compareTo(a.occurredAt ?? DateTime.fromMillisecondsSinceEpoch(0));
-      return date != 0 ? date : b.id.compareTo(a.id);
-    });
-    final earned = activities
-        .where((item) => item.type == LoyaltyPointActivityType.earned)
-        .fold<int>(0, (sum, item) => sum + item.point);
-    final used = activities
-        .where((item) => item.type == LoyaltyPointActivityType.used)
-        .fold<int>(0, (sum, item) => sum + item.point);
-    final available = earned - used;
-    if (available < 0) throw const FormatException('Saldo poin negatif');
-    final balance = LoyaltyBalance(
-      totalPoint: earned,
-      redeemedPoint: used,
-      reservedPoint: 0,
-      availablePoint: available,
-      buckets: [
-        LoyaltyPointBucket(
-          earnedPoint: earned,
-          usedPoint: used,
-          reservedPoint: 0,
-          availablePoint: available,
-          validFrom: DateTime.tryParse(calculation['valid_from'].toString()),
-          validTo: calculation['valid_to'] == null
-              ? null
-              : DateTime.tryParse(calculation['valid_to'].toString()),
-          expired: calculation['expired'] == true,
-          ready: calculation['ready'] == true,
-        ),
-      ],
-    );
-    final snapshot = EkapoinSnapshot(
+
+    final activities =
+        [
+          if (earnings.totalPoint > 0)
+            LoyaltyPointActivity(
+              id: 'earned-${earnings.periodName}',
+              title: 'Poin dari pembelian',
+              description: earnings.periodName,
+              point: earnings.totalPoint,
+              type: LoyaltyPointActivityType.earned,
+              occurredAt: current?.validFrom,
+              categoryPoints: Map.unmodifiable(categoryPoints),
+            ),
+          for (final redemption in redemptions)
+            if (redemption.status == LoyaltyRedemptionStatus.approved &&
+                redemption.pointUsed > 0)
+              LoyaltyPointActivity(
+                id: 'used-${redemption.id}',
+                title: redemption.rewardName,
+                description: 'Penggunaan poin',
+                point: redemption.pointUsed,
+                type: LoyaltyPointActivityType.used,
+                occurredAt: redemption.completedAt ?? redemption.createdAt,
+              ),
+        ]..sort(
+          (first, second) => (second.occurredAt?.millisecondsSinceEpoch ?? 0)
+              .compareTo(first.occurredAt?.millisecondsSinceEpoch ?? 0),
+        );
+
+    return EkapoinSnapshot(
       scope: scope,
       balance: balance,
       ledger: LoyaltyLedger(
-        calculationId: _int(calculation['calculation_id']),
-        calculationName: calculation['calculation_name'].toString(),
-        earnedPoint: earned,
-        periodName: calculation['period_name'].toString(),
-        ready: calculation['ready'] == true,
-        expired: calculation['expired'] == true,
-        validFrom: DateTime.tryParse(calculation['valid_from'].toString()),
-        validTo: calculation['valid_to'] == null
-            ? null
-            : DateTime.tryParse(calculation['valid_to'].toString()),
+        calculationId: earnings.rows.firstOrNull?.calculationId ?? 0,
+        calculationName: '',
+        earnedPoint: earnings.totalPoint,
+        periodName: earnings.periodName,
+        ready: current != null,
+        expired: false,
+        validFrom: current?.validFrom,
+        validTo: current?.validTo,
       ),
       activities: List.unmodifiable(activities),
-      categoryPoints: Map.unmodifiable(categoryTotals),
-      categorySources: List.unmodifiable(sources),
+      categoryPoints: Map.unmodifiable(categoryPoints),
+      categorySources: const [],
       fetchedAt: DateTime.now(),
-      isDemo: false,
+      isDemo: isDemo,
     );
-    _cache[scope.identity] = snapshot;
-    return snapshot;
   }
 
   @override
@@ -190,13 +128,13 @@ class EkapoinRepositoryImpl implements EkapoinRepository {
   }
 
   @override
-  void clearCache() => _cache.clear();
+  void clearCache() => _balances.clear();
 
-  static int _int(dynamic value) =>
-      value is num ? value.toInt() : int.parse(value.toString());
-  static int? _nullableInt(dynamic value) => value == null
-      ? null
-      : value is num
-      ? value.toInt()
-      : int.tryParse(value.toString());
+  String _branchCode(CustomerContext scope) {
+    if (!scope.isBranch) {
+      throw const FormatException('Pilih cabang untuk melihat EkaPoint');
+    }
+    final code = scope.branchCustomerCode?.trim();
+    return code != null && code.isNotEmpty ? code : scope.refId.toString();
+  }
 }

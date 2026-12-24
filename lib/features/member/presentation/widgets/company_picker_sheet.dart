@@ -6,7 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-Future<void> showCompanyPickerDialog(BuildContext context) async {
+Future<void> showCompanyPickerDialog(
+  BuildContext context, {
+  bool branchesOnly = false,
+}) async {
   final cubit = context.read<ActiveCompanyCubit>();
   final state = cubit.state;
   if (state is! ActiveCompanyReady) return;
@@ -19,9 +22,12 @@ Future<void> showCompanyPickerDialog(BuildContext context) async {
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (sheetContext) => CompanyPickerSheet(
-      contexts: state.availableContexts,
+      contexts: branchesOnly
+          ? state.availableContexts.where((item) => item.isBranch).toList()
+          : state.availableContexts,
       activeContext: state.activeContext,
       isDemo: state.isDemo,
+      branchesOnly: branchesOnly,
       onSelectContext: (selected) async {
         final changed = await cubit.setActiveContext(selected);
         if (sheetContext.mounted) Navigator.of(sheetContext).pop();
@@ -34,7 +40,10 @@ Future<void> showCompanyPickerDialog(BuildContext context) async {
           type: changed ? AppSnackbarType.success : AppSnackbarType.error,
         );
       },
-      onAddCompany: FeatureFlags.allowCompanyRegistration && !state.isDemo
+      onAddCompany:
+          !branchesOnly &&
+              FeatureFlags.allowCompanyRegistration &&
+              !state.isDemo
           ? () {
               Navigator.of(sheetContext).pop();
               context.pushNamed('companySelection');
@@ -51,6 +60,7 @@ class CompanyPickerSheet extends StatefulWidget {
     required this.activeContext,
     required this.onSelectContext,
     required this.isDemo,
+    this.branchesOnly = false,
     this.onAddCompany,
   });
 
@@ -58,6 +68,7 @@ class CompanyPickerSheet extends StatefulWidget {
   final CustomerContext? activeContext;
   final ValueChanged<CustomerContext> onSelectContext;
   final bool isDemo;
+  final bool branchesOnly;
   final VoidCallback? onAddCompany;
 
   @override
@@ -93,14 +104,16 @@ class _CompanyPickerSheetState extends State<CompanyPickerSheet> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
-              'Pilih Customer',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            Text(
+              widget.branchesOnly ? 'Pilih Cabang' : 'Pilih Customer',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Pilih grup, perusahaan, atau cabang',
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 11),
+            Text(
+              widget.branchesOnly
+                  ? 'Pilih cabang untuk melihat EkaPoint.'
+                  : 'Pilih grup, perusahaan, atau cabang',
+              style: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
             ),
             if (widget.isDemo) ...[
               const SizedBox(height: 8),
@@ -114,7 +127,9 @@ class _CompanyPickerSheetState extends State<CompanyPickerSheet> {
                 decoration: InputDecoration(
                   isDense: true,
                   constraints: const BoxConstraints(maxHeight: 42),
-                  hintText: 'Cari grup atau nama perusahaan',
+                  hintText: widget.branchesOnly
+                      ? 'Cari cabang'
+                      : 'Cari grup atau nama perusahaan',
                   hintStyle: const TextStyle(
                     fontSize: 12,
                     color: Color(0xFF94A3B8),

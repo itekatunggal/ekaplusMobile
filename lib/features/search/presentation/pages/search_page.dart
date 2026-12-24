@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/search/presentation/pages/search_page.dart
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -162,33 +163,46 @@ class _SearchPageState extends State<SearchPage> {
           children: [
             _buildHeader(context),
             Expanded(
-              child: BlocBuilder<SearchBloc, SearchState>(
-                builder: (context, state) {
-                  if (state is SearchStateLoading) {
-                    return _buildLoadingShimmer();
-                  }
+              child: RefreshIndicator(
+                onRefresh: () {
+                  final bloc = context.read<SearchBloc>();
+                  return refreshBloc(bloc.stream, () {
+                    if (_searchController.text.trim().isEmpty &&
+                        _buildFilters().isEmpty) {
+                      bloc.add(const SearchEventInitial());
+                    } else {
+                      _runSearch();
+                    }
+                  }, (state) => state is! SearchStateLoading);
+                },
+                child: BlocBuilder<SearchBloc, SearchState>(
+                  builder: (context, state) {
+                    if (state is SearchStateLoading) {
+                      return _buildLoadingShimmer();
+                    }
 
-                  if (state is SearchStateError) {
-                    return _buildErrorState(state.message);
-                  }
+                    if (state is SearchStateError) {
+                      return _buildErrorState(state.message);
+                    }
 
-                  if (state is SearchStateInitial) {
-                    return _buildInitialContent(state);
-                  }
+                    if (state is SearchStateInitial) {
+                      return _buildInitialContent(state);
+                    }
 
-                  if (state is SearchStateLoaded) {
-                    if (state.results.isEmpty) {
+                    if (state is SearchStateLoaded) {
+                      if (state.results.isEmpty) {
+                        return _buildEmptyState(state.query);
+                      }
+                      return _buildSearchResults(state);
+                    }
+
+                    if (state is SearchStateEmpty) {
                       return _buildEmptyState(state.query);
                     }
-                    return _buildSearchResults(state);
-                  }
 
-                  if (state is SearchStateEmpty) {
-                    return _buildEmptyState(state.query);
-                  }
-
-                  return const SizedBox.shrink();
-                },
+                    return const SizedBox.shrink();
+                  },
+                ),
               ),
             ),
           ],
@@ -482,6 +496,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildLoadingShimmer() {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
@@ -608,6 +623,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildInitialContent(SearchStateInitial state) {
     return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
@@ -947,6 +963,7 @@ class _SearchPageState extends State<SearchPage> {
         // Product Grid
         Expanded(
           child: GridView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
@@ -1016,61 +1033,63 @@ class _SearchPageState extends State<SearchPage> {
         _selectedTypeIds.isNotEmpty || _selectedCategoryIds.isNotEmpty;
     final hasQuery = query.trim().isNotEmpty;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                shape: BoxShape.circle,
-              ),
-              child: FaIcon(
-                FontAwesomeIcons.magnifyingGlass,
-                size: 48,
-                color: Colors.grey.shade400,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              hasQuery
-                  ? 'Tidak ada hasil untuk\n"$query"'
-                  : 'Tidak ada produk yang sesuai filter',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppFonts.primaryFont,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.grey.shade800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              hasActiveFilters
-                  ? 'Coba ubah atau hapus filter yang aktif'
-                  : 'Coba kata kunci lain atau eksplor kategori',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppFonts.primaryFont,
-                fontSize: 14,
-                color: Colors.grey.shade600,
-              ),
-            ),
-            if (hasActiveFilters) ...[
-              const SizedBox(height: 16),
-              TextButton.icon(
-                onPressed: _clearFilters,
-                icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
-                label: const Text('Hapus Filter'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primaryColor,
+    return RefreshViewport(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  shape: BoxShape.circle,
+                ),
+                child: FaIcon(
+                  FontAwesomeIcons.magnifyingGlass,
+                  size: 48,
+                  color: Colors.grey.shade400,
                 ),
               ),
+              const SizedBox(height: 24),
+              Text(
+                hasQuery
+                    ? 'Tidak ada hasil untuk\n"$query"'
+                    : 'Tidak ada produk yang sesuai filter',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppFonts.primaryFont,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.grey.shade800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                hasActiveFilters
+                    ? 'Coba ubah atau hapus filter yang aktif'
+                    : 'Coba kata kunci lain atau eksplor kategori',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppFonts.primaryFont,
+                  fontSize: 14,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              if (hasActiveFilters) ...[
+                const SizedBox(height: 16),
+                TextButton.icon(
+                  onPressed: _clearFilters,
+                  icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
+                  label: const Text('Hapus Filter'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primaryColor,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1079,40 +1098,42 @@ class _SearchPageState extends State<SearchPage> {
   // ================= ERROR STATE =================
 
   Widget _buildErrorState(String message) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.red.shade50,
-                shape: BoxShape.circle,
+    return RefreshViewport(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  size: 56,
+                  color: Colors.red.shade400,
+                ),
               ),
-              child: Icon(
-                Icons.error_outline_rounded,
-                size: 56,
-                color: Colors.red.shade400,
+              const SizedBox(height: 24),
+              Text(
+                'Oops! Terjadi Kesalahan',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.grey.shade800,
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Oops! Terjadi Kesalahan',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.grey.shade800,
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

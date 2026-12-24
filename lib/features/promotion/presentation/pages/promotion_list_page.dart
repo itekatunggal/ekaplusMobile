@@ -1,7 +1,6 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
-import 'package:ekaplus_ekatunggal/core/utils/debouncer.dart';
-import 'package:ekaplus_ekatunggal/features/branch/presentation/cubit/selected_branch_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/cubit/promotion_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/widgets/promotion_card.dart';
 import 'package:flutter/material.dart';
@@ -17,35 +16,16 @@ class PromotionListPage extends StatefulWidget {
 
 class _PromotionListPageState extends State<PromotionListPage> {
   final _search = TextEditingController();
-  final _searchDebouncer = Debouncer();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _load();
-    });
-  }
 
   @override
   void dispose() {
-    _searchDebouncer.dispose();
     _search.dispose();
     super.dispose();
   }
 
-  Future<void> _load() => context.read<PromotionCubit>().load(
-    branchId: context.read<SelectedBranchCubit>().state.selectedBranchId,
-    query: _search.text,
-  );
+  Future<void> _load() => context.read<PromotionCubit>().load();
 
-  void _searchChanged(String _) => _searchDebouncer.run(_load);
-
-  void _clearSearch() {
-    _searchDebouncer.cancel();
-    _search.clear();
-    _load();
-  }
+  void _clearSearch() => setState(_search.clear);
 
   @override
   Widget build(BuildContext context) => CustomHeaderScaffold(
@@ -57,51 +37,79 @@ class _PromotionListPageState extends State<PromotionListPage> {
         CustomHeaderSearchField(
           controller: _search,
           hintText: 'Cari promo',
-          onChanged: _searchChanged,
+          onChanged: (_) => setState(() {}),
           onClear: _clearSearch,
         ),
         const SizedBox(height: 12),
         Expanded(
           child: BlocBuilder<PromotionCubit, PromotionState>(
             builder: (context, state) {
-              if ((state.status == PromotionStatus.initial ||
-                      state.status == PromotionStatus.loading) &&
+              if (state.status == PromotionStatus.loading &&
                   state.items.isEmpty) {
                 return const _LoadingList();
               }
-              if (state.status == PromotionStatus.error) {
-                return _StateView(
-                  title: 'Promo belum dapat dimuat',
-                  message: state.message ?? 'Silakan coba kembali.',
-                  onRetry: _load,
+              if (state.status == PromotionStatus.noCompany) {
+                return RefreshIndicator(
+                  onRefresh: _load,
+                  child: RefreshViewport(
+                    child: const _StateView(
+                      title: 'Pilih perusahaan',
+                      message:
+                          'Pilih perusahaan di Beranda untuk melihat promo.',
+                    ),
+                  ),
                 );
               }
-              if (state.items.isEmpty) {
-                return _StateView(
-                  title: _search.text.isEmpty
-                      ? 'Belum ada promo aktif'
-                      : 'Promo tidak ditemukan',
-                  message: _search.text.isEmpty
-                      ? 'Informasi promo akan ditampilkan setelah tersedia.'
-                      : 'Coba kata kunci lain.',
+              if (state.status == PromotionStatus.error) {
+                return RefreshIndicator(
+                  onRefresh: _load,
+                  child: RefreshViewport(
+                    child: _StateView(
+                      title: 'Promo belum dapat dimuat',
+                      message: 'Silakan coba kembali.',
+                      onRetry: _load,
+                    ),
+                  ),
+                );
+              }
+              final query = _search.text.trim().toLowerCase();
+              final items = state.items
+                  .where((promo) {
+                    return promo.title.toLowerCase().contains(query) ||
+                        promo.summary.toLowerCase().contains(query);
+                  })
+                  .toList(growable: false);
+              if (items.isEmpty) {
+                return RefreshIndicator(
+                  onRefresh: _load,
+                  child: RefreshViewport(
+                    child: _StateView(
+                      title: query.isEmpty
+                          ? 'Belum ada promo aktif'
+                          : 'Promo tidak ditemukan',
+                      message: query.isEmpty
+                          ? 'Informasi promo akan ditampilkan setelah tersedia.'
+                          : 'Coba kata kunci lain.',
+                    ),
+                  ),
                 );
               }
               return RefreshIndicator(
                 color: AppColors.primaryColor,
                 onRefresh: _load,
                 child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   key: const PageStorageKey('promotion-list-scroll'),
                   padding: const EdgeInsets.only(bottom: 28),
-                  itemCount: state.items.length,
+                  itemCount: items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
-                    final item = state.items[index];
+                    final item = items[index];
                     return PromotionCard(
                       promotion: item,
                       onTap: () => context.pushNamed(
                         'promotion-detail',
                         pathParameters: {'id': item.id},
-                        extra: item,
                       ),
                     );
                   },

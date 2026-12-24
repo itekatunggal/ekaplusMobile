@@ -38,6 +38,11 @@ class EkapoinHistoryPage {
 
 abstract interface class EkapoinRepository {
   bool get isDemo;
+  Future<LoyaltyBalance> getBalance(
+    CustomerContext scope, {
+    bool forceRefresh = false,
+  });
+
   Future<EkapoinSnapshot> getSnapshot(
     CustomerContext scope, {
     bool forceRefresh = false,

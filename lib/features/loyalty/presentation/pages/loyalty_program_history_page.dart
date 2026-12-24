@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_program_history.dart';
@@ -54,10 +55,16 @@ class _LoyaltyProgramHistoryPageState extends State<LoyaltyProgramHistoryPage> {
           return const _LoadingView();
         }
         if (state.status == LoyaltyProgramHistoryStatus.failure) {
-          return _ErrorView(
-            onRetry: context.read<LoyaltyProgramHistoryCubit>().load,
+          return RefreshIndicator(
+            onRefresh: context.read<LoyaltyProgramHistoryCubit>().load,
+            child: RefreshViewport(
+              child: _ErrorView(
+                onRetry: context.read<LoyaltyProgramHistoryCubit>().load,
+              ),
+            ),
           );
         }
+        final cubit = context.read<LoyaltyProgramHistoryCubit>();
         final result = state.result;
         if (result == null) return const _LoadingView();
         final rows = _filter == null
@@ -101,7 +108,27 @@ class _LoyaltyProgramHistoryPageState extends State<LoyaltyProgramHistoryPage> {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) =>
-                              LoyaltyProgramHistoryDetailPage(item: item),
+                              BlocBuilder<
+                                LoyaltyProgramHistoryCubit,
+                                LoyaltyProgramHistoryState
+                              >(
+                                bloc: cubit,
+                                builder: (_, state) {
+                                  final current = state.result?.items
+                                      .where(
+                                        (entry) =>
+                                            entry.participationId ==
+                                            item.participationId,
+                                      )
+                                      .firstOrNull;
+                                  return RefreshIndicator(
+                                    onRefresh: cubit.load,
+                                    child: LoyaltyProgramHistoryDetailPage(
+                                      item: current ?? item,
+                                    ),
+                                  );
+                                },
+                              ),
                         ),
                       ),
                     ),

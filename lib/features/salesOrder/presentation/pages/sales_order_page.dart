@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:async';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -305,18 +306,33 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
         return _skeleton();
       }
       if (state is SalesOrderUnauthorized) {
-        return _error(state.message, _loadOrders);
+        return RefreshIndicator(
+          onRefresh: context.read<SalesOrderCubit>().refresh,
+          child: RefreshViewport(child: _error(state.message, _loadOrders)),
+        );
       }
-      if (state is SalesOrderError) return _error(state.message, _loadOrders);
+      if (state is SalesOrderError) {
+        return RefreshIndicator(
+          onRefresh: context.read<SalesOrderCubit>().refresh,
+          child: RefreshViewport(child: _error(state.message, _loadOrders)),
+        );
+      }
       final loaded = state as SalesOrderLoaded;
       if (loaded.items.isEmpty) {
         final searching = _searchController.text.trim().isNotEmpty;
-        return _empty(
-          searching ? 'Sales Order tidak ditemukan.' : 'Belum ada Sales Order.',
-          searching
-              ? 'Coba gunakan nomor atau nama customer yang berbeda.'
-              : 'Pesanan Anda akan tampil di halaman ini.',
-          searchEmpty: searching,
+        return RefreshIndicator(
+          onRefresh: context.read<SalesOrderCubit>().refresh,
+          child: RefreshViewport(
+            child: _empty(
+              searching
+                  ? 'Sales Order tidak ditemukan.'
+                  : 'Belum ada Sales Order.',
+              searching
+                  ? 'Coba gunakan nomor atau nama customer yang berbeda.'
+                  : 'Pesanan Anda akan tampil di halaman ini.',
+              searchEmpty: searching,
+            ),
+          ),
         );
       }
       return RefreshIndicator(
@@ -338,23 +354,31 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
   Widget _pendingBody() {
     if (_pendingLoading && _pendingItems.isEmpty) return _skeleton();
     if (_pendingError != null && _pendingItems.isEmpty) {
-      return _error(_pendingError!, _loadPending);
+      return RefreshIndicator(
+        onRefresh: () => _loadPending(refresh: true),
+        child: RefreshViewport(child: _error(_pendingError!, _loadPending)),
+      );
     }
     if (_pendingItems.isEmpty) {
       final searching = _searchController.text.trim().isNotEmpty;
-      return _empty(
-        searching
-            ? 'Produk tidak ditemukan.'
-            : _onlyOverdue
-            ? 'Tidak ada pengiriman yang terlambat.'
-            : 'Semua pesanan sudah terkirim.',
-        searching
-            ? 'Coba gunakan kode atau nama produk yang berbeda.'
-            : _onlyOverdue
-            ? 'Produk terlambat akan tampil di sini.'
-            : 'Saat ada produk yang masih menunggu pengiriman, produk akan muncul di sini.',
-        searchEmpty: searching,
-        positive: !searching && !_onlyOverdue,
+      return RefreshIndicator(
+        onRefresh: () => _loadPending(refresh: true),
+        child: RefreshViewport(
+          child: _empty(
+            searching
+                ? 'Produk tidak ditemukan.'
+                : _onlyOverdue
+                ? 'Tidak ada pengiriman yang terlambat.'
+                : 'Semua pesanan sudah terkirim.',
+            searching
+                ? 'Coba gunakan kode atau nama produk yang berbeda.'
+                : _onlyOverdue
+                ? 'Produk terlambat akan tampil di sini.'
+                : 'Saat ada produk yang masih menunggu pengiriman, produk akan muncul di sini.',
+            searchEmpty: searching,
+            positive: !searching && !_onlyOverdue,
+          ),
+        ),
       );
     }
     return RefreshIndicator(

@@ -38,7 +38,23 @@ class _LoyaltyRewardDetailPageState extends State<LoyaltyRewardDetailPage> {
     );
   }
 
+  LoyaltyReward _currentReward(LoyaltyPointState state) =>
+      state.rewards
+          .where((reward) => reward.id == widget.reward.id)
+          .firstOrNull ??
+      widget.reward;
+
+  Future<void> _refresh() async {
+    final cubit = context.read<LoyaltyPointCubit>();
+    await Future.wait([
+      cubit.loadBalance(),
+      if (cubit.state.rewards.any((reward) => reward.id == widget.reward.id))
+        cubit.loadRewards(),
+    ]);
+  }
+
   Future<void> _confirmRedeem() async {
+    final reward = _currentReward(context.read<LoyaltyPointCubit>().state);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => Dialog(
@@ -74,7 +90,7 @@ class _LoyaltyRewardDetailPageState extends State<LoyaltyRewardDetailPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Anda akan menukar ${formatPoint(widget.reward.pointRequired)} untuk ${widget.reward.name}.',
+                'Anda akan menukar ${formatPoint(reward.pointRequired)} untuk ${reward.name}.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFF64748B),
@@ -123,12 +139,11 @@ class _LoyaltyRewardDetailPageState extends State<LoyaltyRewardDetailPage> {
 
     setState(() {
       _submitting = true;
-      _attemptKey ??=
-          '${DateTime.now().microsecondsSinceEpoch}-${widget.reward.id}';
+      _attemptKey ??= '${DateTime.now().microsecondsSinceEpoch}-${reward.id}';
     });
     try {
       final status = await context.read<LoyaltyPointCubit>().redeem(
-        widget.reward,
+        reward,
         1,
         idempotencyKey: _attemptKey,
       );
@@ -165,7 +180,7 @@ class _LoyaltyRewardDetailPageState extends State<LoyaltyRewardDetailPage> {
     BuildContext context,
   ) => BlocBuilder<LoyaltyPointCubit, LoyaltyPointState>(
     builder: (context, state) {
-      final reward = widget.reward;
+      final reward = _currentReward(state);
       final available =
           state.balance?.availablePoint ?? widget.availablePointFallback;
       final shortage = (reward.pointRequired - available).clamp(
@@ -184,82 +199,85 @@ class _LoyaltyRewardDetailPageState extends State<LoyaltyRewardDetailPage> {
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 28),
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: AspectRatio(
-                    aspectRatio: 3,
-                    child: _RewardDetailBanner(reward: reward),
-                  ),
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 28),
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                const SizedBox(height: 14),
-                _TermsSection(terms: reward.terms),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(height: 1, color: Color(0xFFE2E8F0)),
-                ),
-                const Text(
-                  'Tukar Poin',
-                  style: TextStyle(
-                    color: Color(0xFF1E293B),
-                    fontFamily: AppFonts.primaryFont,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _PointComparison(
-                  available: available,
-                  requiredPoint: reward.pointRequired,
-                ),
-                const SizedBox(height: 12),
-                _PointSufficiencyNotice(shortage: shortage),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: canRedeem && !_submitting
-                        ? (_redemptionEnabled
-                              ? _confirmRedeem
-                              : _showRedemptionUnderDevelopment)
-                        : null,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primaryColor,
-                      disabledBackgroundColor: const Color(0xFFD1D5DB),
-                      disabledForegroundColor: const Color(0xFF737373),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      textStyle: const TextStyle(
-                        fontFamily: AppFonts.primaryFont,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: AspectRatio(
+                      aspectRatio: 3,
+                      child: _RewardDetailBanner(reward: reward),
                     ),
-                    child: _submitting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text(
-                            !reward.available
-                                ? 'REWARD TIDAK TERSEDIA'
-                                : !_redemptionEnabled
-                                ? 'FITUR DALAM PENGEMBANGAN'
-                                : 'TUKAR ${formatPointNumber(reward.pointRequired)} POIN',
-                          ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  _TermsSection(terms: reward.terms),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  ),
+                  const Text(
+                    'Tukar Poin',
+                    style: TextStyle(
+                      color: Color(0xFF1E293B),
+                      fontFamily: AppFonts.primaryFont,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _PointComparison(
+                    available: available,
+                    requiredPoint: reward.pointRequired,
+                  ),
+                  const SizedBox(height: 12),
+                  _PointSufficiencyNotice(shortage: shortage),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: canRedeem && !_submitting
+                          ? (_redemptionEnabled
+                                ? _confirmRedeem
+                                : _showRedemptionUnderDevelopment)
+                          : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primaryColor,
+                        disabledBackgroundColor: const Color(0xFFD1D5DB),
+                        disabledForegroundColor: const Color(0xFF737373),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: AppFonts.primaryFont,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      child: _submitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              !reward.available
+                                  ? 'REWARD TIDAK TERSEDIA'
+                                  : !_redemptionEnabled
+                                  ? 'FITUR DALAM PENGEMBANGAN'
+                                  : 'TUKAR ${formatPointNumber(reward.pointRequired)} POIN',
+                            ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

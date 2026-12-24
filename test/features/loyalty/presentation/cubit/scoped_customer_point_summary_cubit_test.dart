@@ -17,9 +17,9 @@ void main() {
 
       final oldRequest = cubit.loadScope(first);
       final newRequest = cubit.loadScope(second);
-      repository.requests[second.identity]!.complete(_snapshot(second, 50));
+      repository.requests[second.identity]!.complete(_balance(50));
       await newRequest;
-      repository.requests[first.identity]!.complete(_snapshot(first, 999));
+      repository.requests[first.identity]!.complete(_balance(999));
       await oldRequest;
 
       expect(cubit.state.scopeIdentity, second.identity);
@@ -39,57 +39,35 @@ CustomerContext _scope(int id) => CustomerContext(
   descendantBcids: {id},
 );
 
-EkapoinSnapshot _snapshot(CustomerContext scope, int point) {
-  final balance = LoyaltyBalance(
-    totalPoint: point,
-    redeemedPoint: 0,
-    reservedPoint: 0,
-    availablePoint: point,
-    buckets: [
-      LoyaltyPointBucket(
-        earnedPoint: point,
-        usedPoint: 0,
-        reservedPoint: 0,
-        availablePoint: point,
-        expired: false,
-        ready: true,
-      ),
-    ],
-  );
-  return EkapoinSnapshot(
-    scope: scope,
-    balance: balance,
-    ledger: LoyaltyLedger(
-      calculationId: 1,
-      calculationName: 'C',
-      earnedPoint: point,
-      periodName: 'P',
-      ready: true,
-      expired: false,
-    ),
-    activities: const [],
-    categoryPoints: const {},
-    categorySources: const [],
-    fetchedAt: DateTime(2026),
-    isDemo: true,
-  );
-}
+LoyaltyBalance _balance(int point) => LoyaltyBalance(
+  totalPoint: point,
+  redeemedPoint: 0,
+  reservedPoint: 0,
+  availablePoint: point,
+  buckets: const [],
+);
 
 class _ControlledRepository implements EkapoinRepository {
-  final requests = <String, Completer<EkapoinSnapshot>>{};
+  final requests = <String, Completer<LoyaltyBalance>>{};
   @override
   bool get isDemo => true;
   @override
   void clearCache() {}
   @override
-  Future<EkapoinSnapshot> getSnapshot(
+  Future<LoyaltyBalance> getBalance(
     CustomerContext scope, {
     bool forceRefresh = false,
   }) {
-    final completer = Completer<EkapoinSnapshot>();
+    final completer = Completer<LoyaltyBalance>();
     requests[scope.identity] = completer;
     return completer.future;
   }
+
+  @override
+  Future<EkapoinSnapshot> getSnapshot(
+    CustomerContext scope, {
+    bool forceRefresh = false,
+  }) => throw UnimplementedError();
 
   @override
   Future<EkapoinHistoryPage> getHistory(

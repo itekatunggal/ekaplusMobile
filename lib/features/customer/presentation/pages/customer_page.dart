@@ -196,20 +196,43 @@ class _CustomerPageState extends State<CustomerPage> {
 
                       if (activeContext != null) ...[
                         CustomerLoyaltyPointCard(
+                          scopeIdentity: activeContext.identity,
+                          onChooseBranch: activeContext.isBranch
+                              ? null
+                              : () => showCompanyPickerDialog(
+                                  context,
+                                  branchesOnly: true,
+                                ),
                           onCatalogTap:
                               readyState?.isDemo != true &&
-                                  activeContext.isBranch &&
-                                  activeCompany != null
-                              ? () => context.pushNamed(
-                                  'loyalty-rewards',
-                                  extra: {
-                                    'bcid':
-                                        activeContext.branchCustomerCode ??
-                                        activeContext.bcid?.toString(),
-                                    'availablePoint':
-                                        _pointSummaryCubit.state.availablePoint,
-                                  },
-                                )
+                                  activeContext.isBranch
+                              ? () async {
+                                  await context.pushNamed(
+                                    'loyalty-rewards',
+                                    extra: {
+                                      'bcid':
+                                          activeContext.branchCustomerCode ??
+                                          activeContext.bcid?.toString(),
+                                      if (_pointSummaryCubit
+                                                  .state
+                                                  .scopeIdentity ==
+                                              activeContext.identity &&
+                                          _pointSummaryCubit.state.status ==
+                                              CustomerPointSummaryStatus
+                                                  .success)
+                                        'availablePoint': _pointSummaryCubit
+                                            .state
+                                            .availablePoint,
+                                    },
+                                  );
+                                  if (mounted &&
+                                      _loyaltyScope == activeContext.identity) {
+                                    await _pointSummaryCubit.loadScope(
+                                      activeContext,
+                                      forceRefresh: true,
+                                    );
+                                  }
+                                }
                               : null,
                           onDetailTap: () async {
                             final selected = await showLoyaltyScopePicker(

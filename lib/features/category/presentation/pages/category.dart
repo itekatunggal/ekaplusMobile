@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -63,150 +64,166 @@ class _CategoryPageState extends State<CategoryPage> {
       backgroundColor: const Color(0xFFF6F7F9),
       // contentColor: const Color(0xFFF6F7F9),
       showBackButton: false,
-      body: BlocBuilder<CategoryBloc, CategoryState>(
-        builder: (context, state) {
-          if (state is CategoryStateLoading) {
-            return _buildShimmerLoading();
-          }
+      body: RefreshIndicator(
+        onRefresh: () => refreshBloc(
+          context.read<CategoryBloc>().stream,
+          () =>
+              context.read<CategoryBloc>().add(const CategoryEventGetByType()),
+          (state) =>
+              state is CategoryStateLoadedCategoryByType ||
+              state is CategoryStateError,
+        ),
+        child: BlocBuilder<CategoryBloc, CategoryState>(
+          builder: (context, state) {
+            if (state is CategoryStateLoading) {
+              return _buildShimmerLoading();
+            }
 
-          if (state is CategoryStateError) {
-            return _CategoryMessageCard(
-              icon: Icons.cloud_off_outlined,
-              title: 'Kategori gagal dimuat',
-              message: state.message,
-              actionLabel: 'Coba Lagi',
-              onAction: () => context.read<CategoryBloc>().add(
-                const CategoryEventGetByType(),
-              ),
-            );
-          }
-
-          if (state is CategoryStateLoadedCategoryByType) {
-            if (state.allCategory.isEmpty) {
-              return const _CategoryMessageCard(
-                icon: Icons.category_outlined,
-                title: 'Belum ada kategori',
-                message: 'Kategori produk akan tampil di halaman ini.',
+            if (state is CategoryStateError) {
+              return _CategoryMessageCard(
+                icon: Icons.cloud_off_outlined,
+                title: 'Kategori gagal dimuat',
+                message: state.message,
+                actionLabel: 'Coba Lagi',
+                onAction: () => context.read<CategoryBloc>().add(
+                  const CategoryEventGetByType(),
+                ),
               );
             }
 
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final contentWidth = constraints.maxWidth > 680
-                    ? 680.0
-                    : constraints.maxWidth;
-                final spacing = _getSpacing(contentWidth);
-                final crossAxisCount = _getCrossAxisCount(contentWidth);
-                final tileWidth = _getTileWidth(contentWidth);
+            if (state is CategoryStateLoadedCategoryByType) {
+              if (state.allCategory.isEmpty) {
+                return const _CategoryMessageCard(
+                  icon: Icons.category_outlined,
+                  title: 'Belum ada kategori',
+                  message: 'Kategori produk akan tampil di halaman ini.',
+                );
+              }
 
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 680),
-                      child: Column(
-                        children: state.allCategory.asMap().entries.map((
-                          entry,
-                        ) {
-                          final index = entry.key;
-                          final typeGroup = entry.value;
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final contentWidth = constraints.maxWidth > 680
+                      ? 680.0
+                      : constraints.maxWidth;
+                  final spacing = _getSpacing(contentWidth);
+                  final crossAxisCount = _getCrossAxisCount(contentWidth);
+                  final tileWidth = _getTileWidth(contentWidth);
 
-                          final categories = typeGroup.categories;
-                          final typeName = typeGroup.typeName;
-                          final isExpanded = _expandedType == typeName;
+                  return SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: Column(
+                          children: state.allCategory.asMap().entries.map((
+                            entry,
+                          ) {
+                            final index = entry.key;
+                            final typeGroup = entry.value;
 
-                          final accentColors = <Color>[
-                            const Color(0xFFC4F4F5),
-                            const Color(0xFFEFD0D3),
-                            const Color(0xFFF5F0B0),
-                            const Color(0xFFD3CECE),
-                            const Color(0xFFCEF4BB),
-                            const Color(0xFF9333EA),
-                            const Color(0xFFEA580C),
-                            const Color(0xFFDB2777),
-                          ];
+                            final categories = typeGroup.categories;
+                            final typeName = typeGroup.typeName;
+                            final isExpanded = _expandedType == typeName;
 
-                          final accentColor =
-                              accentColors[index % accentColors.length];
+                            final accentColors = <Color>[
+                              const Color(0xFFC4F4F5),
+                              const Color(0xFFEFD0D3),
+                              const Color(0xFFF5F0B0),
+                              const Color(0xFFD3CECE),
+                              const Color(0xFFCEF4BB),
+                              const Color(0xFF9333EA),
+                              const Color(0xFFEA580C),
+                              const Color(0xFFDB2777),
+                            ];
 
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: _CategorySection(
-                              title: typeName,
-                              itemCount: categories.length,
-                              accentColor: accentColor,
-                              isExpanded: isExpanded,
-                              onToggle: () => _toggleExpand(typeName),
-                              child: AnimatedSize(
-                                duration: const Duration(milliseconds: 280),
-                                curve: Curves.easeInOut,
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  child: isExpanded
-                                      ? GridView.builder(
-                                          key: ValueKey('expanded-$typeName'),
-                                          shrinkWrap: true,
-                                          physics:
-                                              const NeverScrollableScrollPhysics(),
-                                          padding: EdgeInsets.zero,
-                                          itemCount: categories.length,
-                                          gridDelegate:
-                                              SliverGridDelegateWithFixedCrossAxisCount(
-                                                crossAxisCount: crossAxisCount,
-                                                mainAxisSpacing: spacing,
-                                                crossAxisSpacing: spacing,
-                                                childAspectRatio:
-                                                    _tileAspectRatio,
-                                              ),
-                                          itemBuilder: (_, index) {
-                                            final category = categories[index];
+                            final accentColor =
+                                accentColors[index % accentColors.length];
 
-                                            return _CategoryTile(
-                                              category: category,
-                                              onTap: () =>
-                                                  _openProductPage(category),
-                                            );
-                                          },
-                                        )
-                                      : SizedBox(
-                                          key: ValueKey('collapsed-$typeName'),
-                                          height: tileWidth / _tileAspectRatio,
-                                          child: ListView.separated(
-                                            scrollDirection: Axis.horizontal,
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _CategorySection(
+                                title: typeName,
+                                itemCount: categories.length,
+                                accentColor: accentColor,
+                                isExpanded: isExpanded,
+                                onToggle: () => _toggleExpand(typeName),
+                                child: AnimatedSize(
+                                  duration: const Duration(milliseconds: 280),
+                                  curve: Curves.easeInOut,
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 200),
+                                    child: isExpanded
+                                        ? GridView.builder(
+                                            key: ValueKey('expanded-$typeName'),
+                                            shrinkWrap: true,
                                             physics:
-                                                const BouncingScrollPhysics(),
+                                                const NeverScrollableScrollPhysics(),
+                                            padding: EdgeInsets.zero,
                                             itemCount: categories.length,
-                                            separatorBuilder: (_, __) =>
-                                                SizedBox(width: spacing),
+                                            gridDelegate:
+                                                SliverGridDelegateWithFixedCrossAxisCount(
+                                                  crossAxisCount:
+                                                      crossAxisCount,
+                                                  mainAxisSpacing: spacing,
+                                                  crossAxisSpacing: spacing,
+                                                  childAspectRatio:
+                                                      _tileAspectRatio,
+                                                ),
                                             itemBuilder: (_, index) {
                                               final category =
                                                   categories[index];
 
                                               return _CategoryTile(
                                                 category: category,
-                                                width: tileWidth,
                                                 onTap: () =>
                                                     _openProductPage(category),
                                               );
                                             },
+                                          )
+                                        : SizedBox(
+                                            key: ValueKey(
+                                              'collapsed-$typeName',
+                                            ),
+                                            height:
+                                                tileWidth / _tileAspectRatio,
+                                            child: ListView.separated(
+                                              scrollDirection: Axis.horizontal,
+                                              physics:
+                                                  const AlwaysScrollableScrollPhysics(),
+                                              itemCount: categories.length,
+                                              separatorBuilder: (_, __) =>
+                                                  SizedBox(width: spacing),
+                                              itemBuilder: (_, index) {
+                                                final category =
+                                                    categories[index];
+
+                                                return _CategoryTile(
+                                                  category: category,
+                                                  width: tileWidth,
+                                                  onTap: () => _openProductPage(
+                                                    category,
+                                                  ),
+                                                );
+                                              },
+                                            ),
                                           ),
-                                        ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        }).toList(),
+                            );
+                          }).toList(),
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-            );
-          }
+                  );
+                },
+              );
+            }
 
-          return const SizedBox.shrink();
-        },
+            return const SizedBox.shrink();
+          },
+        ),
       ),
     );
   }
@@ -508,9 +525,10 @@ class _CategoryMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Container(

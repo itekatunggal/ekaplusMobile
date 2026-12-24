@@ -12,6 +12,7 @@ class LoyaltyCalculationState {
   const LoyaltyCalculationState({
     this.status = LoyaltyCalculationStatus.initial,
     this.ledger,
+    this.availablePoint,
     this.activities = const [],
     this.categoryIcons = const {},
     this.categoryPoints = const {},
@@ -21,6 +22,7 @@ class LoyaltyCalculationState {
 
   final LoyaltyCalculationStatus status;
   final LoyaltyLedger? ledger;
+  final int? availablePoint;
   final List<LoyaltyPointActivity> activities;
   final Map<String, String> categoryIcons;
   final Map<String, int> categoryPoints;
@@ -30,6 +32,7 @@ class LoyaltyCalculationState {
   LoyaltyCalculationState copyWith({
     LoyaltyCalculationStatus? status,
     LoyaltyLedger? ledger,
+    int? availablePoint,
     List<LoyaltyPointActivity>? activities,
     Map<String, String>? categoryIcons,
     Map<String, int>? categoryPoints,
@@ -38,6 +41,7 @@ class LoyaltyCalculationState {
   }) => LoyaltyCalculationState(
     status: status ?? this.status,
     ledger: ledger ?? this.ledger,
+    availablePoint: availablePoint ?? this.availablePoint,
     activities: activities ?? this.activities,
     categoryIcons: categoryIcons ?? this.categoryIcons,
     categoryPoints: categoryPoints ?? this.categoryPoints,
@@ -99,6 +103,7 @@ class LoyaltyCalculationCubit extends Cubit<LoyaltyCalculationState> {
           LoyaltyCalculationState(
             status: LoyaltyCalculationStatus.success,
             ledger: snapshot.ledger,
+            availablePoint: snapshot.balance.availablePoint,
             activities: snapshot.activities,
             categoryPoints: snapshot.categoryPoints,
             categorySources: snapshot.categorySources,

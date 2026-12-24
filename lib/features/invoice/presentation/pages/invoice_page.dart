@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:async';
 
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -230,7 +231,17 @@ class _InvoicePageState extends State<InvoicePage> {
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => InvoiceDetailPage(invoice: detail.toDetailMap()),
+          builder: (_) => InvoiceDetailPage(
+            invoice: detail.toDetailMap(),
+            reload: () async {
+              final updated = await InvoiceDetailService().fetchDetail(
+                baseUrl: credential.url,
+                token: credential.token,
+                invoiceName: invoice.name,
+              );
+              return updated?.toDetailMap();
+            },
+          ),
         ),
       );
     } catch (_) {
@@ -258,31 +269,46 @@ class _InvoicePageState extends State<InvoicePage> {
               BlocBuilder<InvoiceCubit, InvoiceState>(
                 builder: (context, state) {
                   if (_configurationError != null) {
-                    return _StateView(
-                      icon: Icons.business_outlined,
-                      title: 'Perusahaan belum dipilih',
-                      message: _configurationError!,
+                    return RefreshIndicator(
+                      onRefresh: _initialize,
+                      child: RefreshViewport(
+                        child: _StateView(
+                          icon: Icons.business_outlined,
+                          title: 'Perusahaan belum dipilih',
+                          message: _configurationError!,
+                        ),
+                      ),
                     );
                   }
                   if (state is InvoiceLoading || state is InvoiceInitial) {
                     return const _InvoiceSkeleton();
                   }
                   if (state is InvoiceUnauthorized) {
-                    return _StateView(
-                      icon: Icons.lock_outline_rounded,
-                      title: 'Akses invoice berakhir',
-                      message: state.message,
-                      actionLabel: 'Coba lagi',
-                      onAction: _reload,
+                    return RefreshIndicator(
+                      onRefresh: _reload,
+                      child: RefreshViewport(
+                        child: _StateView(
+                          icon: Icons.lock_outline_rounded,
+                          title: 'Akses invoice berakhir',
+                          message: state.message,
+                          actionLabel: 'Coba lagi',
+                          onAction: _reload,
+                        ),
+                      ),
                     );
                   }
                   if (state is InvoiceError) {
-                    return _StateView(
-                      icon: Icons.cloud_off_rounded,
-                      title: 'Sales invoice gagal dimuat',
-                      message: state.message,
-                      actionLabel: 'Coba lagi',
-                      onAction: _reload,
+                    return RefreshIndicator(
+                      onRefresh: _reload,
+                      child: RefreshViewport(
+                        child: _StateView(
+                          icon: Icons.cloud_off_rounded,
+                          title: 'Sales invoice gagal dimuat',
+                          message: state.message,
+                          actionLabel: 'Coba lagi',
+                          onAction: _reload,
+                        ),
+                      ),
                     );
                   }
                   if (state is InvoiceLoaded) return _buildLoaded(state);
@@ -544,16 +570,23 @@ class _InvoicePageState extends State<InvoicePage> {
 
   Widget _buildGroupEmptyState() {
     final searching = _searchQuery.isNotEmpty || _hasActiveFilter;
-    return _StateView(
-      icon: searching ? Icons.search_off_rounded : Icons.receipt_long_outlined,
-      title: searching
-          ? 'Invoice tidak ditemukan'
-          : 'Belum ada invoice ${_groupLabel(_selectedGroup).toLowerCase()}',
-      message: searching
-          ? 'Coba kata kunci lain atau hapus filter yang aktif.'
-          : 'Invoice pada kategori ini akan tampil saat tersedia.',
-      actionLabel: searching ? 'Hapus pencarian & filter' : null,
-      onAction: searching ? _resetAll : null,
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: RefreshViewport(
+        child: _StateView(
+          icon: searching
+              ? Icons.search_off_rounded
+              : Icons.receipt_long_outlined,
+          title: searching
+              ? 'Invoice tidak ditemukan'
+              : 'Belum ada invoice ${_groupLabel(_selectedGroup).toLowerCase()}',
+          message: searching
+              ? 'Coba kata kunci lain atau hapus filter yang aktif.'
+              : 'Invoice pada kategori ini akan tampil saat tersedia.',
+          actionLabel: searching ? 'Hapus pencarian & filter' : null,
+          onAction: searching ? _resetAll : null,
+        ),
+      ),
     );
   }
 

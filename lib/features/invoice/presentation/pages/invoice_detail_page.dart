@@ -12,7 +12,8 @@ import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/delivery_no
 
 class InvoiceDetailPage extends StatefulWidget {
   final Map<String, dynamic> invoice;
-  const InvoiceDetailPage({super.key, required this.invoice});
+  final Future<Map<String, dynamic>?> Function()? reload;
+  const InvoiceDetailPage({super.key, required this.invoice, this.reload});
 
   @override
   State<InvoiceDetailPage> createState() => _InvoiceDetailPageState();
@@ -21,6 +22,34 @@ class InvoiceDetailPage extends StatefulWidget {
 class _InvoiceDetailPageState extends State<InvoiceDetailPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  late Map<String, dynamic> _invoice = widget.invoice;
+
+  Widget _refreshableTab(Widget child) {
+    final reload = widget.reload;
+    if (reload == null) return child;
+    return RefreshIndicator(
+      onRefresh: () async {
+        try {
+          final updated = await reload();
+          if (updated == null) throw StateError('Invoice tidak tersedia');
+          if (mounted) {
+            setState(() {
+              _invoice = updated;
+            });
+          }
+        } catch (_) {
+          if (mounted) {
+            AppSnackbar.show(
+              context,
+              message: 'Invoice gagal diperbarui.',
+              type: AppSnackbarType.error,
+            );
+          }
+        }
+      },
+      child: child,
+    );
+  }
 
   // null = tampil list, isi = tampil detail
   Map<String, dynamic>? _selectedPayment;
@@ -54,15 +83,15 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
 
   // ── Null-safe helpers ─────────────────────────────────────────────────────
   String _s(String key, [String fallback = '-']) =>
-      widget.invoice[key]?.toString() ?? fallback;
+      _invoice[key]?.toString() ?? fallback;
 
   int _i(String key, [int fallback = 0]) {
-    final v = widget.invoice[key];
+    final v = _invoice[key];
     return v is num ? v.toInt() : fallback;
   }
 
   List<Map<String, dynamic>> _list(String key) {
-    final raw = widget.invoice[key];
+    final raw = _invoice[key];
     if (raw is List) {
       return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     }
@@ -70,7 +99,7 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
   }
 
   Map<String, dynamic> _map(String key) {
-    final raw = widget.invoice[key];
+    final raw = _invoice[key];
     if (raw is Map) return Map<String, dynamic>.from(raw);
     return {};
   }
@@ -254,11 +283,29 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
                         ? const NeverScrollableScrollPhysics()
                         : null,
                     children: [
-                      _tabDetail(),
-                      _tabItem(),
-                      _tabPembayaran(),
-                      _tabDelivery(),
-                      _tabSales(),
+                      _refreshableTab(_tabDetail()),
+                      _refreshableTab(_tabItem()),
+                      RefreshIndicator(
+                        onRefresh: () async {
+                          _paymentLoaded = false;
+                          await _loadPaymentEntry();
+                        },
+                        child: _tabPembayaran(),
+                      ),
+                      RefreshIndicator(
+                        onRefresh: () async {
+                          _deliveryLoaded = false;
+                          await _loadDeliveryNotes();
+                        },
+                        child: _tabDelivery(),
+                      ),
+                      RefreshIndicator(
+                        onRefresh: () async {
+                          _salesLoaded = false;
+                          await _loadSales();
+                        },
+                        child: _tabSales(),
+                      ),
                     ],
                   ),
                 ),
@@ -331,6 +378,11 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
 
     setState(() {
       _paymentList = results ?? [];
+      if (_selectedPayment != null) {
+        _selectedPayment = _paymentList
+            .where((row) => row['name'] == _selectedPayment!['name'])
+            .firstOrNull;
+      }
       _isLoadingPayment = false;
       _paymentLoaded = results != null;
       _paymentError = results == null
@@ -388,6 +440,11 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
 
     setState(() {
       _deliveryNoteList = results ?? [];
+      if (_selectedDelivery != null) {
+        _selectedDelivery = _deliveryNoteList
+            .where((row) => row['name'] == _selectedDelivery!['name'])
+            .firstOrNull;
+      }
       _isLoadingDelivery = false;
       _deliveryLoaded = results != null;
       _deliveryError = results == null
@@ -444,6 +501,11 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
 
     setState(() {
       _salesList = results ?? [];
+      if (_selectedSales != null) {
+        _selectedSales = _salesList
+            .where((row) => row['name'] == _selectedSales!['name'])
+            .firstOrNull;
+      }
       _isLoadingSales = false;
       _salesLoaded = results != null;
       _salesError = results == null
@@ -2043,7 +2105,7 @@ class _ScrollPageState extends State<_ScrollPage> {
         constraints: const BoxConstraints(maxWidth: 680),
         child: ListView(
           controller: _controller,
-          physics: const ClampingScrollPhysics(),
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(top: 10, bottom: 28),
           children: widget.children,
         ),

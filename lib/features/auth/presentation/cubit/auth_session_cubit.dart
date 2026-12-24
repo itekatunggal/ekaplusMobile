@@ -71,15 +71,10 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
   Future<void> refreshUser() async {
     final result = await getUserInfo();
 
-    result.fold(
-      (f) {
-        checkSession();
-      },
-      (user) async {
-        final status = await _resolveUserStatus();
-        emit(AuthSessionAuthenticated(user: user, status: status));
-      },
-    );
+    await result.fold<Future<void>>((f) => checkSession(), (user) async {
+      final status = await _resolveUserStatus();
+      emit(AuthSessionAuthenticated(user: user, status: status));
+    });
   }
 
   Future<void> login(User user) async {

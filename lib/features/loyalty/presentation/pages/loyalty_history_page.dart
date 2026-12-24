@@ -11,9 +11,13 @@ class LoyaltyHistoryPage extends StatefulWidget {
   const LoyaltyHistoryPage({super.key});
 
   static void openDetail(BuildContext context, LoyaltyRedemption item) {
+    final cubit = context.read<LoyaltyPointCubit>();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => LoyaltyRedemptionDetailPage(item: item),
+        builder: (_) => BlocProvider.value(
+          value: cubit,
+          child: LoyaltyRedemptionDetailPage(item: item),
+        ),
       ),
     );
   }

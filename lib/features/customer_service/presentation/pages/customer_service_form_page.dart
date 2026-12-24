@@ -61,6 +61,28 @@ class _CustomerServiceFormPageState extends State<CustomerServiceFormPage> {
     _loadCurrentUserName();
   }
 
+  Future<void> _refresh() async {
+    if (_isSubmitting) return;
+    try {
+      final rows = await _loadCategories();
+      if (!mounted) return;
+      setState(() {
+        if (!rows.any((row) => row.id == _selectedCategory)) {
+          _selectedCategory = null;
+        }
+        _categoriesFuture = Future.value(rows);
+      });
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'Gagal memuat kategori.',
+          type: AppSnackbarType.error,
+        );
+      }
+    }
+  }
+
   Future<void> _loadCurrentUserName() async {
     try {
       final user = await SessionManager.getCurrentUser();
@@ -229,7 +251,8 @@ class _CustomerServiceFormPageState extends State<CustomerServiceFormPage> {
       body: FutureBuilder<List<FeedbackCategory>>(
         future: _categoriesFuture,
         builder: (context, categoriesSnapshot) {
-          if (categoriesSnapshot.connectionState != ConnectionState.done ||
+          if ((!categoriesSnapshot.hasData &&
+                  categoriesSnapshot.connectionState != ConnectionState.done) ||
               _isLoadingName) {
             return const CustomerServiceFormSkeleton();
           }
@@ -237,122 +260,129 @@ class _CustomerServiceFormPageState extends State<CustomerServiceFormPage> {
             top: false,
             child: Form(
               key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
-                children: [
-                  _FormIntro(isFeedback: _isFeedback),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFF0E4E7)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _FieldLabel('Nama'),
-                        const SizedBox(height: 7),
-                        TextFormField(
-                          controller: _nameController,
-                          style: _inputTextStyle,
-                          readOnly: true,
-                          showCursor: false,
-                          enableInteractiveSelection: false,
-                          decoration:
-                              _inputDecoration(
-                                hintText: 'Nama akun tidak tersedia',
-                                prefixIcon: Icons.person_outline_rounded,
-                              ).copyWith(
-                                suffixIcon: const Icon(
-                                  Icons.lock_outline_rounded,
-                                  size: 17,
-                                  color: Color(0xFF94A3B8),
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+                  children: [
+                    _FormIntro(isFeedback: _isFeedback),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFF0E4E7)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _FieldLabel('Nama'),
+                          const SizedBox(height: 7),
+                          TextFormField(
+                            controller: _nameController,
+                            style: _inputTextStyle,
+                            readOnly: true,
+                            showCursor: false,
+                            enableInteractiveSelection: false,
+                            decoration:
+                                _inputDecoration(
+                                  hintText: 'Nama akun tidak tersedia',
+                                  prefixIcon: Icons.person_outline_rounded,
+                                ).copyWith(
+                                  suffixIcon: const Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 17,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                ),
+                            validator: (value) {
+                              final name = value?.trim() ?? '';
+                              if (name.isEmpty) {
+                                return 'Nama akun tidak tersedia. Silakan masuk kembali.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          _FieldLabel(
+                            _isFeedback ? 'Jenis Masukan' : 'Jenis Kendala',
+                          ),
+                          const SizedBox(height: 7),
+                          _buildCategoryField(categoriesSnapshot),
+                          const SizedBox(height: 16),
+                          _FieldLabel(detailLabel),
+                          const SizedBox(height: 7),
+                          TextFormField(
+                            controller: _messageController,
+                            style: _inputTextStyle,
+                            minLines: 5,
+                            maxLines: 7,
+                            maxLength: 500,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: _inputDecoration(
+                              hintText: _isFeedback
+                                  ? 'Tulis masukan atau saran Anda di sini'
+                                  : 'Ceritakan kendala yang Anda alami',
+                              alignLabelWithHint: true,
+                            ),
+                            validator: (value) {
+                              final message = value?.trim() ?? '';
+                              if (message.isEmpty) {
+                                return _isFeedback
+                                    ? 'Masukan wajib diisi'
+                                    : 'Kendala wajib diisi';
+                              }
+                              if (message.length < 10) {
+                                return 'Tuliskan minimal 10 karakter';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          const _FieldLabel(
+                            'Lampiran Gambar',
+                            isRequired: false,
+                          ),
+                          const SizedBox(height: 7),
+                          _AttachmentField(
+                            image: _attachmentBytes,
+                            fileName: _attachment?.name,
+                            isLoading: _isPickingAttachment,
+                            onPick: _pickAttachment,
+                            onRemove: _removeAttachment,
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              onPressed: _isSubmitting ? null : _submit,
+                              icon: const Icon(Icons.send_rounded, size: 18),
+                              label: Text(
+                                _isFeedback ? 'KIRIM MASUKAN' : 'KIRIM LAPORAN',
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryColor,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                textStyle: const TextStyle(
+                                  fontFamily: AppFonts.primaryFont,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                          validator: (value) {
-                            final name = value?.trim() ?? '';
-                            if (name.isEmpty) {
-                              return 'Nama akun tidak tersedia. Silakan masuk kembali.';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        _FieldLabel(
-                          _isFeedback ? 'Jenis Masukan' : 'Jenis Kendala',
-                        ),
-                        const SizedBox(height: 7),
-                        _buildCategoryField(categoriesSnapshot),
-                        const SizedBox(height: 16),
-                        _FieldLabel(detailLabel),
-                        const SizedBox(height: 7),
-                        TextFormField(
-                          controller: _messageController,
-                          style: _inputTextStyle,
-                          minLines: 5,
-                          maxLines: 7,
-                          maxLength: 500,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: _inputDecoration(
-                            hintText: _isFeedback
-                                ? 'Tulis masukan atau saran Anda di sini'
-                                : 'Ceritakan kendala yang Anda alami',
-                            alignLabelWithHint: true,
-                          ),
-                          validator: (value) {
-                            final message = value?.trim() ?? '';
-                            if (message.isEmpty) {
-                              return _isFeedback
-                                  ? 'Masukan wajib diisi'
-                                  : 'Kendala wajib diisi';
-                            }
-                            if (message.length < 10) {
-                              return 'Tuliskan minimal 10 karakter';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        const _FieldLabel('Lampiran Gambar', isRequired: false),
-                        const SizedBox(height: 7),
-                        _AttachmentField(
-                          image: _attachmentBytes,
-                          fileName: _attachment?.name,
-                          isLoading: _isPickingAttachment,
-                          onPick: _pickAttachment,
-                          onRemove: _removeAttachment,
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton.icon(
-                            onPressed: _isSubmitting ? null : _submit,
-                            icon: const Icon(Icons.send_rounded, size: 18),
-                            label: Text(
-                              _isFeedback ? 'KIRIM MASUKAN' : 'KIRIM LAPORAN',
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primaryColor,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              textStyle: const TextStyle(
-                                fontFamily: AppFonts.primaryFont,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

@@ -80,6 +80,7 @@ class _LoyaltyCalculationDetailPageState
                     else ...[
                       _PointSummary(
                         ledger: state.ledger,
+                        availablePoint: state.availablePoint,
                         groupParentCode: widget.groupParentCode,
                         groupParentName: widget.groupParentName,
                         onChangeScope: widget.onChangeScope,
@@ -101,11 +102,7 @@ class _LoyaltyCalculationDetailPageState
                           message: 'Tidak ada aktivitas untuk filter ini.',
                         )
                       else
-                        _MonthlyTimeline(
-                          activities: filteredActivities,
-                          allActivities: state.activities,
-                          categoryIcons: state.categoryIcons,
-                        ),
+                        _MonthlyTimeline(activities: filteredActivities),
                     ],
                     const SizedBox(height: 28),
                   ],
@@ -168,6 +165,7 @@ class _PointActivityFilters extends StatelessWidget {
 class _PointSummary extends StatelessWidget {
   const _PointSummary({
     required this.ledger,
+    required this.availablePoint,
     this.groupParentCode,
     this.groupParentName,
     this.onChangeScope,
@@ -175,6 +173,7 @@ class _PointSummary extends StatelessWidget {
   });
 
   final LoyaltyLedger? ledger;
+  final int? availablePoint;
   final String? groupParentCode;
   final String? groupParentName;
   final VoidCallback? onChangeScope;
@@ -183,7 +182,7 @@ class _PointSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final customerName = (groupParentName ?? 'Customer aktif').trim();
-    final availablePoint = ledger?.earnedPoint ?? 0;
+    final points = availablePoint ?? ledger?.earnedPoint ?? 0;
     final branchCustomerCode =
         context.read<LoyaltyCalculationCubit>().bcid ?? groupParentCode;
 
@@ -288,7 +287,7 @@ class _PointSummary extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        formatPointNumber(availablePoint),
+                        formatPointNumber(points),
                         maxLines: 1,
                         style: const TextStyle(
                           color: Color(0xFFAE152D),
@@ -333,7 +332,7 @@ class _PointSummary extends StatelessWidget {
                             if (branchCustomerCode != null &&
                                 branchCustomerCode.trim().isNotEmpty)
                               'bcid': branchCustomerCode,
-                            'availablePoint': availablePoint,
+                            'availablePoint': points,
                           },
                         ),
                         style: FilledButton.styleFrom(
@@ -381,33 +380,21 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _MonthlyTimeline extends StatelessWidget {
-  const _MonthlyTimeline({
-    required this.activities,
-    required this.allActivities,
-    required this.categoryIcons,
-  });
+  const _MonthlyTimeline({required this.activities});
 
   final List<LoyaltyPointActivity> activities;
-  final List<LoyaltyPointActivity> allActivities;
-  final Map<String, String> categoryIcons;
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<LoyaltyCalculationCubit>();
     final groups = <String, List<LoyaltyPointActivity>>{};
     for (final activity in activities) {
-      final date = activity.occurredAt;
-      final key = date == null
-          ? activity.description
-          : _capitalize(DateFormat('MMMM y', 'id_ID').format(date.toLocal()));
-      groups.putIfAbsent(key, () => []).add(activity);
+      groups.putIfAbsent(_monthLabel(activity), () => []).add(activity);
     }
 
     return Column(
       children: groups.entries
           .map((group) {
-            final detailActivities = allActivities
-                .where((activity) => _monthLabel(activity) == group.key)
-                .toList(growable: false);
             final previewActivities = group.value
                 .take(3)
                 .toList(growable: false);
@@ -455,11 +442,27 @@ class _MonthlyTimeline extends StatelessWidget {
                               group.value.length - previewActivities.length,
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => _MonthlyActivityDetailPage(
-                                month: group.key,
-                                activities: detailActivities,
-                                categoryIcons: categoryIcons,
-                              ),
+                              builder: (_) =>
+                                  BlocBuilder<
+                                    LoyaltyCalculationCubit,
+                                    LoyaltyCalculationState
+                                  >(
+                                    bloc: cubit,
+                                    builder: (_, state) => RefreshIndicator(
+                                      onRefresh: cubit.load,
+                                      child: _MonthlyActivityDetailPage(
+                                        month: group.key,
+                                        activities: state.activities
+                                            .where(
+                                              (activity) =>
+                                                  _monthLabel(activity) ==
+                                                  group.key,
+                                            )
+                                            .toList(growable: false),
+                                        categoryIcons: state.categoryIcons,
+                                      ),
+                                    ),
+                                  ),
                             ),
                           ),
                         ),

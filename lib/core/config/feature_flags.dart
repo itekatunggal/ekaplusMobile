@@ -10,19 +10,13 @@ abstract final class FeatureFlags {
   static const bool showHomeLoyalty = true;
   static const bool showBranchDirectory = true;
   static const bool showPromotions = true;
-  static const bool useDummyPromotions = true;
+  static const bool useDummyPromotions = false;
   static const bool useDummyArticles = true;
   static const bool useDummyLoyaltyProgramHistory = true;
 
   /// Keeps company self-registration code available while hiding every entry
   /// point until the replacement flow is ready.
   static const bool allowCompanyRegistration = false;
-
-  /// Selects a membership profile from the current customer-context response.
-  static const String customerContextProfile = String.fromEnvironment(
-    'EKAPLUS_CUSTOMER_CONTEXT_PROFILE',
-    defaultValue: 'gp_owner',
-  );
 
   static bool isHiddenProductRouteName(String routeName) {
     return switch (routeName) {

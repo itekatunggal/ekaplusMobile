@@ -99,13 +99,12 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
 
       Either<Failure, List<CategoryGroupEntity>> resultGetAllCategory =
           await getByType.execute();
-
-      resultGetAllCategory.fold((failure) {
-        // If network failure, keep showing shimmer (dialog will handle notification)
-        if (_isNetworkError(failure)) {
-          emit(CategoryStateLoading());
-        }
-      }, (r) => emit(CategoryStateLoadedCategoryByType(r)));
+      resultGetAllCategory.fold(
+        (failure) => emit(
+          CategoryStateError(failure.message ?? 'Gagal memuat kategori'),
+        ),
+        (r) => emit(CategoryStateLoadedCategoryByType(r)),
+      );
     });
 
     on<CategoryEventGetDetailCategory>((event, emit) async {

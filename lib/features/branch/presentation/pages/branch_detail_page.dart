@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -21,59 +22,65 @@ class BranchDetailResolverPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (initialBranch != null) {
-      return BranchDetailPage(branch: initialBranch!);
-    }
-    return BlocBuilder<SelectedBranchCubit, SelectedBranchState>(
-      builder: (context, state) {
-        Branch? branch;
-        for (final item in state.branches) {
-          if (item.id == branchId) {
-            branch = item;
-            break;
+    return RefreshIndicator(
+      onRefresh: () => context.read<SelectedBranchCubit>().load(force: true),
+      child: BlocBuilder<SelectedBranchCubit, SelectedBranchState>(
+        builder: (context, state) {
+          Branch? branch;
+          for (final item in state.branches) {
+            if (item.id == branchId) {
+              branch = item;
+              break;
+            }
           }
-        }
-        if (branch != null) {
-          return BranchDetailPage(branch: branch);
-        }
-        if (state.status == SelectedBranchStatus.initial ||
-            state.status == SelectedBranchStatus.loading) {
-          return const Scaffold(
-            backgroundColor: Color(0xFFF6F7F9),
-            body: Center(
-              child: CircularProgressIndicator(color: AppColors.primaryColor),
-            ),
-          );
-        }
-        return Scaffold(
-          backgroundColor: const Color(0xFFF6F7F9),
-          appBar: AppBar(title: const Text('Detail Cabang')),
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.store_mall_directory_outlined,
-                    size: 42,
-                    color: Color(0xFF94A3B8),
+          if (state.status != SelectedBranchStatus.ready) {
+            branch ??= initialBranch;
+          }
+          if (branch != null) {
+            return BranchDetailPage(branch: branch);
+          }
+          if (state.status == SelectedBranchStatus.initial ||
+              state.status == SelectedBranchStatus.loading) {
+            return const Scaffold(
+              backgroundColor: Color(0xFFF6F7F9),
+              body: Center(
+                child: CircularProgressIndicator(color: AppColors.primaryColor),
+              ),
+            );
+          }
+          return Scaffold(
+            backgroundColor: const Color(0xFFF6F7F9),
+            appBar: AppBar(title: const Text('Detail Cabang')),
+            body: RefreshViewport(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.store_mall_directory_outlined,
+                        size: 42,
+                        color: Color(0xFF94A3B8),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text('Cabang tidak tersedia'),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => context
+                            .read<SelectedBranchCubit>()
+                            .load(force: true),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Coba Lagi'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  const Text('Cabang tidak tersedia'),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        context.read<SelectedBranchCubit>().load(force: true),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Coba Lagi'),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
@@ -110,6 +117,7 @@ class BranchDetailPage extends StatelessWidget {
       showBackButton: true,
       backgroundColor: const Color(0xFFF6F7F9),
       body: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 28),
         children: [
           ClipRRect(

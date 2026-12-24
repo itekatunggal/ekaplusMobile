@@ -62,15 +62,18 @@ class AccountPage extends StatelessWidget {
                   ),
                 ),
               ],
-              body: ListView(
-                padding: EdgeInsets.zero,
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  AccountLoggedInView(user: state.user),
-                  const SizedBox(height: 14),
-                  // const AccountOthersSection(),
-                  const SizedBox(height: 24),
-                ],
+              body: RefreshIndicator(
+                onRefresh: context.read<AuthSessionCubit>().refreshUser,
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    AccountLoggedInView(user: state.user),
+                    const SizedBox(height: 14),
+                    // const AccountOthersSection(),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
             );
           }
@@ -78,15 +81,18 @@ class AccountPage extends StatelessWidget {
           return CustomHeaderScaffold(
             title: 'Akun Saya',
             showBackButton: false,
-            body: ListView(
-              padding: EdgeInsets.zero,
-              physics: const BouncingScrollPhysics(),
-              children: const [
-                AccountGuestView(),
-                SizedBox(height: 14),
-                // AccountOthersSection(),
-                SizedBox(height: 24),
-              ],
+            body: RefreshIndicator(
+              onRefresh: context.read<AuthSessionCubit>().checkSession,
+              child: ListView(
+                padding: EdgeInsets.zero,
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  AccountGuestView(),
+                  SizedBox(height: 14),
+                  // AccountOthersSection(),
+                  SizedBox(height: 24),
+                ],
+              ),
             ),
           );
         },

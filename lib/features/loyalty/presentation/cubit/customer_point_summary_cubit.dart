@@ -47,7 +47,7 @@ class CustomerPointSummaryCubit extends Cubit<CustomerPointSummaryState> {
     bool forceRefresh = false,
   }) async {
     final version = ++_requestVersion;
-    if (scope == null || _repository == null) {
+    if (scope == null || !scope.isBranch || _repository == null) {
       emit(const CustomerPointSummaryState());
       return;
     }
@@ -67,19 +67,17 @@ class CustomerPointSummaryCubit extends Cubit<CustomerPointSummaryState> {
       );
     }
     try {
-      final snapshot = await _repository.getSnapshot(
+      final balance = await _repository.getBalance(
         scope,
         forceRefresh: forceRefresh,
       );
       if (version != _requestVersion || isClosed) return;
       _emitBalance(
-        snapshot.balance,
+        balance,
         gpid: scope.gpid,
         bcid: scope.branchCustomerCode ?? scope.bcid?.toString(),
         scopeIdentity: scope.identity,
-        periodName: snapshot.ledger.periodName,
-        calculationId: snapshot.ledger.calculationId,
-        isDemo: snapshot.isDemo,
+        isDemo: _repository.isDemo,
       );
     } catch (_) {
       if (version != _requestVersion || isClosed) return;

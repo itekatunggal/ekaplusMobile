@@ -1,50 +1,68 @@
-import 'package:ekaplus_ekatunggal/core/data/dummy_json_loader.dart';
+import 'dart:convert';
+
+import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
+import 'package:ekaplus_ekatunggal/core/network/http_request_handler.dart';
+import 'package:ekaplus_ekatunggal/core/network/network_exceptions.dart';
+import 'package:ekaplus_ekatunggal/core/utils/session_manager.dart';
 import 'package:ekaplus_ekatunggal/features/member/data/repositories/customer_context_resolver.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/repositories/customer_context_repository.dart';
+import 'package:http/http.dart' as http;
 
-/// Repository customer context yang dipakai aplikasi.
-///
-/// Loader default membaca kontrak JSON lokal. Saat endpoint backend tersedia,
-/// ganti loader ini dengan pemanggilan API yang mengembalikan envelope serupa.
 class CustomerContextRepositoryImpl implements CustomerContextRepository {
-  CustomerContextRepositoryImpl({
-    required this.profile,
-    Future<Map<String, dynamic>> Function()? responseLoader,
-  }) : _responseLoader = responseLoader ?? _loadLocalResponse;
+  CustomerContextRepositoryImpl({required this.client});
 
-  final String profile;
-  final Future<Map<String, dynamic>> Function() _responseLoader;
-
-  static Future<Map<String, dynamic>> _loadLocalResponse() =>
-      DummyJsonLoader.object('customer_context.json');
+  final http.Client client;
 
   @override
   bool get isDemo => false;
 
   @override
-  String get dataMode => 'customer-context:$profile';
+  String get dataMode => 'customer-context:api';
 
   @override
   Future<CustomerContextResult> load() async {
-    final envelope = await _responseLoader();
-    final data = Map<String, dynamic>.from(envelope['data'] as Map);
-    final profiles = Map<String, dynamic>.from(data['profiles'] as Map);
-    final selected = profiles[profile] ?? profiles[data['default_profile']];
-    if (selected is! Map) {
-      throw FormatException('Profil customer context tidak valid: $profile');
+    final uri = Uri.parse(
+      '${ApiConfig.baseUrl}/api/resource/member_of/method/memberofusertreeme',
+    );
+
+    Future<http.Response> request() async {
+      final token = await SessionManager.getToken();
+      if (token == null || token.isEmpty) throw const UnauthorizedException();
+      return client.post(
+        uri,
+        headers: {...ApiConfig.headers, 'Authorization': 'Bearer $token'},
+        body: '{}',
+      );
     }
-    final profileData = Map<String, dynamic>.from(selected);
-    final groups = (data['group_parents'] as List)
-        .map((row) => Map<String, dynamic>.from(row as Map))
-        .toList(growable: false);
-    final memberships = (profileData['member_of'] as List? ?? const [])
-        .map((row) => Map<String, dynamic>.from(row as Map))
-        .toList(growable: false);
+
+    final response = await HttpRequestHandler.send(
+      request,
+      retryOnUnauthorized: () async {
+        if (!await SessionManager.refreshToken()) {
+          throw const UnauthorizedException();
+        }
+        return request();
+      },
+      defaultServerMessage: 'Gagal memuat perusahaan aktif',
+    );
+    final envelope = jsonDecode(utf8.decode(response.bodyBytes));
+    if (envelope is! Map<String, dynamic>) {
+      throw const FormatException('Respons perusahaan aktif tidak valid');
+    }
+    if (envelope['status'] != 'success') {
+      throw ServerException(
+        message:
+            envelope['message']?.toString() ?? 'Gagal memuat perusahaan aktif',
+        code: envelope['code']?.toString(),
+      );
+    }
+    final data = envelope['data'];
+    if (data is! Map<String, dynamic> || data['items'] is! List) {
+      throw const FormatException('Daftar perusahaan aktif tidak valid');
+    }
+
     return CustomerContextResult(
-      contexts: CustomerContextResolver.resolve(
-        groups: groups,
-        memberships: memberships,
-      ),
+      contexts: CustomerContextResolver.resolve(data['items'] as List),
       companies: const [],
     );
   }

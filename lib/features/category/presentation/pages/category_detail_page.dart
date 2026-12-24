@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -48,6 +49,7 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
 
   @override
   void dispose() {
+    _pBloc.close();
     _scrollController.dispose();
     super.dispose();
   }
@@ -69,7 +71,7 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
     final max = _scrollController.position.maxScrollExtent;
     final current = _scrollController.offset;
 
-    if (current >= max * 0.9) {
+    if (max > 0 && current >= max * 0.9) {
       setState(() => _isLoadingMore = true);
       _pBloc.add(const ProductEventLoadNextPage());
     }
@@ -125,93 +127,106 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
 
-            return CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                _buildAppBar(),
-                BlocBuilder<ProductBloc, ProductState>(
-                  bloc: _pBloc,
-                  builder: (context, state) {
-                    if (state is ProductListLoading || state is ProductError) {
-                      // Show loading for both loading and error states
-                      // Dialog will handle connectivity notification
-                      return const SliverFillRemaining(
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-
-                    if (state is ProductListLoaded) {
-                      if (state.products.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: () => refreshBloc(
+                _pBloc.stream,
+                _loadProducts,
+                (state) => state is ProductListLoaded || state is ProductError,
+              ),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                controller: _scrollController,
+                slivers: [
+                  _buildAppBar(),
+                  BlocBuilder<ProductBloc, ProductState>(
+                    bloc: _pBloc,
+                    builder: (context, state) {
+                      if (state is ProductError) {
                         return SliverFillRemaining(
-                          child: Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.inventory_2_outlined,
-                                  size: 80,
-                                  color: Colors.grey[400],
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Belum ada produk',
-                                  style: TextStyle(color: Colors.grey[600]),
-                                ),
-                              ],
+                          child: Center(child: Text(state.message)),
+                        );
+                      }
+                      if (state is ProductListLoading) {
+                        return const SliverFillRemaining(
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+
+                      if (state is ProductListLoaded) {
+                        if (state.products.isEmpty) {
+                          return SliverFillRemaining(
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.inventory_2_outlined,
+                                    size: 80,
+                                    color: Colors.grey[400],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Belum ada produk',
+                                    style: TextStyle(color: Colors.grey[600]),
+                                  ),
+                                ],
+                              ),
                             ),
+                          );
+                        }
+
+                        return SliverPadding(
+                          padding: _padding(width),
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: _crossAxisCount(width),
+                                  childAspectRatio: _aspectRatio(width),
+                                  crossAxisSpacing: _spacing(width),
+                                  mainAxisSpacing: _spacing(width),
+                                ),
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
+                              final product = state.products[index];
+                              return ProductCard(
+                                product: product,
+                                onTap: () {
+                                  context.pushNamed(
+                                    'productDetail',
+                                    pathParameters: {
+                                      'id': product.id.toString(),
+                                    },
+                                  );
+                                },
+                              );
+                            }, childCount: state.products.length),
                           ),
                         );
                       }
 
-                      return SliverPadding(
-                        padding: _padding(width),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: _crossAxisCount(width),
-                                childAspectRatio: _aspectRatio(width),
-                                crossAxisSpacing: _spacing(width),
-                                mainAxisSpacing: _spacing(width),
-                              ),
-                          delegate: SliverChildBuilderDelegate((
-                            context,
-                            index,
-                          ) {
-                            final product = state.products[index];
-                            return ProductCard(
-                              product: product,
-                              onTap: () {
-                                context.pushNamed(
-                                  'productDetail',
-                                  pathParameters: {'id': product.id.toString()},
-                                );
-                              },
-                            );
-                          }, childCount: state.products.length),
-                        ),
-                      );
-                    }
-
-                    return const SliverToBoxAdapter();
-                  },
-                ),
-                BlocBuilder<ProductBloc, ProductState>(
-                  bloc: _pBloc,
-                  builder: (context, state) {
-                    if (state is ProductListLoaded && state.isLoadingMore) {
-                      return const SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                      return const SliverToBoxAdapter();
+                    },
+                  ),
+                  BlocBuilder<ProductBloc, ProductState>(
+                    bloc: _pBloc,
+                    builder: (context, state) {
+                      if (state is ProductListLoaded && state.isLoadingMore) {
+                        return const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
                           ),
-                        ),
-                      );
-                    }
-                    return const SliverToBoxAdapter();
-                  },
-                ),
-              ],
+                        );
+                      }
+                      return const SliverToBoxAdapter();
+                    },
+                  ),
+                ],
+              ),
             );
           },
         ),

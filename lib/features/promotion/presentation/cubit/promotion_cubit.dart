@@ -1,54 +1,80 @@
+import 'dart:async';
+
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
+import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/domain/entities/promotion.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/domain/repositories/promotion_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-enum PromotionStatus { initial, loading, ready, error }
+enum PromotionStatus { loading, noCompany, ready, error }
 
 class PromotionState extends Equatable {
   const PromotionState({
-    this.status = PromotionStatus.initial,
+    this.status = PromotionStatus.loading,
     this.items = const [],
-    this.query = '',
-    this.branchId,
-    this.message,
+    this.scopeIdentity,
   });
   final PromotionStatus status;
   final List<Promotion> items;
-  final String query;
-  final int? branchId;
-  final String? message;
+  final String? scopeIdentity;
   @override
-  List<Object?> get props => [status, items, query, branchId, message];
+  List<Object?> get props => [status, items, scopeIdentity];
 }
 
 class PromotionCubit extends Cubit<PromotionState> {
-  PromotionCubit(this._repository) : super(const PromotionState());
+  PromotionCubit(this._repository, this._companyCubit)
+    : super(const PromotionState()) {
+    _subscription = _companyCubit.stream.listen(_syncCompany);
+    _syncCompany(_companyCubit.state);
+  }
+
   final PromotionRepository _repository;
+  final ActiveCompanyCubit _companyCubit;
+  late final StreamSubscription<ActiveCompanyState> _subscription;
   int _version = 0;
 
-  Future<void> load({int? branchId, String query = ''}) async {
+  void _syncCompany(ActiveCompanyState companyState) {
+    final scope = _scopeFrom(companyState);
+    if (scope != null) {
+      if (scope.identity != state.scopeIdentity) unawaited(_load(scope));
+      return;
+    }
+    ++_version;
+    emit(
+      PromotionState(
+        status: companyState is ActiveCompanyLoading
+            ? PromotionStatus.loading
+            : PromotionStatus.noCompany,
+      ),
+    );
+  }
+
+  CustomerContext? _scopeFrom(ActiveCompanyState companyState) =>
+      companyState is ActiveCompanyReady ? companyState.activeContext : null;
+
+  Future<void> load() async {
+    final scope = _scopeFrom(_companyCubit.state);
+    if (scope != null) await _load(scope);
+  }
+
+  Future<void> _load(CustomerContext scope) async {
     final version = ++_version;
     emit(
       PromotionState(
         status: PromotionStatus.loading,
-        items: state.items,
-        query: query,
-        branchId: branchId,
+        items: state.scopeIdentity == scope.identity ? state.items : const [],
+        scopeIdentity: scope.identity,
       ),
     );
     try {
-      final items = await _repository.getPromotions(
-        branchId: branchId,
-        query: query,
-      );
+      final items = await _repository.getPromotions(scope: scope);
       if (version != _version || isClosed) return;
       emit(
         PromotionState(
           status: PromotionStatus.ready,
           items: items,
-          query: query,
-          branchId: branchId,
+          scopeIdentity: scope.identity,
         ),
       );
     } catch (_) {
@@ -56,11 +82,16 @@ class PromotionCubit extends Cubit<PromotionState> {
       emit(
         PromotionState(
           status: PromotionStatus.error,
-          query: query,
-          branchId: branchId,
-          message: 'Promo belum dapat dimuat',
+          scopeIdentity: scope.identity,
         ),
       );
     }
+  }
+
+  @override
+  Future<void> close() async {
+    ++_version;
+    await _subscription.cancel();
+    await super.close();
   }
 }

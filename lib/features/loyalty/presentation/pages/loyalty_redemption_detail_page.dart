@@ -1,3 +1,5 @@
+import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/loyalty_point_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/loyalty_widgets.dart';
@@ -7,9 +9,27 @@ class LoyaltyRedemptionDetailPage extends StatelessWidget {
   const LoyaltyRedemptionDetailPage({super.key, required this.item});
   final LoyaltyRedemption item;
   @override
-  Widget build(BuildContext context) => CustomHeaderScaffold(
+  Widget build(BuildContext context) {
+    final cubit = context.read<LoyaltyPointCubit?>();
+    if (cubit == null || cubit.state.bcid.isEmpty) return _content(item);
+    return BlocBuilder<LoyaltyPointCubit, LoyaltyPointState>(
+      bloc: cubit,
+      builder: (_, state) {
+        final latest = state.history
+            .where((entry) => entry.id == item.id)
+            .firstOrNull;
+        return RefreshIndicator(
+          onRefresh: () => cubit.loadHistory(keepPages: true),
+          child: _content(latest ?? item),
+        );
+      },
+    );
+  }
+
+  Widget _content(LoyaltyRedemption item) => CustomHeaderScaffold(
     title: 'Detail Penukaran',
     body: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
       children: [
         Container(
