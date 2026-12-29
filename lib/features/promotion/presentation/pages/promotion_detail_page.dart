@@ -1229,6 +1229,7 @@ class _DiscountSimulatorState extends State<_DiscountSimulator> {
               'Setelah diskon: ${_rupiah(amount - discount)}',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: _accent(context),
+                fontSize: 14,
               ),
             ),
             if (!eligible && amount < minimum) ...[

@@ -1,12 +1,12 @@
+import '../../fixture.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_item_detail_model.dart';
-import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('parses the sales order overview response including details', (
     tester,
   ) async {
-    final data = await SalesOrderService().loadOverview();
+    final data = await fixtureService().loadOverview(fixtureScope);
     final order = data.orders.first;
     final detail = order.toDetailMap();
     final items = (detail['items'] as List).cast<Map<String, dynamic>>();

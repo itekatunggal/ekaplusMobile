@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:ekaplus_ekatunggal/core/network/network_exceptions.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_balance_card.dart';
@@ -7,20 +9,31 @@ import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_cont
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_model.dart';
-import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_service.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/customer_transactions.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/sales_order_detail_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:ekaplus_ekatunggal/features/customer/presentation/widgets/transaction_overview_widgets.dart';
 
 const _salesOrderStatusLabels = <String, String>{
+  'To Deliver and Bill': 'Pengiriman & Tagihan',
+  'To Deliver': 'Menunggu Pengiriman',
+  'To Bill': 'Menunggu Tagihan',
+  'Completed': 'Selesai',
+  'Closed': 'Ditutup',
   'partially_delivered': 'Terkirim Sebagian',
   'not_delivered': 'Belum Terkirim',
   'delivered': 'Sudah Terkirim',
 };
 
 class SalesOrderSummaryPage extends StatefulWidget {
-  const SalesOrderSummaryPage({super.key});
+  const SalesOrderSummaryPage({
+    super.key,
+    this.service = const CustomerTransactions(),
+  });
+  final CustomerTransactions service;
 
   @override
   State<SalesOrderSummaryPage> createState() => _SalesOrderSummaryPageState();
@@ -30,109 +43,206 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
   static const _pageBackground = Color(0xFFF6F7F9);
   static const _allFilter = '__all__';
 
-  final _service = SalesOrderService();
-  SalesOrderOverviewData? _data;
-  String? _selectedBranch;
   String? _selectedStatus;
-  String? _error;
-  bool _loading = true;
+  late final StreamSubscription<ActiveCompanyState> _subscription;
+  CustomerContext? scope;
+  SalesOrderOverviewData? data;
+  bool loading = false;
+  String? error;
+  int _version = 0;
+  final _scroll = ScrollController();
+  late DateTime _queryDate;
+  int _page = 1;
+  bool _loadingMore = false;
+  bool _nextPageFailed = false;
+  final _branches = <int, String>{};
+  Set<int> _selected = {};
+  String get branchLabel => _selected.isEmpty
+      ? 'Semua Cabang'
+      : _selected.map((id) => _branches[id] ?? 'Cabang $id').join(', ');
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _scroll.addListener(_onScroll);
+    final cubit = context.read<ActiveCompanyCubit>();
+    _subscription = cubit.stream.listen(_changed);
+    _changed(cubit.state);
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _subscription.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _changed(ActiveCompanyState state) {
+    scope = state is ActiveCompanyReady ? state.activeContext : null;
+    _branches.clear();
+    _selected = {};
+    _selectedStatus = null;
+    load();
+  }
+
+  Future<void> load() async {
+    final version = ++_version;
+    _queryDate = DateTime.now();
+    final customer = scope;
+    final cubit = context.read<ActiveCompanyCubit>();
     setState(() {
-      _loading = true;
-      _error = null;
+      data = null;
+      _page = 1;
+      _loadingMore = false;
+      _nextPageFailed = false;
+      loading = customer != null;
+      error = cubit.state is ActiveCompanyError
+          ? 'Perusahaan aktif gagal dimuat.'
+          : null;
     });
+    if (customer == null) return;
     try {
-      final data = await _service.loadOverview();
-      if (!mounted) return;
+      final result = await widget.service.loadOrderPage(
+        customer,
+        today: _queryDate,
+        page: 1,
+        branches: _selected,
+        cancelled: () => !mounted || version != _version,
+      );
+      if (!mounted || version != _version) return;
+      if (_selected.isEmpty) _branches.clear();
+      _branches.addAll(result.branches);
       setState(() {
-        _data = data;
-        _loading = false;
+        data = result;
+        loading = false;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } catch (failure) {
+      if (!mounted || version != _version) return;
+      final message = switch (failure) {
+        UnauthorizedException() =>
+          'Sesi login berakhir. Silakan masuk kembali.',
+        NetworkException() => 'Periksa koneksi internet Anda, lalu coba lagi.',
+        TimeoutException() =>
+          'Server terlalu lama merespons. Silakan coba lagi.',
+        ServerException(statusCode: 403) =>
+          'Akun Anda tidak memiliki akses ke pesanan perusahaan ini.',
+        ServerException(:final statusCode) =>
+          'Server gagal memuat pesanan (HTTP ${statusCode ?? '-'}).',
+        FormatException(:final message) => message,
+        _ => 'Data transaksi belum dapat dimuat.',
+      };
+      if (kDebugMode) {
+        debugPrint('Rincian Pesanan (${customer.refType.name}): $message');
+      }
       setState(() {
-        _loading = false;
-        _error = 'Data pesanan belum dapat dimuat.';
+        loading = false;
+        error = message;
       });
     }
   }
 
-  List<SalesOrder> _scopeOrders(CustomerContext? scope) {
-    if (scope == null) return const [];
-    return (_data?.orders ?? const [])
-        .where(
-          (order) => switch (scope.refType) {
-            CustomerScopeType.gpid => order.gpid == scope.refId,
-            CustomerScopeType.gcid => order.companyId == scope.refId,
-            CustomerScopeType.bcid => order.bcid == scope.refId,
-          },
-        )
-        .toList(growable: false);
+  void _onScroll() {
+    if (_scroll.position.extentAfter < 300 && !_nextPageFailed) {
+      unawaited(_loadMore());
+    }
   }
 
-  List<String> _branches(CustomerContext? scope) {
-    final values = _scopeOrders(
-      scope,
-    ).map((order) => order.branch).toSet().toList();
-    values.sort();
-    return values;
-  }
-
-  List<SalesOrder> _visibleOrders(CustomerContext? scope) => _scopeOrders(scope)
-      .where(
-        (order) =>
-            (_selectedBranch == null || order.branch == _selectedBranch) &&
-            (_selectedStatus == null || order.status == _selectedStatus),
-      )
-      .toList(growable: false);
-
-  Future<void> _pickCompany() async {
-    final cubit = context.read<ActiveCompanyCubit>();
-    final before = cubit.state is ActiveCompanyReady
-        ? (cubit.state as ActiveCompanyReady).activeContext?.identity
-        : null;
-    await showCompanyPickerDialog(context);
-    if (!mounted) return;
-    final after = cubit.state is ActiveCompanyReady
-        ? (cubit.state as ActiveCompanyReady).activeContext?.identity
-        : null;
-    if (before == after) return;
+  Future<void> _loadMore() async {
+    final current = data;
+    final customer = scope;
+    if (customer == null ||
+        current == null ||
+        !current.hasNext ||
+        _loadingMore) {
+      return;
+    }
+    final version = _version;
+    final nextPage = _page + 1;
     setState(() {
-      _selectedBranch = null;
-      _selectedStatus = null;
+      _loadingMore = true;
+      _nextPageFailed = false;
     });
+    try {
+      final result = await widget.service.loadOrderPage(
+        customer,
+        today: _queryDate,
+        page: nextPage,
+        branches: _selected,
+        cancelled: () => !mounted || version != _version,
+      );
+      if (!mounted || version != _version) return;
+      final orders = {
+        for (final order in current.orders)
+          (order.branchId, order.transactionNo): order,
+      };
+      for (final order in result.orders) {
+        orders.putIfAbsent((order.branchId, order.transactionNo), () => order);
+      }
+      _branches.addAll(result.branches);
+      setState(() {
+        _page = nextPage;
+        _loadingMore = false;
+        data = SalesOrderOverviewData(
+          orders: orders.values.toList(growable: false),
+          branches: _branches,
+          grandTotal: current.grandTotal,
+          partial: current.partial || result.partial,
+          hasNext: result.hasNext,
+        );
+      });
+    } catch (_) {
+      if (!mounted || version != _version) return;
+      setState(() {
+        _loadingMore = false;
+        _nextPageFailed = true;
+      });
+    }
   }
 
-  Future<void> _pickBranch(CustomerContext? scope) async {
-    final selected = await _showPicker<String>(
-      title: 'Pilih Cabang',
-      values: <String>[_allFilter, ..._branches(scope)],
-      selected: _selectedBranch ?? _allFilter,
-      label: (branch) => branch == _allFilter ? 'Semua Cabang' : branch,
+  Future<void> retry() =>
+      context.read<ActiveCompanyCubit>().state is ActiveCompanyError
+      ? context.read<ActiveCompanyCubit>().refreshCompanies()
+      : load();
+
+  Future<void> pickCompany() async {
+    await showCompanyPickerDialog(context);
+  }
+
+  Future<void> pickBranch() async {
+    final version = _version;
+    final result = await showTransactionBranchPicker(
+      context,
+      branches: _branches,
+      selected: _selected,
     );
-    if (!mounted || selected == null) return;
-    final value = selected == _allFilter ? null : selected;
-    if (value == _selectedBranch) return;
-    setState(() => _selectedBranch = value);
+    if (!mounted || version != _version || result == null) return;
+    await _applyBranches(result);
+  }
+
+  Future<void> _applyBranches(Set<int> selected) async {
+    if (setEquals(_selected, selected)) return;
+    _selected = selected;
+    _selectedStatus = null;
+    await load();
   }
 
   Future<void> _pickStatus() async {
+    final version = _version;
     final selected = await _showPicker<String>(
       title: 'Pilih Status',
-      values: <String>[_allFilter, ..._salesOrderStatusLabels.keys],
+      values: <String>[
+        _allFilter,
+        ...{
+          if (data!.hasNext) ...CustomerTransactionType.salesOrder.statuses,
+          ...data!.orders.map((order) => order.status),
+        },
+      ],
       selected: _selectedStatus ?? _allFilter,
       label: (status) => status == _allFilter
           ? 'Semua Status'
           : _salesOrderStatusLabels[status] ?? status,
     );
-    if (!mounted || selected == null) return;
+    if (!mounted || version != _version || selected == null) return;
     final value = selected == _allFilter ? null : selected;
     if (value == _selectedStatus) return;
     setState(() => _selectedStatus = value);
@@ -212,10 +322,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
 
   @override
   Widget build(BuildContext context) {
-    final companyState = context.watch<ActiveCompanyCubit>().state;
-    final scope = companyState is ActiveCompanyReady
-        ? companyState.activeContext
-        : null;
+    final companyState = context.read<ActiveCompanyCubit>().state;
     return CustomHeaderScaffold(
       title: 'Rincian Pesanan',
       showBackButton: true,
@@ -232,99 +339,154 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
   }
 
   Widget _buildBody(CustomerContext? scope, ActiveCompanyState companyState) {
-    if (_loading || companyState is ActiveCompanyLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryColor),
-      );
+    if (loading || companyState is ActiveCompanyLoading) {
+      return const CustomerTransactionsLoading(label: 'Memuat pesanan');
     }
-    if (_error != null) {
-      return RefreshIndicator(
-        onRefresh: _load,
+    if (error != null) {
+      return RefreshIndicator.noSpinner(
+        onRefresh: retry,
         child: RefreshViewport(
           child: _MessageState(
             icon: Icons.cloud_off_rounded,
             title: 'Pesanan belum dapat dimuat',
-            message: _error!,
+            message: error!,
             actionLabel: 'Coba Lagi',
-            onAction: _load,
+            onAction: retry,
           ),
         ),
       );
     }
     if (scope == null) {
-      return RefreshIndicator(
-        onRefresh: _load,
+      return RefreshIndicator.noSpinner(
+        onRefresh: retry,
         child: RefreshViewport(
           child: _MessageState(
             icon: Icons.business_outlined,
             title: 'Perusahaan belum dipilih',
             message: 'Pilih perusahaan aktif untuk melihat rincian pesanan.',
             actionLabel: 'Pilih Perusahaan',
-            onAction: _pickCompany,
+            onAction: pickCompany,
           ),
         ),
       );
     }
 
-    final orders = _visibleOrders(scope);
-    final total = orders.fold<double>(
-      0,
-      (value, order) => value + order.grandTotal,
+    final orders = data!.orders
+        .where(
+          (order) => _selectedStatus == null || order.status == _selectedStatus,
+        )
+        .toList();
+    final total = _selectedStatus == null
+        ? data!.grandTotal
+        : orders.fold<double>(0, (value, order) => value + order.grandTotal);
+    final hasNext = data!.hasNext;
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CompanyCard(scope: scope, onChange: pickCompany),
+        if (data!.partial)
+          const Text('Sebagian cabang belum mengirim data pesanan.'),
+        const SizedBox(height: 14),
+        _TotalCard(
+          total: total,
+          label: _selectedStatus != null && data!.hasNext
+              ? 'TOTAL STATUS YANG DIMUAT'
+              : 'TOTAL PESANAN',
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _FilterField(
+                key: const ValueKey('sales-order-branch-filter'),
+                label: 'Cabang',
+                value: branchLabel,
+                overflowValue: _selected.isEmpty
+                    ? null
+                    : '${_selected.length} cabang..',
+                onTap: pickBranch,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _FilterField(
+                label: 'Status',
+                value: _selectedStatus == null
+                    ? 'Semua Status'
+                    : _salesOrderStatusLabels[_selectedStatus] ??
+                          _selectedStatus!,
+                onTap: _pickStatus,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text('Pesanan Anda', style: _textStyle(13, FontWeight.w700)),
+        const SizedBox(height: 8),
+      ],
     );
-    return RefreshIndicator(
-      color: AppColors.primaryColor,
-      onRefresh: _load,
-      child: ListView(
+    final showEmpty = orders.isEmpty && !hasNext;
+    return RefreshIndicator.noSpinner(
+      onRefresh: retry,
+      child: ListView.builder(
+        controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 28),
-        children: [
-          _CompanyCard(scope: scope, onChange: _pickCompany),
-          const SizedBox(height: 14),
-          _TotalCard(total: total),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _FilterField(
-                  label: 'Cabang',
-                  value: _selectedBranch ?? 'Semua Cabang',
-                  onTap: () => _pickBranch(scope),
-                ),
+        itemCount: 1 + orders.length + (hasNext || showEmpty ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == 0) return header;
+          if (showEmpty) return const _InlineEmptyState();
+          if (index <= orders.length) {
+            final order = orders[index - 1];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _OrderCard(order: order, onTap: () => _openDetail(order)),
+            );
+          }
+          if (_loadingMore) {
+            return const TransactionNextPageLoading(
+              label: 'Memuat pesanan berikutnya',
+              height: 84,
+            );
+          }
+          return Center(
+            child: TextButton(
+              onPressed: _loadMore,
+              child: Text(
+                _nextPageFailed ? 'Coba Lagi' : 'Muat Pesanan Berikutnya',
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _FilterField(
-                  label: 'Status',
-                  value: _selectedStatus == null
-                      ? 'Semua Status'
-                      : _salesOrderStatusLabels[_selectedStatus]!,
-                  onTap: _pickStatus,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text('Pesanan Anda', style: _textStyle(13, FontWeight.w700)),
-          const SizedBox(height: 8),
-          if (orders.isEmpty)
-            const _InlineEmptyState()
-          else
-            for (var index = 0; index < orders.length; index++) ...[
-              _OrderCard(
-                order: orders[index],
-                onTap: () => _openDetail(orders[index]),
-              ),
-              if (index != orders.length - 1) const SizedBox(height: 10),
-            ],
-        ],
+            ),
+          );
+        },
       ),
     );
   }
 
   void _openDetail(SalesOrder order) {
+    final customer = scope;
+    if (customer == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SalesOrderDetailPage(salesOrder: order.toDetailMap()),
+        builder: (_) => SalesOrderDetailPage(
+          salesOrder: order.toDetailMap(),
+          reload: () async {
+            if (!mounted || scope != customer) {
+              throw StateError('Perusahaan berubah');
+            }
+            final result = await widget.service.loadOverview(
+              customer,
+              branches: {order.branchId},
+              cancelled: () => !mounted || scope != customer,
+            );
+            return result.orders
+                .singleWhere(
+                  (item) =>
+                      item.transactionNo == order.transactionNo &&
+                      item.branchId == order.branchId,
+                )
+                .toDetailMap();
+          },
+        ),
       ),
     );
   }
@@ -403,15 +565,16 @@ class _CompanyCard extends StatelessWidget {
 }
 
 class _TotalCard extends StatelessWidget {
-  const _TotalCard({required this.total});
+  const _TotalCard({required this.total, required this.label});
 
   final double total;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final value = _rupiah(total);
     return AppBalanceCard(
-      label: 'TOTAL PESANAN',
+      label: label,
       value: value,
       semanticLabel: 'Total pesanan, $value',
       size: AppBalanceCardSize.compact,
@@ -421,17 +584,21 @@ class _TotalCard extends StatelessWidget {
 
 class _FilterField extends StatelessWidget {
   const _FilterField({
+    super.key,
     required this.label,
     required this.value,
+    this.overflowValue,
     required this.onTap,
   });
 
   final String label;
   final String value;
+  final String? overflowValue;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final valueStyle = _textStyle(10, FontWeight.w600, AppColors.primaryColor);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -453,15 +620,10 @@ class _FilterField extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _textStyle(
-                          10,
-                          FontWeight.w600,
-                          AppColors.primaryColor,
-                        ),
+                      child: TransactionFilterValue(
+                        value: value,
+                        overflowValue: overflowValue,
+                        style: valueStyle,
                       ),
                     ),
                     const Icon(
@@ -689,7 +851,7 @@ class _MessageState extends StatelessWidget {
 
 ({Color background, Color foreground}) _statusColors(String status) {
   return switch (status) {
-    'delivered' => (
+    'Completed' || 'delivered' => (
       background: const Color(0xFFECFDF5),
       foreground: const Color(0xFF059669),
     ),

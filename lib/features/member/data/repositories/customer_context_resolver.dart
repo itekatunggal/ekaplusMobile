@@ -21,6 +21,7 @@ abstract final class CustomerContextResolver {
       throw const FormatException('Item perusahaan aktif tidak valid');
     }
     final type = switch (item['level']) {
+      'nbid' => CustomerScopeType.nbid,
       'gpid' => CustomerScopeType.gpid,
       'gcid' => CustomerScopeType.gcid,
       'bcid' => CustomerScopeType.bcid,

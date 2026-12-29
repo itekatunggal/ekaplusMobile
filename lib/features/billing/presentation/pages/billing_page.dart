@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:ekaplus_ekatunggal/core/network/network_exceptions.dart';
+import 'package:ekaplus_ekatunggal/features/customer/presentation/widgets/transaction_overview_widgets.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_balance_card.dart';
@@ -14,7 +18,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 class BillingPage extends StatefulWidget {
-  const BillingPage({super.key});
+  const BillingPage({super.key, this.service = const BillingService()});
+
+  final BillingService service;
 
   @override
   State<BillingPage> createState() => _BillingPageState();
@@ -22,106 +28,186 @@ class BillingPage extends StatefulWidget {
 
 class _BillingPageState extends State<BillingPage> {
   static const _background = Color(0xFFF6F7F9);
-  final _service = BillingService();
+  late final StreamSubscription<ActiveCompanyState> _subscription;
+  CustomerContext? _scope;
   BillingOverviewData? _data;
-  String? _selectedBranchCode;
+  final _branches = <int, String>{};
+  Set<int> _selected = {};
   String? _error;
-  bool _loading = true;
+  bool _loading = false;
+  int _version = 0;
+  final _scroll = ScrollController();
+  late DateTime _queryDate;
+  int _page = 1;
+  bool _loadingMore = false;
+  bool _nextPageFailed = false;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
+    final cubit = context.read<ActiveCompanyCubit>();
+    _subscription = cubit.stream.listen(_changed);
+    _changed(cubit.state);
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _changed(ActiveCompanyState state) {
+    _scope = state is ActiveCompanyReady ? state.activeContext : null;
+    _branches.clear();
+    _selected = {};
     _load();
   }
 
   Future<void> _load() async {
+    final version = ++_version;
+    _queryDate = DateTime.now();
+    final scope = _scope;
+    final companyState = context.read<ActiveCompanyCubit>().state;
     setState(() {
-      _loading = true;
-      _error = null;
+      _data = null;
+      _page = 1;
+      _loadingMore = false;
+      _nextPageFailed = false;
+      _loading = scope != null;
+      _error = companyState is ActiveCompanyError
+          ? 'Perusahaan aktif gagal dimuat.'
+          : null;
     });
+    if (scope == null) return;
     try {
-      final result = await _service.loadOverview();
-      if (!mounted) return;
+      final result = await widget.service.loadPage(
+        scope,
+        today: _queryDate,
+        page: 1,
+        branches: _selected,
+        cancelled: () => !mounted || version != _version,
+      );
+      if (!mounted || version != _version) return;
+      if (_selected.isEmpty) _branches.clear();
+      _branches.addAll(result.branches);
       setState(() {
         _data = result;
         _loading = false;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } catch (failure) {
+      if (!mounted || version != _version) return;
       setState(() {
         _loading = false;
-        _error = 'Data tagihan belum dapat dimuat.';
+        _error = switch (failure) {
+          UnauthorizedException() =>
+            'Sesi login berakhir. Silakan masuk kembali.',
+          NetworkException() =>
+            'Periksa koneksi internet Anda, lalu coba lagi.',
+          TimeoutException() =>
+            'Server terlalu lama merespons. Silakan coba lagi.',
+          ServerException(statusCode: 403) =>
+            'Akun Anda tidak memiliki akses ke tagihan perusahaan ini.',
+          ServerException(:final statusCode) =>
+            'Server gagal memuat tagihan (HTTP ${statusCode ?? '-'}).',
+          FormatException(:final message) => message,
+          _ => 'Data tagihan belum dapat dimuat.',
+        };
       });
     }
   }
 
-  List<BillingInvoice> _scopeInvoices(CustomerContext? scope) {
-    if (scope == null) return const [];
-    return (_data?.invoices ?? const [])
-        .where(
-          (invoice) => switch (scope.refType) {
-            CustomerScopeType.gpid => invoice.gpid == scope.refId,
-            CustomerScopeType.gcid => invoice.companyId == scope.refId,
-            CustomerScopeType.bcid => invoice.bcid == scope.refId,
-          },
-        )
-        .toList(growable: false)
-      ..sort(
-        (a, b) => (a.dueDate ?? DateTime(2100)).compareTo(
-          b.dueDate ?? DateTime(2100),
-        ),
-      );
+  void _onScroll() {
+    if (_scroll.position.extentAfter < 300 && !_nextPageFailed) {
+      unawaited(_loadMore());
+    }
   }
 
-  List<BillingInvoice> _visibleInvoices(CustomerContext? scope) {
-    return _scopeInvoices(scope)
-        .where(
-          (invoice) =>
-              _selectedBranchCode == null ||
-              invoice.branchCode == _selectedBranchCode,
-        )
-        .toList(growable: false);
+  Future<void> _loadMore() async {
+    final current = _data;
+    final customer = _scope;
+    if (customer == null ||
+        current == null ||
+        !current.hasNext ||
+        _loadingMore) {
+      return;
+    }
+    final version = _version;
+    final nextPage = _page + 1;
+    setState(() {
+      _loadingMore = true;
+      _nextPageFailed = false;
+    });
+    try {
+      final result = await widget.service.loadPage(
+        customer,
+        today: _queryDate,
+        page: nextPage,
+        branches: _selected,
+        cancelled: () => !mounted || version != _version,
+      );
+      if (!mounted || version != _version) return;
+      final invoices = {
+        for (final invoice in current.invoices)
+          (invoice.branchId, invoice.transactionNo): invoice,
+      };
+      for (final invoice in result.invoices) {
+        invoices.putIfAbsent((
+          invoice.branchId,
+          invoice.transactionNo,
+        ), () => invoice);
+      }
+      _branches.addAll(result.branches);
+      setState(() {
+        _page = nextPage;
+        _loadingMore = false;
+        _data = BillingOverviewData(
+          asOfDate: current.asOfDate,
+          invoices: invoices.values.toList(growable: false),
+          branches: _branches,
+          partial: current.partial || result.partial,
+          hasNext: result.hasNext,
+        );
+      });
+    } catch (_) {
+      if (!mounted || version != _version) return;
+      setState(() {
+        _loadingMore = false;
+        _nextPageFailed = true;
+      });
+    }
   }
+
+  Future<void> _retry() =>
+      context.read<ActiveCompanyCubit>().state is ActiveCompanyError
+      ? context.read<ActiveCompanyCubit>().refreshCompanies()
+      : _load();
 
   Future<void> _pickCompany() async {
-    final cubit = context.read<ActiveCompanyCubit>();
-    final before = cubit.state is ActiveCompanyReady
-        ? (cubit.state as ActiveCompanyReady).activeContext?.identity
-        : null;
     await showCompanyPickerDialog(context);
-    if (!mounted) return;
-    final after = cubit.state is ActiveCompanyReady
-        ? (cubit.state as ActiveCompanyReady).activeContext?.identity
-        : null;
-    if (before != after) setState(() => _selectedBranchCode = null);
   }
 
-  Future<void> _pickBranch(Map<String, String> branches) async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) =>
-          _BranchPickerSheet(branches: branches, selected: _selectedBranchCode),
+  Future<void> _pickBranch() async {
+    final version = _version;
+    final branches = await showTransactionBranchPicker(
+      context,
+      branches: _branches,
+      selected: _selected,
     );
-    if (!mounted || selected == null) return;
-    setState(
-      () => _selectedBranchCode = selected == _BranchPickerSheet.allValue
-          ? null
-          : selected,
-    );
+    if (!mounted || version != _version || branches == null) return;
+    await _applyBranches(branches);
+  }
+
+  Future<void> _applyBranches(Set<int> branches) async {
+    if (setEquals(branches, _selected)) return;
+    _selected = branches;
+    await _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final companyState = context.watch<ActiveCompanyCubit>().state;
-    final scope = companyState is ActiveCompanyReady
-        ? companyState.activeContext
-        : null;
+    final companyState = context.read<ActiveCompanyCubit>().state;
     return CustomHeaderScaffold(
       title: 'Tagihan Anda',
       showBackButton: true,
@@ -131,7 +217,7 @@ class _BillingPageState extends State<BillingPage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: _buildBody(scope, companyState),
+          child: _buildBody(_scope, companyState),
         ),
       ),
     );
@@ -139,27 +225,28 @@ class _BillingPageState extends State<BillingPage> {
 
   Widget _buildBody(CustomerContext? scope, ActiveCompanyState companyState) {
     if (_loading || companyState is ActiveCompanyLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryColor),
+      return const CustomerTransactionsLoading(
+        label: 'Memuat tagihan',
+        invoice: true,
       );
     }
     if (_error != null) {
-      return RefreshIndicator(
-        onRefresh: _load,
+      return RefreshIndicator.noSpinner(
+        onRefresh: _retry,
         child: RefreshViewport(
           child: _MessageState(
             icon: Icons.cloud_off_rounded,
             title: 'Tagihan belum dapat dimuat',
             message: _error!,
             actionLabel: 'Coba Lagi',
-            onAction: _load,
+            onAction: _retry,
           ),
         ),
       );
     }
     if (scope == null) {
-      return RefreshIndicator(
-        onRefresh: _load,
+      return RefreshIndicator.noSpinner(
+        onRefresh: _retry,
         child: RefreshViewport(
           child: _MessageState(
             icon: Icons.business_outlined,
@@ -172,82 +259,128 @@ class _BillingPageState extends State<BillingPage> {
       );
     }
 
-    final scoped = _scopeInvoices(scope);
-    final invoices = _visibleInvoices(scope);
-    final branches = <String, String>{};
-    for (final invoice in scoped) {
-      branches[invoice.branchCode] = invoice.branchCity;
-    }
-    final total = scoped.fold<double>(
+    final result = _data!;
+    final invoices = result.invoices;
+    final total = invoices.fold<double>(
       0,
       (value, invoice) => value + invoice.outstandingAmount,
     );
-    final overdue = scoped
-        .where((invoice) => _isOverdue(invoice, _data!.asOfDate))
+    final overdue = invoices
+        .where((invoice) => _isOverdue(invoice, result.asOfDate))
         .fold<double>(0, (value, invoice) => value + invoice.outstandingAmount);
-    final dueSoon = scoped
-        .where((invoice) => _isDueSoon(invoice, _data!.asOfDate))
+    final dueSoon = invoices
+        .where((invoice) => _isDueSoon(invoice, result.asOfDate))
         .fold<double>(0, (value, invoice) => value + invoice.outstandingAmount);
-    final settled = scoped.isNotEmpty && total <= 0;
+    final incomplete = result.hasNext || result.partial;
+    final balanceLabel = incomplete ? 'TOTAL TAGIHAN DIMUAT' : 'TOTAL TAGIHAN';
+    final settled =
+        !incomplete &&
+        invoices.isNotEmpty &&
+        invoices.every((invoice) => invoice.isPaid);
 
-    return RefreshIndicator(
-      color: AppColors.primaryColor,
-      onRefresh: _load,
-      child: ListView(
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CompanyCard(scope: scope, onChange: _pickCompany),
+        if (result.partial)
+          const Text(
+            'Sebagian cabang belum mengirim data. Total hanya mencakup tagihan yang dimuat.',
+          ),
+        const SizedBox(height: 10),
+        AppBalanceCard(
+          label: balanceLabel,
+          value: _rupiah(total),
+          semanticLabel: '$balanceLabel ${_rupiah(total)}',
+          tone: settled ? AppBalanceCardTone.success : AppBalanceCardTone.brand,
+          footer: settled
+              ? Text(
+                  'Semua tagihan sudah lunas',
+                  style: _textStyle(
+                    9,
+                    FontWeight.w700,
+                    const Color(0xFF0A5A24),
+                  ),
+                )
+              : _BalanceFooter(overdue: overdue, dueSoon: dueSoon),
+        ),
+        const SizedBox(height: 18),
+        Text('Dokumen Tagihan', style: _textStyle(13, FontWeight.w700)),
+        const SizedBox(height: 9),
+        _BranchFilterField(
+          value: _selected.isEmpty
+              ? 'Semua Cabang'
+              : _selected.map((id) => _branches[id] ?? 'Cabang $id').join(', '),
+          overflowValue: _selected.isEmpty
+              ? null
+              : '${_selected.length} cabang..',
+          onTap: _pickBranch,
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
+    final showEmpty = invoices.isEmpty && !result.hasNext;
+    return RefreshIndicator.noSpinner(
+      onRefresh: _retry,
+      child: ListView.builder(
+        controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 28),
-        children: [
-          _CompanyCard(scope: scope, onChange: _pickCompany),
-          const SizedBox(height: 10),
-          AppBalanceCard(
-            label: 'TOTAL TAGIHAN',
-            value: _rupiah(total),
-            semanticLabel: 'Total tagihan ${_rupiah(total)}',
-            tone: settled
-                ? AppBalanceCardTone.success
-                : AppBalanceCardTone.brand,
-            footer: settled
-                ? Text(
-                    'Semua tagihan sudah lunas',
-                    style: _textStyle(
-                      9,
-                      FontWeight.w700,
-                      const Color(0xFF0A5A24),
-                    ),
-                  )
-                : _BalanceFooter(overdue: overdue, dueSoon: dueSoon),
-          ),
-          const SizedBox(height: 18),
-          Text('Dokumen Tagihan', style: _textStyle(13, FontWeight.w700)),
-          const SizedBox(height: 9),
-          _BranchFilterField(
-            value: _selectedBranchCode == null
-                ? 'Semua Cabang'
-                : branches[_selectedBranchCode] ?? _selectedBranchCode!,
-            onTap: () => _pickBranch(branches),
-          ),
-          const SizedBox(height: 10),
-          if (invoices.isEmpty)
-            const _InlineEmptyState()
-          else
-            for (var index = 0; index < invoices.length; index++) ...[
-              _InvoiceCard(
-                invoice: invoices[index],
-                asOfDate: _data!.asOfDate,
-                onTap: () => _openDetail(invoices[index]),
+        itemCount: 1 + invoices.length + (result.hasNext || showEmpty ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == 0) return header;
+          if (showEmpty) return const _InlineEmptyState();
+          if (index <= invoices.length) {
+            final invoice = invoices[index - 1];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _InvoiceCard(
+                invoice: invoice,
+                asOfDate: result.asOfDate,
+                onTap: () => _openDetail(invoice),
               ),
-              if (index != invoices.length - 1) const SizedBox(height: 8),
-            ],
-        ],
+            );
+          }
+          if (_loadingMore) {
+            return const TransactionNextPageLoading(
+              label: 'Memuat tagihan berikutnya',
+              height: 66,
+            );
+          }
+          return Center(
+            child: TextButton(
+              onPressed: _loadMore,
+              child: Text(
+                _nextPageFailed ? 'Coba Lagi' : 'Muat Tagihan Berikutnya',
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   void _openDetail(BillingInvoice invoice) {
+    final scope = _scope!;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            BillingDetailPage(invoice: invoice, asOfDate: _data!.asOfDate),
+        builder: (_) => BillingDetailPage(
+          invoice: invoice,
+          reload: () async {
+            if (!mounted || _scope != scope) {
+              throw StateError('Perusahaan berubah');
+            }
+            final result = await widget.service.loadOverview(
+              scope,
+              branches: {invoice.branchId},
+              cancelled: () => !mounted || _scope != scope,
+            );
+            return result.invoices.singleWhere(
+              (item) =>
+                  item.branchId == invoice.branchId &&
+                  item.transactionNo == invoice.transactionNo,
+            );
+          },
+        ),
       ),
     );
   }
@@ -379,8 +512,13 @@ class _BalanceMetric extends StatelessWidget {
 }
 
 class _BranchFilterField extends StatelessWidget {
-  const _BranchFilterField({required this.value, required this.onTap});
+  const _BranchFilterField({
+    required this.value,
+    this.overflowValue,
+    required this.onTap,
+  });
   final String value;
+  final String? overflowValue;
   final VoidCallback onTap;
 
   @override
@@ -415,10 +553,9 @@ class _BranchFilterField extends StatelessWidget {
                 ),
                 const SizedBox(width: 11),
                 Expanded(
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: TransactionFilterValue(
+                    value: value,
+                    overflowValue: overflowValue,
                     style: _textStyle(11, FontWeight.w600),
                   ),
                 ),
@@ -436,204 +573,6 @@ class _BranchFilterField extends StatelessWidget {
   );
 }
 
-class _BranchPickerSheet extends StatefulWidget {
-  const _BranchPickerSheet({required this.branches, required this.selected});
-  static const allValue = '__all__';
-
-  final Map<String, String> branches;
-  final String? selected;
-
-  @override
-  State<_BranchPickerSheet> createState() => _BranchPickerSheetState();
-}
-
-class _BranchPickerSheetState extends State<_BranchPickerSheet> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final query = _query.toLowerCase();
-    final entries =
-        widget.branches.entries
-            .where(
-              (entry) =>
-                  query.isEmpty ||
-                  entry.key.toLowerCase().contains(query) ||
-                  entry.value.toLowerCase().contains(query),
-            )
-            .toList()
-          ..sort((a, b) => a.value.compareTo(b.value));
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 680,
-          maxHeight: MediaQuery.sizeOf(context).height * .78,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text('Pilih Cabang', style: _textStyle(15, FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text(
-              'Pilih cabang untuk menyaring dokumen tagihan.',
-              style: _textStyle(10, FontWeight.w400, const Color(0xFF64748B)),
-            ),
-            if (widget.branches.length > 6) ...[
-              const SizedBox(height: 14),
-              TextField(
-                autofocus: false,
-                onChanged: (value) => setState(() => _query = value.trim()),
-                style: _textStyle(11, FontWeight.w500),
-                decoration: InputDecoration(
-                  hintText: 'Cari kota atau ',
-                  hintStyle: _textStyle(
-                    10,
-                    FontWeight.w400,
-                    const Color(0xFF94A3B8),
-                  ),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 19),
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  if (query.isEmpty)
-                    _BranchOption(
-                      title: 'Semua Cabang',
-                      subtitle: '${widget.branches.length} cabang',
-                      selected: widget.selected == null,
-                      onTap: () => Navigator.of(
-                        context,
-                      ).pop(_BranchPickerSheet.allValue),
-                    ),
-                  for (final entry in entries)
-                    _BranchOption(
-                      title: 'Ekatunggal ${entry.value}',
-                      subtitle: entry.key,
-                      selected: widget.selected == entry.key,
-                      onTap: () => Navigator.of(context).pop(entry.key),
-                    ),
-                  if (entries.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 28),
-                      child: Center(
-                        child: Text(
-                          'Cabang tidak ditemukan.',
-                          style: _textStyle(
-                            10,
-                            FontWeight.w500,
-                            const Color(0xFF64748B),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BranchOption extends StatelessWidget {
-  const _BranchOption({
-    required this.title,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Row(
-        children: [
-          Icon(
-            Icons.storefront_outlined,
-            size: 19,
-            color: selected ? AppColors.primaryColor : const Color(0xFF64748B),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: _textStyle(
-                    10.5,
-                    selected ? FontWeight.w700 : FontWeight.w600,
-                    selected ? AppColors.primaryColor : const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: _textStyle(
-                    8.5,
-                    FontWeight.w400,
-                    const Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            selected
-                ? Icons.check_circle_rounded
-                : Icons.radio_button_unchecked_rounded,
-            size: 20,
-            color: selected ? AppColors.primaryColor : const Color(0xFFCBD5E1),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 class _InvoiceCard extends StatelessWidget {
   const _InvoiceCard({
     required this.invoice,
@@ -646,12 +585,14 @@ class _InvoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settled = !invoice.isOutstanding;
+    final settled = invoice.isPaid;
     final overdue = _isOverdue(invoice, asOfDate);
     final days = invoice.dueDate == null
         ? 0
         : invoice.dueDate!.difference(asOfDate).inDays;
-    final dueLabel = settled
+    final dueLabel = invoice.dueDate == null
+        ? 'Jatuh tempo belum tersedia'
+        : settled
         ? 'Jatuh tempo ${_date(invoice.dueDate)}'
         : overdue
         ? 'Lewat ${days.abs()} hari'
@@ -706,14 +647,19 @@ class _InvoiceCard extends StatelessWidget {
                               : const Color(0xFF64748B),
                         ),
                       ),
-                      if (settled) ...[
+                      ...[
                         const SizedBox(height: 1),
                         Text(
-                          'Lunas',
+                          [
+                            invoice.branchCity,
+                            invoice.statusLabel,
+                          ].where((value) => value.isNotEmpty).join(' ? '),
                           style: _textStyle(
                             8,
                             FontWeight.w700,
-                            const Color(0xFF16803C),
+                            settled
+                                ? const Color(0xFF16803C)
+                                : const Color(0xFF64748B),
                           ),
                         ),
                       ],
@@ -723,7 +669,9 @@ class _InvoiceCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   _rupiah(
-                    settled ? invoice.grandTotal : invoice.outstandingAmount,
+                    invoice.isOutstanding
+                        ? invoice.outstandingAmount
+                        : invoice.grandTotal,
                   ),
                   style: _textStyle(9, FontWeight.w700, AppColors.primaryColor),
                 ),

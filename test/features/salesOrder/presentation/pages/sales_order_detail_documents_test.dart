@@ -1,4 +1,4 @@
-import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_service.dart';
+import '../../fixture.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/sales_order_document_detail_page.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/sales_order_detail_page.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +11,7 @@ void main() {
   testWidgets('tab dokumen menampilkan list dan halaman detail', (
     tester,
   ) async {
-    final data = await SalesOrderService().loadOverview();
+    final data = await fixtureService().loadOverview(fixtureScope);
     final partial = data.orders.firstWhere(
       (order) => order.status == 'partially_delivered',
     );

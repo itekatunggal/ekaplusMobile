@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum CustomerScopeType { gpid, gcid, bcid }
+enum CustomerScopeType { nbid, gpid, gcid, bcid }
 
 class CustomerContext extends Equatable {
   const CustomerContext({
@@ -41,6 +41,7 @@ class CustomerContext extends Equatable {
   bool get isBranch => refType == CustomerScopeType.bcid;
 
   String get subtitle => switch (refType) {
+    CustomerScopeType.nbid => 'National Brand',
     CustomerScopeType.gpid =>
       'Grup Perusahaan • $companyCount perusahaan • $branchCount cabang',
     CustomerScopeType.gcid => 'Perusahaan • $branchCount cabang',

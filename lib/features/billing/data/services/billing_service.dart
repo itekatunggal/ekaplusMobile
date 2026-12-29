@@ -1,25 +1,63 @@
-import 'package:ekaplus_ekatunggal/core/data/dummy_json_loader.dart';
 import 'package:ekaplus_ekatunggal/features/billing/data/models/billing_invoice.dart';
+import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/customer_transactions.dart';
 
 class BillingService {
-  Future<BillingOverviewData> loadOverview() async {
-    final response = await DummyJsonLoader.object('billing.json');
-    final data = response['data'];
-    if (data is! Map) {
-      throw const FormatException('Invalid billing response');
-    }
-    final asOfDate = DateTime.tryParse(data['as_of_date']?.toString() ?? '');
-    if (asOfDate == null) {
-      throw const FormatException('Invalid billing as_of_date');
-    }
-    final rows = data['invoices'] as List? ?? const [];
+  const BillingService({this.transactions = const CustomerTransactions()});
+
+  final CustomerTransactions transactions;
+
+  Future<BillingOverviewData> loadOverview(
+    CustomerContext scope, {
+    Set<int> branches = const {},
+    bool Function()? cancelled,
+  }) async {
+    final today = DateTime.now();
+    final result = await transactions.fetch(
+      scope,
+      type: CustomerTransactionType.salesInvoice,
+      branches: branches,
+      cancelled: cancelled,
+      today: today,
+    );
     return BillingOverviewData(
-      asOfDate: asOfDate,
-      currency: data['currency']?.toString() ?? 'IDR',
-      invoices: rows
-          .whereType<Map>()
-          .map((row) => BillingInvoice.fromJson(Map<String, dynamic>.from(row)))
+      asOfDate: DateTime(today.year, today.month, today.day),
+      invoices: result.rows
+          .map(BillingInvoice.fromJson)
           .toList(growable: false),
+      branches: result.branches,
+      partial: result.partial,
+    );
+  }
+
+  Future<BillingOverviewData> loadPage(
+    CustomerContext scope, {
+    required DateTime today,
+    required int page,
+    Set<int> branches = const {},
+    bool Function()? cancelled,
+  }) async {
+    final result = await transactions.fetchPage(
+      scope,
+      today: today,
+      type: CustomerTransactionType.salesInvoice,
+      page: page,
+      branches: branches,
+      cancelled: cancelled,
+    );
+    if (page == 1 && result.partial && result.rows.isEmpty && !result.hasNext) {
+      throw const FormatException(
+        'Cabang belum berhasil mengirim data tagihan.',
+      );
+    }
+    return BillingOverviewData(
+      asOfDate: DateTime(today.year, today.month, today.day),
+      invoices: result.rows
+          .map(BillingInvoice.fromJson)
+          .toList(growable: false),
+      branches: result.branches,
+      partial: result.partial,
+      hasNext: result.hasNext,
     );
   }
 }

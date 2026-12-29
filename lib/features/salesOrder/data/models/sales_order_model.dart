@@ -29,12 +29,15 @@ class SalesOrder {
       deliveryProgressLabel;
   final int gpid, companyId, bcid;
   final String branch;
+  int get branchId => _number(raw['branch_id']).toInt();
+  String get transactionNo => _text(raw['transaction_no']);
+  String get branchCustomerCode => _text(raw['bcid']);
   final double grandTotal, perDelivered, perBilled;
   final Map<String, dynamic> raw;
   factory SalesOrder.fromJson(Map<String, dynamic> json) => SalesOrder(
     name: _text(json['name']),
     customer: _text(json['customer']),
-    customerName: _text(json['customer_name']),
+    customerName: _text(json['customer_name'] ?? json['customer']),
     transactionDate: _text(json['transaction_date']),
     deliveryDate: _text(json['delivery_date']),
     status: _text(json['status']),
@@ -46,13 +49,20 @@ class SalesOrder {
     gpid: _number(json['gpid']).toInt(),
     companyId: _number(json['company_id']).toInt(),
     bcid: _number(json['bcid']).toInt(),
-    branch: _text(json['branch']),
+    branch: _text(json['city'] ?? json['branch_name'] ?? json['branch']),
     raw: Map<String, dynamic>.unmodifiable(json),
   );
 
   Map<String, dynamic> toDetailMap() {
     final detail = SalesOrderDetail.fromJson(raw).toDetailMap();
     detail['status'] = status;
+    detail['branchId'] = raw['branch_id'];
+    detail['branch'] = branch;
+    detail['transactionNo'] = raw['transaction_no'];
+    detail['bcid'] = branchCustomerCode;
+    detail['customerName'] = customerName;
+    detail['summaryOnly'] =
+        raw['transaction_no'] != null && raw['items'] == null;
 
     final rawItems = (raw['items'] as List? ?? const [])
         .whereType<Map>()
@@ -122,8 +132,18 @@ class SalesOrder {
 }
 
 class SalesOrderOverviewData {
-  const SalesOrderOverviewData({required this.orders});
+  const SalesOrderOverviewData({
+    required this.orders,
+    this.partial = false,
+    this.branches = const {},
+    this.grandTotal = 0,
+    this.hasNext = false,
+  });
 
+  final bool partial;
+  final bool hasNext;
+  final Map<int, String> branches;
+  final double grandTotal;
   final List<SalesOrder> orders;
 }
 
@@ -188,7 +208,7 @@ class PendingSalesOrderItem {
       salesOrder: _text(json['sales_order']),
       salesOrderItem: _text(json['sales_order_item'] ?? json['name']),
       customer: _text(json['customer']),
-      customerName: _text(json['customer_name']),
+      customerName: _text(json['customer_name'] ?? json['customer']),
       itemCode: _text(json['item_code']),
       itemName: _text(json['item_name']),
       transactionDate: _text(json['transaction_date']),

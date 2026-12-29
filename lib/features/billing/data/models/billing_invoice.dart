@@ -1,90 +1,56 @@
 class BillingInvoice {
-  const BillingInvoice({
-    required this.raw,
-    required this.id,
-    required this.invoiceNumber,
-    required this.gpid,
-    required this.companyId,
-    required this.companyName,
-    required this.bcid,
-    required this.branchCode,
-    required this.branchName,
-    required this.branchCity,
-    required this.postingDate,
-    required this.dueDate,
-    required this.status,
-    required this.currency,
-    required this.grandTotal,
-    required this.paidAmount,
-    required this.outstandingAmount,
-  });
+  BillingInvoice.fromJson(Map<String, dynamic> json)
+    : transactionNo = json['transaction_no'] as String,
+      invoiceNumber = json['name'] as String,
+      branchId = json['branch_id'] as int,
+      companyName = _text(json['customer']),
+      branchName = _text(json['branch_name']),
+      branchCity = _text(json['city']),
+      postingDate = DateTime.tryParse(_text(json['posting_date'])),
+      dueDate = DateTime.tryParse(_text(json['due_date'])),
+      status = _text(json['status']),
+      grandTotal = (json['grand_total'] as num).toDouble(),
+      outstandingAmount = (json['outstanding_amount'] as num).toDouble();
 
-  final Map<String, dynamic> raw;
-  final String id;
+  final String transactionNo;
   final String invoiceNumber;
-  final int gpid;
-  final int companyId;
+  final int branchId;
   final String companyName;
-  final int bcid;
-  final String branchCode;
   final String branchName;
   final String branchCity;
   final DateTime? postingDate;
   final DateTime? dueDate;
   final String status;
-  final String currency;
   final double grandTotal;
-  final double paidAmount;
   final double outstandingAmount;
 
   bool get isOutstanding => outstandingAmount > 0;
-
-  factory BillingInvoice.fromJson(Map<String, dynamic> json) {
-    return BillingInvoice(
-      raw: Map<String, dynamic>.unmodifiable(json),
-      id: _string(json['id']),
-      invoiceNumber: _string(json['invoice_number']),
-      gpid: _integer(json['gpid']),
-      companyId: _integer(json['company_id']),
-      companyName: _string(json['company_name']),
-      bcid: _integer(json['bcid']),
-      branchCode: _string(json['branch_code']),
-      branchName: _string(json['branch_name']),
-      branchCity: _string(json['branch_city']),
-      postingDate: DateTime.tryParse(_string(json['posting_date'])),
-      dueDate: DateTime.tryParse(_string(json['due_date'])),
-      status: _string(json['status']),
-      currency: _string(json['currency'], fallback: 'IDR'),
-      grandTotal: _number(json['grand_total']),
-      paidAmount: _number(json['paid_amount']),
-      outstandingAmount: _number(json['outstanding_amount']),
-    );
-  }
+  bool get isPaid => status == 'Paid';
+  String get statusLabel => switch (status) {
+    'Paid' => 'Lunas',
+    'Unpaid' => 'Belum Bayar',
+    'Partly Paid' || 'Partially Paid' => 'Bayar Sebagian',
+    'Overdue' => 'Lewat Jatuh Tempo',
+    'Return' => 'Retur',
+    '' => '-',
+    _ => status,
+  };
 }
 
 class BillingOverviewData {
   const BillingOverviewData({
     required this.asOfDate,
-    required this.currency,
     required this.invoices,
+    required this.branches,
+    required this.partial,
+    this.hasNext = false,
   });
 
   final DateTime asOfDate;
-  final String currency;
   final List<BillingInvoice> invoices;
+  final Map<int, String> branches;
+  final bool partial;
+  final bool hasNext;
 }
 
-String _string(Object? value, {String fallback = ''}) {
-  final text = value?.toString().trim() ?? '';
-  return text.isEmpty ? fallback : text;
-}
-
-int _integer(Object? value) {
-  if (value is num) return value.toInt();
-  return int.tryParse(value?.toString() ?? '') ?? 0;
-}
-
-double _number(Object? value) {
-  if (value is num) return value.toDouble();
-  return double.tryParse(value?.toString() ?? '') ?? 0;
-}
+String _text(Object? value) => value?.toString().trim() ?? '';

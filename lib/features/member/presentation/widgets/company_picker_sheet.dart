@@ -221,8 +221,13 @@ class _ContextRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final indent = contextItem.refType.index * 18.0;
+    final indent = switch (contextItem.refType) {
+      CustomerScopeType.gcid => 18.0,
+      CustomerScopeType.bcid => 36.0,
+      _ => 0.0,
+    };
     final icon = switch (contextItem.refType) {
+      CustomerScopeType.nbid ||
       CustomerScopeType.gpid => Icons.account_tree_outlined,
       CustomerScopeType.gcid => Icons.apartment_outlined,
       CustomerScopeType.bcid => Icons.store_outlined,

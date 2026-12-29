@@ -553,25 +553,27 @@ String _title(CustomerContext item) {
 }
 
 String _subtitle(CustomerContext item) => switch (item.refType) {
+  CustomerScopeType.nbid ||
   CustomerScopeType.gpid => 'Seluruh grup · ${item.companyCount} perusahaan',
   CustomerScopeType.gcid => '${item.branchCount} cabang · Seluruh perusahaan',
   CustomerScopeType.bcid => 'Cabang perusahaan',
 };
 
 IconData _typeIcon(CustomerScopeType type) => switch (type) {
+  CustomerScopeType.nbid ||
   CustomerScopeType.gpid => Icons.account_tree_outlined,
   CustomerScopeType.gcid => Icons.apartment_outlined,
   CustomerScopeType.bcid => Icons.location_on_outlined,
 };
 
 Color _iconColor(CustomerScopeType type) => switch (type) {
-  CustomerScopeType.gpid => AppColors.primaryColor,
+  CustomerScopeType.nbid || CustomerScopeType.gpid => AppColors.primaryColor,
   CustomerScopeType.gcid => const Color(0xFFD43D45),
   CustomerScopeType.bcid => const Color(0xFF7183A1),
 };
 
 Color _iconBackground(CustomerScopeType type) => switch (type) {
-  CustomerScopeType.gpid => const Color(0xFFFFEBED),
+  CustomerScopeType.nbid || CustomerScopeType.gpid => const Color(0xFFFFEBED),
   CustomerScopeType.gcid => const Color(0xFFFFF0F1),
   CustomerScopeType.bcid => const Color(0xFFF1F5F9),
 };

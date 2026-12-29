@@ -1,5 +1,4 @@
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_detail_service.dart';
-import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_service.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -13,9 +12,11 @@ class SalesOrderDetailPage extends StatefulWidget {
   const SalesOrderDetailPage({
     super.key,
     required this.salesOrder,
+    this.reload,
     this.baseUrl = '',
     this.token = '',
   });
+  final Future<Map<String, dynamic>> Function()? reload;
   final Map<String, dynamic> salesOrder;
   final String baseUrl, token;
   @override
@@ -40,10 +41,8 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
       );
       return result.toDetailMap();
     }
-    final result = await SalesOrderService().loadOverview();
-    return result.orders
-        .singleWhere((item) => item.name == name && item.customer == customer)
-        .toDetailMap();
+    if (widget.reload != null) return widget.reload!();
+    throw StateError('Sumber pesanan tidak tersedia');
   }
 
   Future<void> _refresh() async {
@@ -113,55 +112,67 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
               child: _hero(),
             ),
-            Container(
-              margin: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
-                borderRadius: BorderRadius.circular(12),
+            if (_order['summaryOnly'] == true)
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: _summaryContent(),
+                ),
+              )
+            else ...[
+              Container(
+                margin: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1F2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: SizedBox(
+                  height: 38,
+                  child: TabBar(
+                    controller: _tabs,
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                    indicator: BoxDecoration(
+                      color: AppColors.primaryColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: AppColors.primaryColor,
+                    labelStyle: _style(9.5, FontWeight.w700, Colors.white),
+                    unselectedLabelStyle: _style(
+                      9.5,
+                      FontWeight.w600,
+                      AppColors.primaryColor,
+                    ),
+                    tabs: const [
+                      Tab(text: 'Ringkasan'),
+                      Tab(text: 'Rincian Barang'),
+                      Tab(text: 'Pengiriman'),
+                      Tab(text: 'Invoice'),
+                    ],
+                  ),
+                ),
               ),
-              child: SizedBox(
-                height: 38,
-                child: TabBar(
+              Expanded(
+                child: TabBarView(
                   controller: _tabs,
-                  dividerColor: Colors.transparent,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-                  indicator: BoxDecoration(
-                    color: AppColors.primaryColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  labelColor: Colors.white,
-                  unselectedLabelColor: AppColors.primaryColor,
-                  labelStyle: _style(9.5, FontWeight.w700, Colors.white),
-                  unselectedLabelStyle: _style(
-                    9.5,
-                    FontWeight.w600,
-                    AppColors.primaryColor,
-                  ),
-                  tabs: const [
-                    Tab(text: 'Ringkasan'),
-                    Tab(text: 'Rincian Barang'),
-                    Tab(text: 'Pengiriman'),
-                    Tab(text: 'Invoice'),
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: _summaryContent(),
+                    ),
+                    RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: _orderContent(),
+                    ),
+                    RefreshIndicator(onRefresh: _refresh, child: _deliveries()),
+                    RefreshIndicator(onRefresh: _refresh, child: _invoices()),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabs,
-                children: [
-                  RefreshIndicator(
-                    onRefresh: _refresh,
-                    child: _summaryContent(),
-                  ),
-                  RefreshIndicator(onRefresh: _refresh, child: _orderContent()),
-                  RefreshIndicator(onRefresh: _refresh, child: _deliveries()),
-                  RefreshIndicator(onRefresh: _refresh, child: _invoices()),
-                ],
-              ),
-            ),
+            ],
           ],
         ),
       ),
@@ -238,10 +249,20 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
           children: [
             _row('Nama PT', _s('customerName')),
             _row('Tanggal Pesanan', _date(_s('transactionDate'))),
-            _row('Target Pengiriman', _date(_s('deliveryDate'))),
-            _row('Customer PO', _s('customerPoNo')),
-            _row('Tanggal PO', _date(_s('customerPoDate'))),
-            _row('Payment Term', _paymentTermLabel(), last: true),
+            if (_order['summaryOnly'] == true) ...[
+              _row('Cabang', _s('branch')),
+              _row('BCID', _s('bcid')),
+              _row(
+                'Total Pesanan',
+                _money(_n('grandTotal'), _s('currency')),
+                last: true,
+              ),
+            ] else ...[
+              _row('Target Pengiriman', _date(_s('deliveryDate'))),
+              _row('Customer PO', _s('customerPoNo')),
+              _row('Tanggal PO', _date(_s('customerPoDate'))),
+              _row('Payment Term', _paymentTermLabel(), last: true),
+            ],
           ],
         ),
       ),
@@ -257,10 +278,18 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
             const SizedBox(height: 12),
             _progress('Pengiriman', _n('perDelivered'), 'Terkirim'),
             const SizedBox(height: 10),
-            _progress('Penagihan', _n('perBilled'), 'Ditagihkan'),
+            if (_order['summaryOnly'] != true)
+              _progress('Penagihan', _n('perBilled'), 'Ditagihkan'),
           ],
         ),
       ),
+      if (_order['summaryOnly'] == true)
+        const Padding(
+          padding: EdgeInsets.only(top: 12),
+          child: Text(
+            'Rincian barang, dokumen pengiriman, dan invoice belum tersedia.',
+          ),
+        ),
       if (_s('shippingAddress') != '-') ...[
         const SizedBox(height: 10),
         _addressCard('Alamat Pengiriman', _s('shippingAddress')),
