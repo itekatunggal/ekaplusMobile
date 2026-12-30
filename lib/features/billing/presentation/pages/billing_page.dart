@@ -167,6 +167,10 @@ class _BillingPageState extends State<BillingPage> {
           invoices: invoices.values.toList(growable: false),
           branches: _branches,
           partial: current.partial || result.partial,
+          totalOutstanding: current.totalOutstanding ?? result.totalOutstanding,
+          totalOverdue: current.totalOverdue ?? result.totalOverdue,
+          totalUpcomingOverdue:
+              current.totalUpcomingOverdue ?? result.totalUpcomingOverdue,
           hasNext: result.hasNext,
         );
       });
@@ -261,20 +265,13 @@ class _BillingPageState extends State<BillingPage> {
 
     final result = _data!;
     final invoices = result.invoices;
-    final total = invoices.fold<double>(
-      0,
-      (value, invoice) => value + invoice.outstandingAmount,
-    );
-    final overdue = invoices
-        .where((invoice) => _isOverdue(invoice, result.asOfDate))
-        .fold<double>(0, (value, invoice) => value + invoice.outstandingAmount);
-    final dueSoon = invoices
-        .where((invoice) => _isDueSoon(invoice, result.asOfDate))
-        .fold<double>(0, (value, invoice) => value + invoice.outstandingAmount);
-    final incomplete = result.hasNext || result.partial;
-    final balanceLabel = incomplete ? 'TOTAL TAGIHAN DIMUAT' : 'TOTAL TAGIHAN';
+    final total = result.totalOutstanding;
+    final balanceValue = total == null ? '—' : _rupiah(total);
+    const balanceLabel = 'TOTAL TAGIHAN';
     final settled =
-        !incomplete &&
+        total == 0 &&
+        !result.hasNext &&
+        !result.partial &&
         invoices.isNotEmpty &&
         invoices.every((invoice) => invoice.isPaid);
 
@@ -282,15 +279,12 @@ class _BillingPageState extends State<BillingPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _CompanyCard(scope: scope, onChange: _pickCompany),
-        if (result.partial)
-          const Text(
-            'Sebagian cabang belum mengirim data. Total hanya mencakup tagihan yang dimuat.',
-          ),
+        if (result.partial) const Text('Sebagian cabang belum mengirim data.'),
         const SizedBox(height: 10),
         AppBalanceCard(
           label: balanceLabel,
-          value: _rupiah(total),
-          semanticLabel: '$balanceLabel ${_rupiah(total)}',
+          value: balanceValue,
+          semanticLabel: '$balanceLabel $balanceValue',
           tone: settled ? AppBalanceCardTone.success : AppBalanceCardTone.brand,
           footer: settled
               ? Text(
@@ -301,7 +295,10 @@ class _BillingPageState extends State<BillingPage> {
                     const Color(0xFF0A5A24),
                   ),
                 )
-              : _BalanceFooter(overdue: overdue, dueSoon: dueSoon),
+              : _BalanceFooter(
+                  overdue: result.totalOverdue,
+                  dueSoon: result.totalUpcomingOverdue,
+                ),
         ),
         const SizedBox(height: 18),
         Text('Dokumen Tagihan', style: _textStyle(13, FontWeight.w700)),
@@ -457,8 +454,8 @@ class _CompanyCard extends StatelessWidget {
 
 class _BalanceFooter extends StatelessWidget {
   const _BalanceFooter({required this.overdue, required this.dueSoon});
-  final double overdue;
-  final double dueSoon;
+  final double? overdue;
+  final double? dueSoon;
 
   @override
   Widget build(BuildContext context) {
@@ -491,7 +488,7 @@ class _BalanceFooter extends StatelessWidget {
 class _BalanceMetric extends StatelessWidget {
   const _BalanceMetric({required this.label, required this.value});
   final String label;
-  final double value;
+  final double? value;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -503,7 +500,7 @@ class _BalanceMetric extends StatelessWidget {
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
         child: Text(
-          _rupiah(value),
+          value == null ? '—' : _rupiah(value!),
           style: _textStyle(14, FontWeight.w700, Colors.white),
         ),
       ),
@@ -585,20 +582,30 @@ class _InvoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settled = invoice.isPaid;
-    final overdue = _isOverdue(invoice, asOfDate);
-    final days = invoice.dueDate == null
-        ? 0
-        : invoice.dueDate!.difference(asOfDate).inDays;
-    final dueLabel = invoice.dueDate == null
+    final dueDate = invoice.dueDate;
+    final dueLabel = dueDate == null
         ? 'Jatuh tempo belum tersedia'
-        : settled
-        ? 'Jatuh tempo ${_date(invoice.dueDate)}'
-        : overdue
-        ? 'Lewat ${days.abs()} hari'
-        : days == 0
-        ? 'Jatuh tempo hari ini'
-        : 'Jatuh tempo ${_date(invoice.dueDate)}';
+        : 'Jatuh tempo ${_date(dueDate)}';
+    final days = dueDate == null
+        ? null
+        : DateTime.utc(dueDate.year, dueDate.month, dueDate.day)
+              .difference(
+                DateTime.utc(asOfDate.year, asOfDate.month, asOfDate.day),
+              )
+              .inDays;
+    const mutedColor = Color(0xFF64748B);
+    const paidColor = Color(0xFF15803D);
+    const dueSoonColor = Color(0xFFB45309);
+    const overdueColor = AppColors.primaryColor;
+    final accentColor = invoice.isPaid ? paidColor : AppColors.primaryColor;
+    final (status, statusColor) = switch (days) {
+      _ when invoice.isPaid => ('Lunas', paidColor),
+      null => (null, mutedColor),
+      < 0 => ('Terlambat ${-days} hari', overdueColor),
+      0 => ('Jatuh tempo hari ini', dueSoonColor),
+      <= 3 => ('$days hari lagi', dueSoonColor),
+      _ => ('$days hari lagi', mutedColor),
+    };
     return Container(
       decoration: AppCardStyles.compact.copyWith(
         border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -609,19 +616,21 @@ class _InvoiceCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             child: Row(
               children: [
                 Container(
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFE9ED),
+                    color: invoice.isPaid
+                        ? const Color(0xFFDCFCE7)
+                        : const Color(0xFFFFE9ED),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.description_outlined,
-                    color: AppColors.primaryColor,
+                    color: accentColor,
                     size: 21,
                   ),
                 ),
@@ -632,55 +641,40 @@ class _InvoiceCard extends StatelessWidget {
                     children: [
                       Text(
                         invoice.invoiceNumber,
-                        style: _textStyle(10.5, FontWeight.w700),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _textStyle(13, FontWeight.w600),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         dueLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: _textStyle(
-                          8,
-                          overdue ? FontWeight.w700 : FontWeight.w500,
-                          overdue
-                              ? AppColors.primaryColor
-                              : const Color(0xFF64748B),
-                        ),
+                        style: _textStyle(10, FontWeight.w500, mutedColor),
                       ),
-                      ...[
-                        const SizedBox(height: 1),
+                      if (status != null) ...[
+                        const SizedBox(height: 3),
                         Text(
-                          [
-                            invoice.branchCity,
-                            invoice.statusLabel,
-                          ].where((value) => value.isNotEmpty).join(' ? '),
-                          style: _textStyle(
-                            8,
-                            FontWeight.w700,
-                            settled
-                                ? const Color(0xFF16803C)
-                                : const Color(0xFF64748B),
-                          ),
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _textStyle(9, FontWeight.w600, statusColor),
                         ),
                       ],
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 12),
                 Text(
                   _rupiah(
                     invoice.isOutstanding
                         ? invoice.outstandingAmount
                         : invoice.grandTotal,
                   ),
-                  style: _textStyle(9, FontWeight.w700, AppColors.primaryColor),
+                  style: _textStyle(12, FontWeight.w700, accentColor),
                 ),
                 const SizedBox(width: 7),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 17,
-                  color: AppColors.primaryColor,
-                ),
+                Icon(Icons.arrow_forward_rounded, size: 17, color: accentColor),
               ],
             ),
           ),
@@ -753,17 +747,6 @@ class _MessageState extends StatelessWidget {
       ),
     ),
   );
-}
-
-bool _isOverdue(BillingInvoice invoice, DateTime asOfDate) {
-  final due = invoice.dueDate;
-  return due != null && due.isBefore(asOfDate) && invoice.isOutstanding;
-}
-
-bool _isDueSoon(BillingInvoice invoice, DateTime asOfDate) {
-  final due = invoice.dueDate;
-  if (due == null || due.isBefore(asOfDate)) return false;
-  return due.difference(asOfDate).inDays <= 7 && invoice.isOutstanding;
 }
 
 String _date(DateTime? date) =>

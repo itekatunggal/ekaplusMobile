@@ -92,6 +92,9 @@ class CustomerTransactions {
       Map<int, String> branches,
       bool partial,
       double? grandTotal,
+      double? totalOutstanding,
+      double? totalOverdue,
+      double? totalUpcomingOverdue,
     })
   >
   fetch(
@@ -106,6 +109,9 @@ class CustomerTransactions {
     final cities = <int, String>{};
     var partial = false;
     double? total;
+    double? totalOutstanding;
+    double? totalOverdue;
+    double? totalUpcomingOverdue;
     for (var page = 1; ; page++) {
       final result = await fetchPage(
         scope,
@@ -125,6 +131,9 @@ class CustomerTransactions {
       cities.addAll(result.branches);
       partial = partial || result.partial;
       total ??= result.grandTotal;
+      totalOutstanding ??= result.totalOutstanding;
+      totalOverdue ??= result.totalOverdue;
+      totalUpcomingOverdue ??= result.totalUpcomingOverdue;
       if (!result.hasNext) break;
       if (transactions.length == before) {
         throw const FormatException(
@@ -140,6 +149,9 @@ class CustomerTransactions {
     return (
       rows: transactions.values.toList(growable: false),
       grandTotal: total,
+      totalOutstanding: totalOutstanding,
+      totalOverdue: totalOverdue,
+      totalUpcomingOverdue: totalUpcomingOverdue,
       partial: partial,
       branches: cities,
     );
@@ -180,6 +192,9 @@ class CustomerTransactions {
       Map<int, String> branches,
       bool partial,
       double? grandTotal,
+      double? totalOutstanding,
+      double? totalOverdue,
+      double? totalUpcomingOverdue,
       bool hasNext,
     })
   >
@@ -265,8 +280,16 @@ class CustomerTransactions {
       branches: cities,
       partial: partial,
       grandTotal: total,
+      totalOutstanding: _readAmount(data['total_outstanding']),
+      totalOverdue: _readAmount(data['total_overdue']),
+      totalUpcomingOverdue: _readAmount(data['total_upcoming_overdue']),
       hasNext: hasNext,
     );
+  }
+
+  static double? _readAmount(Object? value) {
+    final amount = double.tryParse('$value');
+    return amount != null && amount.isFinite ? amount : null;
   }
 
   Future<Map<String, dynamic>> _page(Map<String, dynamic> query) async {

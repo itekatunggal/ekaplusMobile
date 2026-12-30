@@ -27,6 +27,9 @@ class BillingService {
           .toList(growable: false),
       branches: result.branches,
       partial: result.partial,
+      totalOutstanding: result.totalOutstanding,
+      totalOverdue: result.totalOverdue,
+      totalUpcomingOverdue: result.totalUpcomingOverdue,
     );
   }
 
@@ -57,6 +60,9 @@ class BillingService {
           .toList(growable: false),
       branches: result.branches,
       partial: result.partial,
+      totalOutstanding: result.totalOutstanding,
+      totalOverdue: result.totalOverdue,
+      totalUpcomingOverdue: result.totalUpcomingOverdue,
       hasNext: result.hasNext,
     );
   }

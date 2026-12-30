@@ -41,7 +41,7 @@ void main() {
             'status': 'success',
             'data': {
               ...body,
-              'grand_total': 90000,
+              'grand_total': 29987687742.5,
               'branches': [
                 {'branch_id': 56, 'city': 'Bogor'},
               ],
@@ -79,7 +79,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('SO-1'), findsOneWidget);
-    expect(find.text('Rp 90.000'), findsOneWidget);
+    expect(find.text('Rp 29.987.687.742,5'), findsOneWidget);
     expect(requests.map((request) => request['page']), [1]);
 
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
@@ -102,6 +102,9 @@ void main() {
     expect(find.text('SO-21'), findsOneWidget);
     expect(requests.map((request) => request['page']), [1, 2, 2]);
     expect(requests.last, requests[1]);
+    scroll.position.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(find.text('Rp 29.987.687.742,5'), findsOneWidget);
   });
 
   testWidgets('respons lama tidak menggantikan perusahaan yang baru dipilih', (
@@ -239,7 +242,7 @@ void main() {
     expect(find.textContaining('Palembang'), findsOneWidget);
   });
   testWidgets(
-    'tagihan memuat per halaman, menjaga subtotal, dan membuka ringkasan invoice',
+    'tagihan memuat per halaman, menampilkan total API, dan membuka ringkasan invoice',
     (tester) async {
       await initializeDateFormatting('id_ID');
       tester.view.physicalSize = const Size(400, 1000);
@@ -267,6 +270,10 @@ void main() {
                   'level': body['level'],
                   'id': body['id'],
                   'transaction_type': 'sales_invoice',
+                  if (page == 1)
+                    'total_outstanding': body.containsKey('filters')
+                        ? '135000'
+                        : 175000,
                   'branches': [
                     {'branch_id': 56, 'city': 'Bogor'},
                   ],
@@ -308,8 +315,8 @@ void main() {
       expect(requests.single['transaction_type'], 'sales_invoice');
       expect(requests.single.containsKey('filters'), isFalse);
       expect(find.text('INV-1'), findsOneWidget);
-      expect(find.text('TOTAL TAGIHAN DIMUAT'), findsOneWidget);
-      expect(find.text('Rp 100.000'), findsOneWidget);
+      expect(find.text('TOTAL TAGIHAN'), findsOneWidget);
+      expect(find.text('Rp 175.000'), findsOneWidget);
       await tester.tap(find.text('Semua Cabang'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bogor'));
@@ -321,6 +328,7 @@ void main() {
         'branch': [56],
       });
       expect(find.text('Bogor'), findsOneWidget);
+      expect(find.text('Rp 135.000'), findsOneWidget);
       expect(find.byType(InputChip), findsNothing);
       expect(requests.map((request) => request['page']), [1, 1]);
 
@@ -338,7 +346,7 @@ void main() {
       scroll.position.jumpTo(0);
       await tester.pumpAndSettle();
       expect(find.text('TOTAL TAGIHAN'), findsOneWidget);
-      expect(find.text('Rp 105.000'), findsOneWidget);
+      expect(find.text('Rp 135.000'), findsOneWidget);
       await tester.tap(find.text('INV-1'));
       await tester.pumpAndSettle();
       expect(find.text('Rincian Tagihan'), findsOneWidget);

@@ -152,7 +152,7 @@ void main() {
   );
 
   test(
-    'tagihan memakai posting date dan memuat semua halaman tanpa total agregat',
+    'tagihan memakai posting date dan mengambil total jatuh tempo dari API',
     () async {
       final query = CustomerTransactions.body(scope, DateTime(2026, 12, 28), {
         56,
@@ -189,6 +189,8 @@ void main() {
                   'level': 'nbid',
                   'id': '1',
                   'transaction_type': 'sales_invoice',
+                  'total_overdue': page == 1 ? 12500 : 9000,
+                  'total_upcoming_overdue': page == 1 ? '3400.75' : '1000',
                   'branches': [
                     {'branch_id': 56, 'city': 'Bogor'},
                     {'branch_id': 59, 'city': 'Pekanbaru'},
@@ -220,6 +222,8 @@ void main() {
         ),
       );
       final result = await service.loadOverview(scope, branches: {56, 59});
+      expect(result.totalOverdue, 12500);
+      expect(result.totalUpcomingOverdue, 3400.75);
       expect(calls.first['transaction_type'], 'sales_invoice');
       expect(calls.first['filters'], {
         'branch': [56, 59],
@@ -231,6 +235,16 @@ void main() {
       expect(result.invoices.first.companyName, 'PT Contoh');
       expect(result.invoices.first.outstandingAmount, 5000);
       expect(result.invoices.last.isPaid, isTrue);
+
+      final firstPage = await service.loadPage(
+        scope,
+        today: DateTime(2026, 12, 28),
+        page: 1,
+        branches: {56, 59},
+      );
+      expect(firstPage.totalOverdue, 12500);
+      expect(firstPage.totalUpcomingOverdue, 3400.75);
+      expect(firstPage.hasNext, isTrue);
     },
   );
 

@@ -376,9 +376,6 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
           (order) => _selectedStatus == null || order.status == _selectedStatus,
         )
         .toList();
-    final total = _selectedStatus == null
-        ? data!.grandTotal
-        : orders.fold<double>(0, (value, order) => value + order.grandTotal);
     final hasNext = data!.hasNext;
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -387,12 +384,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
         if (data!.partial)
           const Text('Sebagian cabang belum mengirim data pesanan.'),
         const SizedBox(height: 14),
-        _TotalCard(
-          total: total,
-          label: _selectedStatus != null && data!.hasNext
-              ? 'TOTAL STATUS YANG DIMUAT'
-              : 'TOTAL PESANAN',
-        ),
+        _TotalCard(total: data!.grandTotal),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -565,16 +557,15 @@ class _CompanyCard extends StatelessWidget {
 }
 
 class _TotalCard extends StatelessWidget {
-  const _TotalCard({required this.total, required this.label});
+  const _TotalCard({required this.total});
 
   final double total;
-  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final value = _rupiah(total);
+    final value = _formatOrderTotal(total);
     return AppBalanceCard(
-      label: label,
+      label: 'TOTAL PESANAN',
       value: value,
       semanticLabel: 'Total pesanan, $value',
       size: AppBalanceCardSize.compact,
@@ -884,6 +875,24 @@ String _rupiah(double value) => NumberFormat.currency(
   symbol: 'Rp ',
   decimalDigits: 0,
 ).format(value);
+
+String _formatOrderTotal(double total) {
+  final notation = total.abs().toString().split('e');
+  final mantissa = notation.first.split('.');
+  final exponent = notation.length == 2 ? int.parse(notation.last) : 0;
+  final decimalPosition = mantissa.first.length + exponent;
+  final digits = mantissa.join();
+  final padded = digits
+      .padRight(decimalPosition, '0')
+      .padLeft(digits.length - decimalPosition + 1, '0');
+  final split = decimalPosition < 1 ? 1 : decimalPosition;
+  final whole = padded
+      .substring(0, split)
+      .replaceAll(RegExp(r'\B(?=(?:\d{3})+$)'), '.');
+  final fraction = padded.substring(split).replaceFirst(RegExp(r'0+$'), '');
+  final sign = total < 0 ? '-' : '';
+  return fraction.isEmpty ? '${sign}Rp $whole' : '${sign}Rp $whole,$fraction';
+}
 
 String _date(String value) {
   final parsed = DateTime.tryParse(value);

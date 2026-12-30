@@ -43,6 +43,9 @@ class BillingOverviewData {
     required this.invoices,
     required this.branches,
     required this.partial,
+    this.totalOutstanding,
+    this.totalOverdue,
+    this.totalUpcomingOverdue,
     this.hasNext = false,
   });
 
@@ -50,6 +53,9 @@ class BillingOverviewData {
   final List<BillingInvoice> invoices;
   final Map<int, String> branches;
   final bool partial;
+  final double? totalOutstanding;
+  final double? totalOverdue;
+  final double? totalUpcomingOverdue;
   final bool hasNext;
 }
 
