@@ -1,0 +1,27 @@
+{
+  "deliveryNote": {
+    "data": {
+      "name": "BBK-2026-12-ET-00043-1", "customer": "ANUGERAH KARYA ASLINDO PT",
+      "customer_name": "ANUGERAH KARYA ASLINDO PT", "docstatus": 1,
+      "posting_date": "2026-12-29", "posting_time": "10:00:00", "status": "Completed",
+      "is_return": 0, "total_qty": 480,
+      "items": [
+        {"name": "other-dn-item", "idx": 1, "item_code": "0060100900044", "item_name": "Barang SO lain", "qty": 330, "uom": "LBR", "against_sales_order": "SO-2026-12-0125PKN-1", "so_detail": "other-so-item"},
+        {"name": "2u8mc3na2e", "idx": 2, "item_code": "0060100900044", "item_name": "HDP CT 7 MM HITAM 1.85X2.05 M", "qty": 150.0, "uom": "LBR", "against_sales_order": "SO-2026-12-0141PKN", "so_detail": "02tpedpjlm"}
+      ]
+    }
+  },
+  "invoice": {
+    "data": {
+      "name": "SJPKN-2026-12-ET-00043-1", "customer": "ANUGERAH KARYA ASLINDO PT",
+      "customer_name": "ANUGERAH KARYA ASLINDO PT", "docstatus": 1,
+      "posting_date": "2026-12-29", "due_date": "2027-03-29", "status": "Unpaid",
+      "currency": "IDR", "grand_total": 18737250.0, "outstanding_amount": 18737250,
+      "is_return": 0, "update_stock": 0,
+      "items": [
+        {"name": "other-si-item", "idx": 1, "item_code": "0060100900044", "item_name": "Barang SO lain", "qty": 330, "uom": "LBR", "amount": 12771000, "sales_order": "SO-2026-12-0125PKN-1", "so_detail": "other-so-item"},
+        {"name": "3uq5fc9duu", "idx": 2, "item_code": "0060100900044", "item_name": "HDP CT 7 MM HITAM 1.85X2.05 M", "qty": 150, "uom": "LBR", "amount": 5966250.0, "sales_order": "SO-2026-12-0141PKN", "so_detail": "02tpedpjlm", "delivery_note": "BBK-2026-12-ET-00043-1", "dn_detail": "2u8mc3na2e", "delivered_qty": 0}
+      ]
+    }
+  }
+}

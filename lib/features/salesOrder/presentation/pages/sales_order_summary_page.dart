@@ -10,6 +10,8 @@ import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_com
 import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_model.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/customer_transactions.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_detail_service.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_erp_session.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/presentation/pages/sales_order_detail_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -32,8 +34,10 @@ class SalesOrderSummaryPage extends StatefulWidget {
   const SalesOrderSummaryPage({
     super.key,
     this.service = const CustomerTransactions(),
+    this.detailService = const SalesOrderDetailService(),
   });
   final CustomerTransactions service;
+  final SalesOrderDetailService detailService;
 
   @override
   State<SalesOrderSummaryPage> createState() => _SalesOrderSummaryPageState();
@@ -46,6 +50,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
   String? _selectedStatus;
   late final StreamSubscription<ActiveCompanyState> _subscription;
   CustomerContext? scope;
+  SalesOrderErpSession? _detailSession;
   SalesOrderOverviewData? data;
   bool loading = false;
   String? error;
@@ -72,13 +77,16 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
 
   @override
   void dispose() {
+    _detailSession?.close();
     _subscription.cancel();
     _scroll.dispose();
     super.dispose();
   }
 
   void _changed(ActiveCompanyState state) {
-    scope = state is ActiveCompanyReady ? state.activeContext : null;
+    final nextScope = state is ActiveCompanyReady ? state.activeContext : null;
+    if (scope != nextScope) _detailSession?.close();
+    scope = nextScope;
     _branches.clear();
     _selected = {};
     _selectedStatus = null;
@@ -454,33 +462,42 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
     );
   }
 
-  void _openDetail(SalesOrder order) {
+  Future<void> _openDetail(SalesOrder order) async {
     final customer = scope;
     if (customer == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SalesOrderDetailPage(
-          salesOrder: order.toDetailMap(),
-          reload: () async {
-            if (!mounted || scope != customer) {
-              throw StateError('Perusahaan berubah');
-            }
-            final result = await widget.service.loadOverview(
-              customer,
-              branches: {order.branchId},
-              cancelled: () => !mounted || scope != customer,
-            );
-            return result.orders
-                .singleWhere(
-                  (item) =>
-                      item.transactionNo == order.transactionNo &&
-                      item.branchId == order.branchId,
-                )
-                .toDetailMap();
-          },
+    final overview = order.toDetailMap();
+    final companyCubit = context.read<ActiveCompanyCubit>();
+    bool isCurrent() {
+      final state = companyCubit.state;
+      return mounted &&
+          state is ActiveCompanyReady &&
+          state.activeContext == customer;
+    }
+
+    final session = widget.detailService.openSession(order, isCurrent);
+    _detailSession = session;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SalesOrderDetailPage(
+            salesOrder: overview,
+            reloadOnOpen: true,
+            erpSession: session,
+            reload: () async {
+              final detail = await session.loadOrder();
+              return {
+                ...overview,
+                ...detail.toDetailMap(),
+                'summaryOnly': false,
+              };
+            },
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      session.close();
+      if (identical(_detailSession, session)) _detailSession = null;
+    }
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 class SalesOrderDetailItem {
   const SalesOrderDetailItem({
     required this.rowId,
@@ -15,9 +17,15 @@ class SalesOrderDetailItem {
     required this.overdueDays,
     required this.rate,
     required this.amount,
-    required this.image,
+    this.image,
+    this.idx,
+    this.returnedQty,
+    this.billedAmount,
   });
-  final String rowId, itemCode, itemName, description, uom, deliveryDate, image;
+  final String rowId, itemCode, itemName, description, uom, deliveryDate;
+  final String? image;
+  final int? idx;
+  final double? returnedQty, billedAmount;
   final double qty,
       deliveredQty,
       remainingQty,
@@ -46,8 +54,64 @@ class SalesOrderDetailItem {
         amount: _number(json['amount']),
         image: _text(json['image'] ?? json['item_image']),
       );
+
+  factory SalesOrderDetailItem.fromErpJson(
+    Map<String, dynamic> json, {
+    required bool deliveryActive,
+    required DateTime today,
+    required String orderDeliveryDate,
+  }) {
+    final rowId = json['name'];
+    final itemCode = json['item_code'];
+    if (rowId is! String ||
+        rowId.trim().isEmpty ||
+        itemCode is! String ||
+        itemCode.trim().isEmpty) {
+      throw const FormatException('Identitas baris barang tidak valid.');
+    }
+    final qty = _erpNumber(json, 'qty');
+    final deliveredQty = _erpNumber(json, 'delivered_qty');
+    final difference = qty - deliveredQty;
+    final remainingQty = difference > 1e-9 ? difference : 0.0;
+    final pendingQty = deliveryActive ? remainingQty : 0.0;
+    final itemTarget = _calendarDate(_text(json['delivery_date']));
+    final target = itemTarget ?? _calendarDate(orderDeliveryDate);
+    final deliveryDate = itemTarget == null
+        ? orderDeliveryDate
+        : _text(json['delivery_date']);
+    final overdueDays = pendingQty > 0 && target != null
+        ? math.max(
+            0,
+            today
+                .difference(DateTime.utc(target.year, target.month, target.day))
+                .inDays,
+          )
+        : 0;
+    return SalesOrderDetailItem(
+      rowId: rowId,
+      idx: _optionalErpNumber(json, 'idx')?.toInt(),
+      itemCode: itemCode,
+      itemName: _text(json['item_name']),
+      description: sanitizeErpText(json['description']),
+      qty: qty,
+      uom: _text(json['uom']),
+      deliveryDate: deliveryDate,
+      deliveredQty: deliveredQty,
+      returnedQty: _optionalErpNumber(json, 'returned_qty'),
+      billedAmount: _optionalErpNumber(json, 'billed_amt'),
+      remainingQty: remainingQty,
+      pendingDeliveryQty: pendingQty,
+      overDeliveredQty: difference < -1e-9 ? -difference : 0,
+      isOverdue: overdueDays > 0,
+      overdueDays: overdueDays,
+      rate: _erpNumber(json, 'rate'),
+      amount: _erpNumber(json, 'amount'),
+    );
+  }
+
   Map<String, dynamic> toMap() => {
     'rowId': rowId,
+    if (idx != null) 'idx': idx,
     'itemCode': itemCode,
     'itemName': itemName,
     'description': description,
@@ -55,6 +119,8 @@ class SalesOrderDetailItem {
     'uom': uom,
     'date': deliveryDate,
     'deliveredQty': deliveredQty,
+    if (returnedQty != null) 'returnedQty': returnedQty,
+    if (billedAmount != null) 'billedAmount': billedAmount,
     'remainingQty': remainingQty,
     'pendingDeliveryQty': pendingDeliveryQty,
     'overDeliveredQty': overDeliveredQty,
@@ -62,7 +128,7 @@ class SalesOrderDetailItem {
     'overdueDays': overdueDays,
     'rate': rate,
     'amount': amount,
-    'image': image,
+    if (image != null) 'image': image,
   };
 }
 
@@ -105,12 +171,16 @@ class SalesOrderDetail {
     required this.currency,
     required this.customerPoNo,
     required this.customerPoDate,
-    required this.paymentTermDays,
+    required this.paymentTermsTemplate,
     required this.shippingAddress,
     required this.items,
     required this.itemSummary,
     this.deliveryNotes = const [],
     this.salesInvoices = const [],
+    this.docStatus,
+    this.addressDisplay = '-',
+    this.customerAddress = '-',
+    this.isErpDetail = false,
   });
   final String name,
       customer,
@@ -123,8 +193,12 @@ class SalesOrderDetail {
       currency,
       customerPoNo,
       customerPoDate,
-      shippingAddress;
-  final int paymentTermDays;
+      paymentTermsTemplate,
+      shippingAddress,
+      customerAddress,
+      addressDisplay;
+  final int? docStatus;
+  final bool isErpDetail;
   final double perDelivered, perBilled, grandTotal;
   final List<SalesOrderDetailItem> items;
   final SalesOrderItemSummary itemSummary;
@@ -137,29 +211,127 @@ class SalesOrderDetail {
               SalesOrderDetailItem.fromJson(Map<String, dynamic>.from(row)),
         )
         .toList(growable: false);
+    return SalesOrderDetail._fromJson(
+      json,
+      rows: rows,
+      itemSummary: SalesOrderItemSummary.fromJson(_map(json['item_summary'])),
+    );
+  }
+
+  factory SalesOrderDetail.fromErpJson(
+    Map<String, dynamic> json, {
+    DateTime? now,
+  }) {
+    final rawItems = json['items'];
+    if (rawItems is! List) {
+      throw const FormatException('Daftar barang Sales Order tidak valid.');
+    }
+    final docStatus = _erpNumber(json, 'docstatus');
+    if (docStatus != 0 && docStatus != 1 && docStatus != 2) {
+      throw const FormatException('Status dokumen Sales Order tidak valid.');
+    }
+    final status = _text(json['status']);
+    final deliveryActive =
+        docStatus == 1 &&
+        !const {
+          'Closed',
+          'Cancelled',
+          'Completed',
+          'Draft',
+          'On Hold',
+        }.contains(status);
+    final date = (now ?? DateTime.now()).toLocal();
+    final today = DateTime.utc(date.year, date.month, date.day);
+    final rowIds = <String>{};
+    final rows = <SalesOrderDetailItem>[];
+    for (final rawItem in rawItems) {
+      if (rawItem is! Map<String, dynamic>) {
+        throw const FormatException('Baris barang Sales Order tidak valid.');
+      }
+      final item = SalesOrderDetailItem.fromErpJson(
+        rawItem,
+        deliveryActive: deliveryActive,
+        today: today,
+        orderDeliveryDate: _text(json['delivery_date']),
+      );
+      if (!rowIds.add(item.rowId)) {
+        throw const FormatException(
+          'Identitas baris barang Sales Order duplikat.',
+        );
+      }
+      rows.add(item);
+    }
+    return SalesOrderDetail._fromJson(
+      json,
+      rows: rows,
+      docStatus: docStatus.toInt(),
+      itemSummary: SalesOrderItemSummary(
+        totalRows: rows.length,
+        pendingRows: rows.where((item) => item.pendingDeliveryQty > 0).length,
+        remainingRows: rows.where((item) => item.remainingQty > 0).length,
+        overdueRows: rows.where((item) => item.isOverdue).length,
+      ),
+    );
+  }
+
+  factory SalesOrderDetail._fromJson(
+    Map<String, dynamic> json, {
+    required List<SalesOrderDetailItem> rows,
+    required SalesOrderItemSummary itemSummary,
+    int? docStatus,
+  }) {
+    final isErp = docStatus != null;
+    final customer = _text(json['customer']);
+    final customerAddress = _text(sanitizeErpText(json['customer_address']));
+    final shippingAddress = _text(sanitizeErpText(json['shipping_address']));
     return SalesOrderDetail(
       name: _text(json['name']),
-      customer: _text(json['customer']),
-      customerName: _text(json['customer_name']),
+      customer: customer,
+      customerName: _text(
+        json['customer_name'],
+        fallback: isErp ? customer : '-',
+      ),
       transactionDate: _text(json['transaction_date']),
       deliveryDate: _text(json['delivery_date']),
       status: _text(json['status']),
       deliveryStatus: _text(json['delivery_status']),
       billingStatus: _text(json['billing_status']),
-      perDelivered: _number(json['per_delivered']).clamp(0, 100).toDouble(),
-      perBilled: _number(json['per_billed']).clamp(0, 100).toDouble(),
-      grandTotal: _number(json['grand_total']),
+      perDelivered:
+          (isErp
+                  ? _erpNumber(json, 'per_delivered')
+                  : _number(json['per_delivered']))
+              .clamp(0, 100)
+              .toDouble(),
+      perBilled:
+          (isErp ? _erpNumber(json, 'per_billed') : _number(json['per_billed']))
+              .clamp(0, 100)
+              .toDouble(),
+      grandTotal: isErp
+          ? _erpNumber(json, 'grand_total')
+          : _number(json['grand_total']),
       currency: _text(json['currency'], fallback: 'IDR'),
       customerPoNo: _text(json['po_no'] ?? json['customer_po_no']),
       customerPoDate: _text(json['po_date'] ?? json['customer_po_date']),
-      paymentTermDays: _number(json['payment_term']).toInt(),
-      shippingAddress: sanitizeErpText(
-        json['shipping_address_display'] ?? json['shipping_address'],
-      ),
+      paymentTermsTemplate: _text(json['payment_terms_template']),
+      shippingAddress: !isErp
+          ? customerAddress
+          : shippingAddress == _text(json['shipping_address_name'])
+          ? '-'
+          : shippingAddress,
+      customerAddress: customerAddress,
+      addressDisplay: isErp
+          ? _text(sanitizeErpText(json['address_display']))
+          : '-',
+      docStatus: docStatus,
+      isErpDetail: isErp,
       items: rows,
-      itemSummary: SalesOrderItemSummary.fromJson(_map(json['item_summary'])),
-      deliveryNotes: _customerDocuments(json['delivery_notes']),
-      salesInvoices: _customerDocuments(json['sales_invoices']),
+      itemSummary: itemSummary,
+      deliveryNotes: isErp
+          ? const []
+          : _customerDocuments(json['delivery_notes']),
+      salesInvoices: isErp
+          ? const []
+          : _customerDocuments(json['sales_invoices']),
     );
   }
   Map<String, dynamic> toDetailMap() => {
@@ -177,14 +349,39 @@ class SalesOrderDetail {
     'currency': currency,
     'customerPoNo': customerPoNo,
     'customerPoDate': customerPoDate,
-    'paymentTermDays': paymentTermDays,
+    'paymentTermsTemplate': paymentTermsTemplate,
     'shippingAddress': shippingAddress,
-    'items': items.map((e) => e.toMap()).toList(growable: false),
+    if (isErpDetail) ...{
+      'isErpDetail': true,
+      'docStatus': docStatus,
+      'addressDisplay': addressDisplay,
+      'customerAddress': customerAddress,
+    },
+    'items': [
+      for (final item in items)
+        {...item.toMap(), if (isErpDetail) 'erpItem': item},
+    ],
     'itemSummary': itemSummary.toMap(),
     'deliveryNotes': deliveryNotes,
     'salesInvoices': salesInvoices,
   };
 }
+
+DateTime? _calendarDate(String value) {
+  final date = DateTime.tryParse(value);
+  return date != null && date.toIso8601String().startsWith('${value}T')
+      ? date
+      : null;
+}
+
+double _erpNumber(Map<String, dynamic> json, String field) {
+  final value = json[field];
+  if (value is num && value.isFinite) return value.toDouble();
+  throw FormatException('Field numerik Sales Order tidak valid: $field.');
+}
+
+double? _optionalErpNumber(Map<String, dynamic> json, String field) =>
+    json[field] == null ? null : _erpNumber(json, field);
 
 List<Map<String, dynamic>> _customerDocuments(Object? value) {
   return (value as List? ?? const [])

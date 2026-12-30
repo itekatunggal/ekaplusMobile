@@ -10,6 +10,7 @@ import 'package:ekaplus_ekatunggal/core/theme/app_card_styles.dart';
 import 'package:ekaplus_ekatunggal/features/billing/data/models/billing_invoice.dart';
 import 'package:ekaplus_ekatunggal/features/billing/data/services/billing_service.dart';
 import 'package:ekaplus_ekatunggal/features/billing/presentation/pages/billing_detail_page.dart';
+import 'package:ekaplus_ekatunggal/features/billing/presentation/widgets/billing_invoice_list_card.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
@@ -330,8 +331,12 @@ class _BillingPageState extends State<BillingPage> {
             final invoice = invoices[index - 1];
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _InvoiceCard(
-                invoice: invoice,
+              child: BillingInvoiceListCard(
+                invoiceNumber: invoice.invoiceNumber,
+                dueDate: invoice.dueDate,
+                status: invoice.status,
+                grandTotal: invoice.grandTotal,
+                outstandingAmount: invoice.outstandingAmount,
                 asOfDate: result.asOfDate,
                 onTap: () => _openDetail(invoice),
               ),
@@ -570,120 +575,6 @@ class _BranchFilterField extends StatelessWidget {
   );
 }
 
-class _InvoiceCard extends StatelessWidget {
-  const _InvoiceCard({
-    required this.invoice,
-    required this.asOfDate,
-    required this.onTap,
-  });
-  final BillingInvoice invoice;
-  final DateTime asOfDate;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final dueDate = invoice.dueDate;
-    final dueLabel = dueDate == null
-        ? 'Jatuh tempo belum tersedia'
-        : 'Jatuh tempo ${_date(dueDate)}';
-    final days = dueDate == null
-        ? null
-        : DateTime.utc(dueDate.year, dueDate.month, dueDate.day)
-              .difference(
-                DateTime.utc(asOfDate.year, asOfDate.month, asOfDate.day),
-              )
-              .inDays;
-    const mutedColor = Color(0xFF64748B);
-    const paidColor = Color(0xFF15803D);
-    const dueSoonColor = Color(0xFFB45309);
-    const overdueColor = AppColors.primaryColor;
-    final accentColor = invoice.isPaid ? paidColor : AppColors.primaryColor;
-    final (status, statusColor) = switch (days) {
-      _ when invoice.isPaid => ('Lunas', paidColor),
-      null => (null, mutedColor),
-      < 0 => ('Terlambat ${-days} hari', overdueColor),
-      0 => ('Jatuh tempo hari ini', dueSoonColor),
-      <= 3 => ('$days hari lagi', dueSoonColor),
-      _ => ('$days hari lagi', mutedColor),
-    };
-    return Container(
-      decoration: AppCardStyles.compact.copyWith(
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: invoice.isPaid
-                        ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFFFE9ED),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.description_outlined,
-                    color: accentColor,
-                    size: 21,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        invoice.invoiceNumber,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _textStyle(13, FontWeight.w600),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        dueLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _textStyle(10, FontWeight.w500, mutedColor),
-                      ),
-                      if (status != null) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          status,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _textStyle(9, FontWeight.w600, statusColor),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  _rupiah(
-                    invoice.isOutstanding
-                        ? invoice.outstandingAmount
-                        : invoice.grandTotal,
-                  ),
-                  style: _textStyle(12, FontWeight.w700, accentColor),
-                ),
-                const SizedBox(width: 7),
-                Icon(Icons.arrow_forward_rounded, size: 17, color: accentColor),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _InlineEmptyState extends StatelessWidget {
   const _InlineEmptyState();
   @override
@@ -748,9 +639,6 @@ class _MessageState extends StatelessWidget {
     ),
   );
 }
-
-String _date(DateTime? date) =>
-    date == null ? '-' : DateFormat('dd MMM yyyy', 'id_ID').format(date);
 
 String _rupiah(double value) => NumberFormat.currency(
   locale: 'id_ID',

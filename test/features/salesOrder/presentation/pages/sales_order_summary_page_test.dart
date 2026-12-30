@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:ekaplus_ekatunggal/features/billing/data/services/billing_service.dart';
 import 'package:ekaplus_ekatunggal/features/billing/presentation/pages/billing_page.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/customer_transactions.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_detail_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -19,6 +21,254 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shimmer/shimmer.dart';
 
 void main() {
+  testWidgets('ringkasan dan barang dimuat dari ERP cabang pesanan', (
+    tester,
+  ) async {
+    await initializeDateFormatting('id_ID');
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'});
+    final cubit = _ReadyActiveCompanyCubit(fixtureScope);
+    addTearDown(cubit.close);
+    const orderName = 'SO-2026-12-0141PKN';
+    final erpResponse = File(
+      'test/features/salesOrder/erp_sales_order_fixture.json',
+    ).readAsStringSync();
+    final documents =
+        jsonDecode(
+              File(
+                'test/features/salesOrder/erp_related_documents_fixture.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final documentPaths = <List<String>>[];
+    var failInvoiceList = true;
+    var erpRequests = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'POST') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'data': {
+              ...body,
+              'grand_total': 5966250,
+              'branches': [
+                {'branch_id': 59, 'city': 'Pekanbaru'},
+              ],
+              'pagination': {'page': 1, 'has_next': false},
+              'transactions': [
+                {
+                  'name': orderName,
+                  'transaction_no': '$orderName-PKN',
+                  'branch_id': 59,
+                  'customer': 'ANUGERAH KARYA ASLINDO PT',
+                  'grand_total': 1000,
+                  'transaction_date': '2026-12-29',
+                  'status': 'Completed',
+                },
+              ],
+            },
+          }),
+          200,
+        );
+      }
+      if (request.url.path == '/api/resource/branch/59') {
+        expect(request.headers['Authorization'], 'Bearer test-token');
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'data': {
+              'id': 59,
+              'url': 'https://erp.example.com/',
+              'token': 'erp-test',
+            },
+          }),
+          200,
+        );
+      }
+      expect(request.url.host, 'erp.example.com');
+      final segments = request.url.pathSegments;
+      if (segments[2] != 'Sales Order') {
+        documentPaths.add(segments);
+        expect(request.headers['Authorization'], 'token erp-test');
+        final invoice = segments[2] == 'Sales Invoice';
+        final detail =
+            documents[invoice ? 'invoice' : 'deliveryNote']
+                as Map<String, dynamic>;
+        if (segments.length == 4) {
+          expect(segments.last, detail['data']['name']);
+          return http.Response(jsonEncode(detail), 200);
+        }
+        expect(jsonDecode(request.url.queryParameters['filters']!), [
+          [
+            '${segments[2]} Item',
+            invoice ? 'sales_order' : 'against_sales_order',
+            '=',
+            orderName,
+          ],
+          ['docstatus', '=', 1],
+        ]);
+        expect(request.url.queryParameters['limit_start'], '0');
+        if (invoice && failInvoiceList) {
+          failInvoiceList = false;
+          return http.Response('', 503);
+        }
+        final header = {...detail['data'] as Map<String, dynamic>}
+          ..remove('items');
+        return http.Response(
+          jsonEncode({
+            'data': [header],
+          }),
+          200,
+        );
+      }
+      expect(request.url.pathSegments, [
+        'api',
+        'resource',
+        'Sales Order',
+        orderName,
+      ]);
+      expect(request.headers['Authorization'], 'token erp-test');
+      if (++erpRequests == 1) return http.Response('', 503);
+      if (erpRequests == 2) {
+        final data = jsonDecode(erpResponse)['data'] as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              ...data,
+              'items': [null],
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response(erpResponse, 200);
+    });
+    addTearDown(client.close);
+    await tester.pumpWidget(
+      BlocProvider<ActiveCompanyCubit>.value(
+        value: cubit,
+        child: MaterialApp(
+          home: SalesOrderSummaryPage(
+            service: CustomerTransactions(client: client),
+            detailService: SalesOrderDetailService(client: client),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(orderName));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail pesanan gagal dimuat.'), findsOneWidget);
+    await tester.tap(find.text('Rincian Barang'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rincian barang gagal dimuat.'), findsOneWidget);
+    await tester.tap(find.text('Coba Lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rincian barang gagal dimuat.'), findsOneWidget);
+    await tester.tap(find.text('Coba Lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Semua (1)'), findsOneWidget);
+    expect(find.text('Belum Terkirim (0)'), findsOneWidget);
+    const product = 'HDP CT 7 MM HITAM 1.85X2.05 M';
+    expect(find.text(product), findsOneWidget);
+    expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
+    expect(find.text('Jumlah: 150 LBR'), findsOneWidget);
+    expect(find.text('Harga/unit: Rp39.775'), findsOneWidget);
+    expect(find.text('Subtotal: Rp5.966.250'), findsOneWidget);
+    expect(find.text('Sudah terkirim'), findsOneWidget);
+    expect(documentPaths, isEmpty);
+    expect(find.text('Rp5.966.250'), findsOneWidget);
+    await tester.tap(find.text('Belum Terkirim (0)'));
+    await tester.pumpAndSettle();
+    expect(find.text(product), findsNothing);
+    expect(find.text('Rp5.966.250'), findsOneWidget);
+    await tester.tap(find.text('Semua (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(product));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail Produk'), findsOneWidget);
+    expect(documentPaths, isEmpty);
+    await tester.tap(find.text('Pengiriman'));
+    await tester.pumpAndSettle();
+    expect(find.text('BBK-2026-12-ET-00043-1'), findsOneWidget);
+    expect(find.text('150 LBR'), findsWidgets);
+    expect(find.text('480 LBR'), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ringkasan'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 Feb 2027'), findsOneWidget);
+    expect(find.text('90 Hari'), findsOneWidget);
+    expect(find.text('Jl. Contoh, Pekanbaru'), findsOneWidget);
+    expect(find.text('100%'), findsNWidgets(2));
+    expect(erpRequests, 3);
+    await tester.tap(find.text('Pengiriman'));
+    await tester.pumpAndSettle();
+    expect(find.text('1/1'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    final dn = find.text('BBK-2026-12-ET-00043-1');
+    await tester.tap(dn);
+    await tester.pumpAndSettle();
+    expect(find.text('Kuantitas SO'), findsOneWidget);
+    expect(find.text('150 LBR'), findsWidgets);
+    expect(find.text('480 LBR'), findsNothing);
+    expect(find.text('Barang SO lain'), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(
+      documentPaths.where((path) => path[2] == 'Delivery Note'),
+      hasLength(2),
+    );
+
+    await tester.tap(find.text('Invoice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Data invoice gagal dimuat.'), findsOneWidget);
+    await tester.tap(find.text('Coba Lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jatuh tempo 29 Mar 2027'), findsOneWidget);
+    expect(find.text('Rp 18.737.250'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    await tester.tap(find.text('SJPKN-2026-12-ET-00043-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Subtotal barang SO'), findsOneWidget);
+    expect(find.text('Belum lunas'), findsOneWidget);
+    expect(find.text('Rp5.966.250'), findsWidgets);
+    expect(find.text('Rp18.737.250'), findsNWidgets(2));
+    expect(find.text('Barang SO lain'), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Rincian Barang'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(product));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Invoice'));
+    await tester.pumpAndSettle();
+    expect(find.text('SJPKN-2026-12-ET-00043-1'), findsOneWidget);
+    expect(find.text('Delivery Note: BBK-2026-12-ET-00043-1'), findsOneWidget);
+    expect(find.text('Rp5.966.250'), findsOneWidget);
+    expect(
+      documentPaths.where((path) => path[2] == 'Sales Invoice'),
+      hasLength(3),
+    );
+    cubit.select(
+      const CustomerContext(
+        refType: CustomerScopeType.gpid,
+        refId: 1002,
+        displayName: 'Perusahaan lain',
+        descendantBcids: {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Perusahaan aktif sudah berubah.'), findsOneWidget);
+    expect(find.text('SJPKN-2026-12-ET-00043-1'), findsNothing);
+  });
+
   testWidgets('pesanan tampil sebelum halaman berikutnya diminta saat scroll', (
     tester,
   ) async {
@@ -242,7 +492,7 @@ void main() {
     expect(find.textContaining('Palembang'), findsOneWidget);
   });
   testWidgets(
-    'tagihan memuat per halaman, menampilkan total API, dan membuka ringkasan invoice',
+    'tagihan memuat per halaman dan membuka detail invoice dengan empat tab',
     (tester) async {
       await initializeDateFormatting('id_ID');
       tester.view.physicalSize = const Size(400, 1000);
@@ -351,7 +601,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Rincian Tagihan'), findsOneWidget);
       expect(find.text('PT Contoh'), findsOneWidget);
-      expect(find.text('Rp 5.000'), findsOneWidget);
+      expect(find.text('Rp 5.000'), findsWidgets);
+      expect(find.text('Ringkasan'), findsOneWidget);
+      expect(find.text('Informasi Tagihan'), findsOneWidget);
+
+      await tester.tap(find.text('Item'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rincian barang belum tersedia.'), findsOneWidget);
+
+      await tester.tap(find.text('Pembayaran'));
+      await tester.pumpAndSettle();
+      expect(find.text('Data pembayaran belum tersedia.'), findsOneWidget);
+
+      await tester.tap(find.text('Dokumen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dokumen tagihan belum tersedia.'), findsOneWidget);
+      expect(requests.map((request) => request['page']), [1, 1, 2, 2]);
     },
   );
 }

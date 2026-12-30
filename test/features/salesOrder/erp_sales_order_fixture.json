@@ -1,0 +1,37 @@
+{
+    "data":  {
+                 "name":  "SO-2026-12-0141PKN",
+                 "customer":  "ANUGERAH KARYA ASLINDO PT",
+                 "customer_name":  "ANUGERAH KARYA ASLINDO PT",
+                 "transaction_date":  "2026-12-29",
+                 "delivery_date":  "2027-02-06",
+                 "payment_terms_template":  "90 Hari",
+                 "status":  "Completed",
+                 "docstatus":  1,
+                 "delivery_status":  "Fully Delivered",
+                 "billing_status":  "Fully Billed",
+                 "per_delivered":  100.0,
+                 "per_billed":  100.0,
+                 "customer_address":  "Jl. Contoh, Pekanbaru",
+                 "address_display":  "Jl. Contoh\u003cbr\u003ePekanbaru",
+                 "currency":  "IDR",
+                 "grand_total":  5966250.0,
+                 "items":  [
+                               {
+                                   "name":  "02tpedpjlm",
+                                   "idx":  1,
+                                   "item_code":  "0060100900044",
+                                   "item_name":  "HDP CT 7 MM HITAM 1.85X2.05 M",
+                                   "description":  "HDP CT 7 MM HITAM 1.85X2.05 M",
+                                   "qty":  150.0,
+                                   "uom":  "LBR",
+                                   "rate":  39775.0,
+                                   "amount":  5966250.0,
+                                   "delivery_date":  "2027-02-06",
+                                   "delivered_qty":  150.0,
+                                   "returned_qty":  0.0,
+                                   "billed_amt":  5966250.0
+                               }
+                           ]
+             }
+}

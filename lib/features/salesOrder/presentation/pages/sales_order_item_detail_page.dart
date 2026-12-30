@@ -2,6 +2,8 @@ import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_item_detail_model.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_erp_document.dart';
+import 'package:ekaplus_ekatunggal/features/billing/presentation/widgets/billing_invoice_status_badge.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_item_detail_service.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_service.dart';
 import 'package:flutter/material.dart';
@@ -16,23 +18,62 @@ class SalesOrderItemDetailPage extends StatefulWidget {
     required this.salesOrderItem,
     this.initialData,
     this.reload,
+    this.loadHistory,
   });
   final String baseUrl, token, salesOrder, salesOrderItem;
   final SalesOrderItemDetail? initialData;
   final Future<SalesOrderItemDetail> Function()? reload;
+  final Future<List<SalesOrderItemHistory>> Function(
+    SalesOrderDocumentKind kind,
+    bool refresh,
+  )?
+  loadHistory;
   @override
   State<SalesOrderItemDetailPage> createState() =>
       _SalesOrderItemDetailPageState();
 }
 
-class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
+class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage>
+    with SingleTickerProviderStateMixin {
   late Future<SalesOrderItemDetail> _future;
+  late final TabController _tabs;
+  final _historyRequests =
+      <SalesOrderDocumentKind, Future<List<SalesOrderItemHistory>>>{};
   @override
   void initState() {
     super.initState();
+    _tabs = TabController(length: 3, vsync: this)
+      ..addListener(_loadSelectedHistory);
     _future = widget.initialData != null
         ? Future.value(widget.initialData)
         : _fetch();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  void _loadSelectedHistory() {
+    if (widget.loadHistory == null || _tabs.index == 0) return;
+    final kind = SalesOrderDocumentKind.values[_tabs.index - 1];
+    if (!_historyRequests.containsKey(kind)) _loadHistory(kind);
+  }
+
+  Future<void> _loadHistory(
+    SalesOrderDocumentKind kind, {
+    bool refresh = false,
+  }) async {
+    final request = widget.loadHistory!(kind, refresh);
+    setState(() {
+      _historyRequests[kind] = request;
+    });
+    try {
+      await request;
+    } catch (_) {
+      // The tab's FutureBuilder displays the error and retry action.
+    }
   }
 
   Future<void> _refresh() async {
@@ -141,65 +182,69 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
     ),
   );
 
-  Widget _content(SalesOrderItemDetail detail) => DefaultTabController(
-    length: 3,
-    child: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: _surface(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  detail.item.itemName,
-                  style: _style(14, FontWeight.w700, const Color(0xFF1E293B)),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  detail.item.itemCode,
-                  style: _style(10.5, FontWeight.w500, const Color(0xFF64748B)),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  detail.salesOrder,
-                  style: _style(10.5, FontWeight.w600, AppColors.primaryColor),
-                ),
-                const Divider(height: 22, color: Color(0xFFF1F5F9)),
-                Row(
-                  children: [
-                    _qty('Dipesan', detail.item.qty, detail.item.uom),
-                    _qty('Terkirim', detail.item.deliveredQty, detail.item.uom),
-                    _qty(
-                      'Sisa',
-                      detail.item.remainingQty,
-                      detail.item.uom,
-                      strong: true,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        Container(
-          color: Colors.white,
-          child: TabBar(
-            labelColor: AppColors.primaryColor,
-            unselectedLabelColor: const Color(0xFF64748B),
-            indicatorColor: AppColors.primaryColor,
-            labelStyle: _style(10.5, FontWeight.w700, AppColors.primaryColor),
-            tabs: const [
-              Tab(text: 'Ringkasan'),
-              Tab(text: 'Pengiriman'),
-              Tab(text: 'Invoice'),
+  Widget _content(SalesOrderItemDetail detail) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: _surface(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                detail.item.itemName,
+                style: _style(14, FontWeight.w700, const Color(0xFF1E293B)),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                detail.item.itemCode,
+                style: _style(10.5, FontWeight.w500, const Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                detail.salesOrder,
+                style: _style(10.5, FontWeight.w600, AppColors.primaryColor),
+              ),
+              const Divider(height: 22, color: Color(0xFFF1F5F9)),
+              Row(
+                children: [
+                  _qty('Dipesan', detail.item.qty, detail.item.uom),
+                  _qty('Terkirim', detail.item.deliveredQty, detail.item.uom),
+                  _qty(
+                    'Sisa',
+                    detail.item.remainingQty,
+                    detail.item.uom,
+                    strong: true,
+                  ),
+                ],
+              ),
             ],
           ),
         ),
-        Expanded(
-          child: TabBarView(
-            children: [
-              RefreshIndicator(onRefresh: _refresh, child: _summary(detail)),
+      ),
+      Container(
+        color: Colors.white,
+        child: TabBar(
+          controller: _tabs,
+          labelColor: AppColors.primaryColor,
+          unselectedLabelColor: const Color(0xFF64748B),
+          indicatorColor: AppColors.primaryColor,
+          labelStyle: _style(10.5, FontWeight.w700, AppColors.primaryColor),
+          tabs: const [
+            Tab(text: 'Ringkasan'),
+            Tab(text: 'Pengiriman'),
+            Tab(text: 'Invoice'),
+          ],
+        ),
+      ),
+      Expanded(
+        child: TabBarView(
+          controller: _tabs,
+          children: [
+            RefreshIndicator(onRefresh: _refresh, child: _summary(detail)),
+            if (widget.loadHistory != null) ...[
+              _erpHistory(SalesOrderDocumentKind.deliveryNote),
+              _erpHistory(SalesOrderDocumentKind.invoice),
+            ] else ...[
               RefreshIndicator(
                 onRefresh: _refresh,
                 child: _history(detail, detail.deliveryNotes, isInvoice: false),
@@ -209,9 +254,42 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
                 child: _history(detail, detail.salesInvoices, isInvoice: true),
               ),
             ],
-          ),
+          ],
         ),
-      ],
+      ),
+    ],
+  );
+
+  Widget _erpHistory(SalesOrderDocumentKind kind) => RefreshIndicator(
+    onRefresh: () => _loadHistory(kind, refresh: true),
+    child: FutureBuilder<List<SalesOrderItemHistory>>(
+      future: _historyRequests[kind],
+      builder: (_, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return RefreshViewport(
+            child: ListTile(
+              title: const Text('Riwayat barang gagal dimuat.'),
+              trailing: TextButton(
+                onPressed: () => _loadHistory(kind, refresh: true),
+                child: const Text('Coba Lagi'),
+              ),
+            ),
+          );
+        }
+        final rows = snapshot.requireData;
+        if (rows.isEmpty) {
+          return RefreshViewport(
+            child: _empty(
+              'Belum ada riwayat yang terhubung.',
+              'Dokumen harus terhubung ke baris barang ini.',
+            ),
+          );
+        }
+        return _historyList(rows, kind == SalesOrderDocumentKind.invoice);
+      },
     ),
   );
 
@@ -238,11 +316,12 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
               'Status',
               d.item.isOverdue
                   ? 'Terlambat${d.item.overdueDays > 0 ? ' ${d.item.overdueDays} hari' : ''}'
-                  : d.item.remainingQty > 0
-                  ? (d.item.deliveredQty > 0
-                        ? 'Sebagian Terkirim'
-                        : 'Item Diproses')
-                  : 'Selesai',
+                  : d.deliveryStatusLabel ??
+                        (d.item.remainingQty > 0
+                            ? (d.item.deliveredQty > 0
+                                  ? 'Sebagian Terkirim'
+                                  : 'Item Diproses')
+                            : 'Selesai'),
               last: true,
             ),
           ],
@@ -256,6 +335,17 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
     List<SalesOrderItemHistory> rows, {
     required bool isInvoice,
   }) {
+    final scope = isInvoice
+        ? detail.invoiceHistoryScope
+        : detail.deliveryHistoryScope;
+    if (scope == 'unavailable') {
+      return RefreshViewport(
+        child: _empty(
+          'Riwayat belum tersedia.',
+          'Data dokumen terkait belum tersedia.',
+        ),
+      );
+    }
     final restricted = isInvoice
         ? detail.invoiceHistoryRestricted
         : detail.deliveryHistoryRestricted;
@@ -282,13 +372,16 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
         ),
       );
     }
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(12),
-      itemCount: rows.length,
-      itemBuilder: (_, i) => _historyCard(rows[i], isInvoice),
-    );
+    return _historyList(rows, isInvoice);
   }
+
+  Widget _historyList(List<SalesOrderItemHistory> rows, bool isInvoice) =>
+      ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        itemCount: rows.length,
+        itemBuilder: (_, i) => _historyCard(rows[i], isInvoice),
+      );
 
   Widget _historyCard(SalesOrderItemHistory h, bool invoice) => Container(
     margin: const EdgeInsets.only(bottom: 10),
@@ -304,7 +397,13 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
                   style: _style(12, FontWeight.w700, const Color(0xFF1E293B)),
                 ),
               ),
-              if (h.isReturn) _badge('Retur') else _badge(h.status),
+              if (invoice)
+                BillingInvoiceStatusBadge(
+                  status: h.isReturn ? 'Return' : h.status,
+                  detailed: true,
+                )
+              else
+                _badge(h.isReturn ? 'Retur' : h.status),
             ],
           ),
           const SizedBox(height: 5),
@@ -328,6 +427,13 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
             const SizedBox(height: 6),
             Text(
               'Invoice dengan update stok',
+              style: _style(9, FontWeight.w500, const Color(0xFF64748B)),
+            ),
+          ],
+          if (h.deliveryNote case final String deliveryNote when invoice) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Delivery Note: $deliveryNote',
               style: _style(9, FontWeight.w500, const Color(0xFF64748B)),
             ),
           ],
@@ -439,7 +545,8 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage> {
     final success =
         normalized.contains('complete') ||
         normalized.contains('submitted') ||
-        normalized.contains('paid');
+        normalized == 'paid' ||
+        normalized == 'lunas';
     final color = danger
         ? const Color(0xFFDC2626)
         : success
@@ -481,7 +588,7 @@ String _date(String value) {
 }
 
 String _formatQty(double value) =>
-    NumberFormat('#,##0.###', 'id_ID').format(value);
+    NumberFormat('#,##0.#########', 'id_ID').format(value);
 String _money(double value, String currency) => NumberFormat.currency(
   locale: 'id_ID',
   symbol: currency == 'IDR' ? 'Rp' : '$currency ',

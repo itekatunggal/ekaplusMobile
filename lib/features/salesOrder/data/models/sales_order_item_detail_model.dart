@@ -11,10 +11,13 @@ class SalesOrderItemHistory {
     required this.currency,
     required this.isReturn,
     required this.updateStock,
+    this.deliveryNote,
+    this.deliveryNoteItem,
   });
   final String document, postingDate, status, uom, currency;
   final double qty, amount;
   final bool isReturn, updateStock;
+  final String? deliveryNote, deliveryNoteItem;
   factory SalesOrderItemHistory.fromJson(Map<String, dynamic> json) {
     final item = json['item'] is Map
         ? Map<String, dynamic>.from(json['item'])
@@ -43,10 +46,12 @@ class SalesOrderItemDetail {
     required this.invoiceHistoryScope,
     required this.deliveryHistoryNote,
     required this.invoiceHistoryNote,
+    this.deliveryStatusLabel,
   });
   final String salesOrder;
   final String deliveryHistoryScope, invoiceHistoryScope;
   final String deliveryHistoryNote, invoiceHistoryNote;
+  final String? deliveryStatusLabel;
   final SalesOrderDetailItem item;
   final List<SalesOrderItemHistory> deliveryNotes, salesInvoices;
   bool get deliveryHistoryRestricted =>

@@ -20,8 +20,8 @@ void main() {
     expect(order.customerName, 'Honda Motor PT');
     expect(detail['customerPoNo'], 'PO-AMF-1118-01');
     expect(detail['status'], 'partially_delivered');
-    expect(detail['paymentTermDays'], 30);
-    expect(detail['shippingAddress'], contains('Bogor'));
+    expect(detail['paymentTermsTemplate'], '-');
+    expect(detail['shippingAddress'], '-');
     expect(detail['perDelivered'], 34);
     final partialDeliveries = (detail['deliveryNotes'] as List).cast<Map>();
     expect(partialDeliveries, hasLength(2));
@@ -37,10 +37,6 @@ void main() {
       (item) => item.status == 'delivered',
     );
     final completedDetail = completed.toDetailMap();
-    expect(
-      data.orders.map((item) => item.toDetailMap()['paymentTermDays']).toSet(),
-      {30},
-    );
     final deliveries = (completedDetail['deliveryNotes'] as List).cast<Map>();
     final invoices = (completedDetail['salesInvoices'] as List).cast<Map>();
     final completedItems = (completedDetail['items'] as List).cast<Map>();

@@ -1,5 +1,6 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
+import 'package:ekaplus_ekatunggal/features/billing/presentation/widgets/billing_invoice_status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -8,9 +9,11 @@ class SalesOrderDeliveryNoteDetailPage extends StatelessWidget {
     super.key,
     required this.document,
     this.reload,
+    this.load,
   });
 
   final Future<Map<String, dynamic>?> Function()? reload;
+  final Future<Map<String, dynamic>> Function()? load;
   final Map<String, dynamic> document;
 
   @override
@@ -18,6 +21,7 @@ class SalesOrderDeliveryNoteDetailPage extends StatelessWidget {
     title: 'Detail Pengiriman',
     document: document,
     reload: reload,
+    load: load,
     type: _DocumentType.deliveryNote,
   );
 }
@@ -27,9 +31,11 @@ class SalesOrderInvoiceDetailPage extends StatelessWidget {
     super.key,
     required this.document,
     this.reload,
+    this.load,
   });
 
   final Future<Map<String, dynamic>?> Function()? reload;
+  final Future<Map<String, dynamic>> Function()? load;
   final Map<String, dynamic> document;
 
   @override
@@ -37,6 +43,7 @@ class SalesOrderInvoiceDetailPage extends StatelessWidget {
     title: 'Detail Invoice',
     document: document,
     reload: reload,
+    load: load,
     type: _DocumentType.invoice,
   );
 }
@@ -49,10 +56,12 @@ class _DocumentDetailPage extends StatefulWidget {
     required this.document,
     required this.type,
     required this.reload,
+    required this.load,
   });
 
   final String title;
   final Future<Map<String, dynamic>?> Function()? reload;
+  final Future<Map<String, dynamic>> Function()? load;
   final Map<String, dynamic> document;
   final _DocumentType type;
 
@@ -62,14 +71,26 @@ class _DocumentDetailPage extends StatefulWidget {
 
 class _DocumentDetailPageState extends State<_DocumentDetailPage> {
   late Map<String, dynamic> document = widget.document;
+  Future<Map<String, dynamic>>? _initialLoad;
   String get title => widget.title;
   _DocumentType get type => widget.type;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialLoad = widget.load?.call();
+  }
 
   Future<void> _refresh() async {
     try {
       final next = await widget.reload!();
       if (next == null) throw StateError('Dokumen tidak tersedia');
-      if (mounted) setState(() => document = next);
+      if (mounted) {
+        setState(() {
+          document = next;
+          if (widget.load != null) _initialLoad = Future.value(next);
+        });
+      }
     } catch (_) {
       if (mounted) {
         AppSnackbar.show(
@@ -82,6 +103,7 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
   }
 
   bool get _isDelivery => type == _DocumentType.deliveryNote;
+  bool get _isErp => document['erpDocument'] == true;
   String _s(String key) => document[key]?.toString().trim().isNotEmpty == true
       ? document[key].toString()
       : '-';
@@ -106,8 +128,35 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680),
-        child: Builder(
-          builder: (_) {
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _initialLoad,
+          builder: (_, snapshot) {
+            if (widget.load != null) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Detail dokumen gagal dimuat.'),
+                      TextButton(
+                        onPressed: () {
+                          final request = widget.load!();
+                          setState(() {
+                            _initialLoad = request;
+                          });
+                        },
+                        child: const Text('Coba Lagi'),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              // Refresh replaces the completed snapshot with the updated document.
+              document = snapshot.requireData;
+            }
             final content = ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(12),
@@ -118,13 +167,22 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
                   _deliveryInformation()
                 else
                   _invoiceInformation(),
-                if (_isDelivery && _hasValue(document['destination'])) ...[
+                if ((_isDelivery && _hasValue(document['destination'])) ||
+                    (_isErp && _hasValue(document['customerAddress']))) ...[
                   const SizedBox(height: 12),
                   _addressSection(),
                 ],
                 if (_items.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   _itemsSection(),
+                ] else if (_isErp) ...[
+                  const SizedBox(height: 12),
+                  _section(
+                    title: 'Barang Sales Order',
+                    child: const Text(
+                      'Baris untuk pesanan ini belum terhubung.',
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 16),
               ],
@@ -139,6 +197,7 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
   );
 
   Widget _documentHeader() {
+    final isReturn = document['isReturn'] == true;
     final status = _s('status');
     return _surface(
       child: Row(
@@ -180,7 +239,13 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
             ),
           ),
           const SizedBox(width: 8),
-          _statusBadge(status),
+          if (_isDelivery)
+            _statusBadge(isReturn ? 'Retur' : status)
+          else
+            BillingInvoiceStatusBadge(
+              status: isReturn ? 'Return' : status,
+              detailed: true,
+            ),
         ],
       ),
     );
@@ -191,7 +256,12 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
     child: Column(
       children: [
         _infoRow('Tanggal Dokumen', _date(_s('postingDate'))),
-        _infoRow('Jadwal Kirim', _date(_s('scheduledDate'))),
+        if (!_isErp || _hasValue(document['scheduledDate']))
+          _infoRow('Jadwal Kirim', _date(_s('scheduledDate'))),
+        if (_isErp && _hasValue(document['postingTime']))
+          _infoRow('Jam Dokumen', _s('postingTime')),
+        if (_hasValue(document['returnAgainst']))
+          _infoRow('Retur dari', _s('returnAgainst')),
         if (_hasValue(document['deliveredAt']))
           _infoRow('Realisasi', _dateTime(_s('deliveredAt'))),
         if (_hasValue(document['trackingNumber']))
@@ -199,6 +269,23 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
         if (_hasValue(document['courier'])) _infoRow('Armada', _s('courier')),
         if (_hasValue(document['vehicleNumber']))
           _infoRow('Nomor Kendaraan', _s('vehicleNumber')),
+        if (_hasValue(document['driverName']))
+          _infoRow('Pengemudi', _s('driverName')),
+        if (_hasValue(document['lrNumber']))
+          _infoRow('Nomor LR', _s('lrNumber')),
+        if (_hasValue(document['lrDate']))
+          _infoRow('Tanggal LR', _date(_s('lrDate'))),
+        if (document['quantitiesByUom'] case final Map quantities
+            when quantities.isNotEmpty)
+          _infoRow(
+            'Kuantitas SO',
+            quantities.entries
+                .map(
+                  (entry) => '${_formatQty(_number(entry.value))} ${entry.key}',
+                )
+                .join('\n'),
+            last: true,
+          ),
         if (_hasValue(document['recipientName']))
           _infoRow('Diterima Oleh', _s('recipientName'), last: true),
       ],
@@ -215,9 +302,22 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
           _infoRow('Jatuh Tempo', _date(_s('dueDate'))),
           if (_hasValue(document['paymentDate']))
             _infoRow('Tanggal Pembayaran', _date(_s('paymentDate'))),
-          _infoRow('Total Invoice', _money(_n('grandTotal'), currency)),
+          if (_isErp) ...[
+            _infoRow(
+              'Subtotal barang SO',
+              _money(_n('orderSubtotal'), currency),
+            ),
+            if (_hasValue(document['paymentTermsTemplate']))
+              _infoRow('Payment Term', _s('paymentTermsTemplate')),
+            if (_hasValue(document['returnAgainst']))
+              _infoRow('Retur dari', _s('returnAgainst')),
+          ],
           _infoRow(
-            'Sisa Tagihan',
+            _isErp ? 'Total Seluruh Invoice' : 'Total Invoice',
+            _money(_n('grandTotal'), currency),
+          ),
+          _infoRow(
+            _isErp ? 'Sisa Seluruh Invoice' : 'Sisa Tagihan',
             _money(_n('outstandingAmount'), currency),
             last: true,
             valueColor: _n('outstandingAmount') > 0
@@ -229,22 +329,29 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
     );
   }
 
-  Widget _addressSection() => _section(
-    title: 'Alamat Tujuan',
-    child: Text(
-      _s('destination'),
-      style: _style(
-        10.5,
-        FontWeight.w500,
-        const Color(0xFF475569),
-      ).copyWith(height: 1.45),
-    ),
-  );
+  Widget _addressSection() {
+    final destination = _hasValue(document['destination']);
+    return _section(
+      title: destination ? 'Alamat Tujuan' : 'Alamat Customer',
+      child: Text(
+        _s(destination ? 'destination' : 'customerAddress'),
+        style: _style(
+          10.5,
+          FontWeight.w500,
+          const Color(0xFF475569),
+        ).copyWith(height: 1.45),
+      ),
+    );
+  }
 
   Widget _itemsSection() {
     final currency = _s('currency') == '-' ? 'IDR' : _s('currency');
     return _section(
-      title: _isDelivery ? 'Barang Dikirim' : 'Rincian Tagihan',
+      title: _isErp
+          ? 'Barang Sales Order'
+          : _isDelivery
+          ? 'Barang Dikirim'
+          : 'Rincian Tagihan',
       child: Column(
         children: [
           for (var index = 0; index < _items.length; index++) ...[
@@ -377,13 +484,8 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
 
 Widget _statusBadge(String status) {
   final normalized = status.toLowerCase();
-  final success = normalized.contains('deliver') || normalized == 'paid';
-  final label = switch (normalized) {
-    'delivered' => 'Terkirim',
-    'paid' => 'Lunas',
-    'unpaid' => 'Belum Lunas',
-    _ => status,
-  };
+  final success = normalized == 'delivered' || normalized == 'completed';
+  final label = normalized == 'delivered' ? 'Terkirim' : status;
   final color = success ? const Color(0xFF15803D) : const Color(0xFFD97706);
   return Container(
     constraints: const BoxConstraints(maxWidth: 104),
@@ -430,12 +532,8 @@ String _money(double value, String currency) {
   return currency == 'IDR' ? 'Rp$formatted' : '$currency $formatted';
 }
 
-String _formatQty(double value) => value == value.roundToDouble()
-    ? value.toInt().toString()
-    : value
-          .toStringAsFixed(2)
-          .replaceAll(RegExp(r'0+$'), '')
-          .replaceAll(RegExp(r'\.$'), '');
+String _formatQty(double value) =>
+    NumberFormat('#,##0.#########', 'id_ID').format(value);
 
 TextStyle _style(double size, FontWeight weight, Color color) => TextStyle(
   fontFamily: AppFonts.primaryFont,

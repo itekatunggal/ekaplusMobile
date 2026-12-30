@@ -1,9 +1,20 @@
 import 'dart:convert';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_detail_model.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/models/sales_order_model.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_erp_session.dart';
 import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order_service.dart';
 import 'package:http/http.dart' as http;
 
 class SalesOrderDetailService {
+  const SalesOrderDetailService({this.client});
+
+  final http.Client? client;
+
+  SalesOrderErpSession openSession(
+    SalesOrder order,
+    bool Function() isCurrent,
+  ) => SalesOrderErpSession(order: order, isCurrent: isCurrent, client: client);
+
   Future<SalesOrderDetail> fetchDetail({
     required String baseUrl,
     required String token,

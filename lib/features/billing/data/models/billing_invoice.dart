@@ -26,15 +26,19 @@ class BillingInvoice {
 
   bool get isOutstanding => outstandingAmount > 0;
   bool get isPaid => status == 'Paid';
-  String get statusLabel => switch (status) {
-    'Paid' => 'Lunas',
-    'Unpaid' => 'Belum Bayar',
-    'Partly Paid' || 'Partially Paid' => 'Bayar Sebagian',
-    'Overdue' => 'Lewat Jatuh Tempo',
-    'Return' => 'Retur',
-    '' => '-',
-    _ => status,
-  };
+  String get statusLabel => labelForStatus(status);
+
+  static String labelForStatus(String status, {bool detailed = false}) =>
+      switch (status) {
+        'Paid' => 'Lunas',
+        'Unpaid' => detailed ? 'Belum lunas' : 'Belum Bayar',
+        'Partly Paid' ||
+        'Partially Paid' => detailed ? 'Dibayar sebagian' : 'Bayar Sebagian',
+        'Overdue' => detailed ? 'Lewat jatuh tempo' : 'Lewat Jatuh Tempo',
+        'Return' || 'Credit Note' => 'Retur',
+        '' || '-' => '-',
+        _ => status,
+      };
 }
 
 class BillingOverviewData {
