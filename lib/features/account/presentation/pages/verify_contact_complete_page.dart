@@ -1,6 +1,7 @@
 // lib/features/account/presentation/pages/verify_contact_complete_page.dart
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/cubit/profile_update_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/pages/edit_contact_page.dart';
@@ -78,7 +79,8 @@ class _VerifyContactCompletePageState extends State<VerifyContactCompletePage> {
               context.read<AuthSessionCubit>().updateUser(state.user);
 
               // Show success message
-              AppSnackbar.showRaw(context, 
+              AppSnackbar.showRaw(
+                context,
                 SnackBar(
                   content: Text(state.message),
                   backgroundColor: Colors.green,
@@ -99,7 +101,8 @@ class _VerifyContactCompletePageState extends State<VerifyContactCompletePage> {
               });
 
               // Show error message
-              AppSnackbar.showRaw(context, 
+              AppSnackbar.showRaw(
+                context,
                 SnackBar(
                   content: Text(state.message),
                   backgroundColor: Colors.red,
@@ -120,7 +123,7 @@ class _VerifyContactCompletePageState extends State<VerifyContactCompletePage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const CircularProgressIndicator(),
+                  const AppLoadingBar(),
                   const SizedBox(height: 24),
                   Text(
                     'Memverifikasi ${widget.type == ContactType.phone ? 'nomor handphone' : 'email'}...',

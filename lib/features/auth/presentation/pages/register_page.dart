@@ -1,6 +1,7 @@
 // lib/features/auth/presentation/pages/register_page.dart
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:io' as io;
 
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -664,13 +665,7 @@ class _RegisterPageState extends State<RegisterPage>
                         ),
                   child: Center(
                     child: isLoading
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.primaryColor,
-                            ),
-                          )
+                        ? const AppLoadingBar(label: 'Memproses')
                         : Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -750,13 +745,7 @@ class _RegisterPageState extends State<RegisterPage>
                       ),
                 child: Center(
                   child: isLoading
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
+                      ? const AppLoadingBar(label: 'Memproses')
                       : const Icon(Icons.apple, color: Colors.white, size: 26),
                 ),
               ),
@@ -792,13 +781,7 @@ class _RegisterPageState extends State<RegisterPage>
               ),
             ),
             child: isLoading
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: Colors.white,
-                    ),
-                  )
+                ? const AppLoadingBar(label: 'Memproses')
                 : const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

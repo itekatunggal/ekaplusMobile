@@ -1,6 +1,5 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:ekaplus_ekatunggal/core/error/failure.dart';
 import 'package:ekaplus_ekatunggal/features/product/domain/entities/product.dart';
 import 'package:ekaplus_ekatunggal/features/product/domain/usecases/get_all_product.dart';
 import 'package:ekaplus_ekatunggal/features/product/domain/usecases/get_hot_deals.dart';
@@ -15,13 +14,6 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
   final GetHotDeals getHotDeals;
 
   static const int _defaultLimit = 20;
-
-  bool _isNetworkError(Failure failure) {
-    return failure is NetworkFailure ||
-        failure is TimeoutFailure ||
-        (failure is ServerFailure &&
-            (failure.statusCode == null || failure.statusCode! >= 500));
-  }
 
   ProductBloc({
     required this.getAllProduct,
@@ -88,7 +80,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     if (current is! ProductListLoaded) return;
     if (!current.hasMore || current.isLoadingMore) return;
 
-    emit(current.copyWith(isLoadingMore: true));
+    emit(current.copyWith(isLoadingMore: true, loadMoreFailed: false));
 
     final nextPage = current.page + 1;
 
@@ -103,13 +95,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
 
     if (revision != _listRevision) return;
     result.fold(
-      (failure) {
-        // If network failure, keep current state (dialog will handle notification)
-        if (_isNetworkError(failure)) {
-          emit(current.copyWith(isLoadingMore: false));
-        } else {
-          emit(ProductError(failure.message ?? 'Cannot load more products'));
-        }
+      (_) {
+        emit(current.copyWith(isLoadingMore: false, loadMoreFailed: true));
       },
       (products) {
         emit(
@@ -118,6 +105,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
             page: nextPage,
             hasMore: products.length == current.limit,
             isLoadingMore: false,
+            loadMoreFailed: false,
           ),
         );
       },

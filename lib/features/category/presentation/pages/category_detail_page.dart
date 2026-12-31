@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -27,8 +28,6 @@ class CategoryDetailPage extends StatefulWidget {
 }
 
 class _CategoryDetailPageState extends State<CategoryDetailPage> {
-  final ScrollController _scrollController = ScrollController();
-  bool _isLoadingMore = false;
   final ProductBloc _pBloc = ProductBloc(
     getAllProduct: myinjection(),
     getProduct: myinjection(),
@@ -43,14 +42,12 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
     super.initState();
     _resolvedTitle = widget.category.title;
     _resolvedSubtitle = widget.category.subtitle;
-    _scrollController.addListener(_onScroll);
     _loadProducts();
   }
 
   @override
   void dispose() {
     _pBloc.close();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -62,19 +59,6 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
         ],
       ),
     );
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    if (_isLoadingMore) return;
-
-    final max = _scrollController.position.maxScrollExtent;
-    final current = _scrollController.offset;
-
-    if (max > 0 && current >= max * 0.9) {
-      setState(() => _isLoadingMore = true);
-      _pBloc.add(const ProductEventLoadNextPage());
-    }
   }
 
   int _crossAxisCount(double width) {
@@ -112,14 +96,6 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
             }
           },
         ),
-        BlocListener<ProductBloc, ProductState>(
-          bloc: _pBloc,
-          listener: (context, state) {
-            if (state is ProductListLoaded && !state.isLoadingMore) {
-              setState(() => _isLoadingMore = false);
-            }
-          },
-        ),
       ],
       child: Scaffold(
         backgroundColor: AppColors.whiteColor,
@@ -127,7 +103,7 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
 
-            return RefreshIndicator(
+            return AppRefresh(
               onRefresh: () => refreshBloc(
                 _pBloc.stream,
                 _loadProducts,
@@ -135,7 +111,6 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
               ),
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                controller: _scrollController,
                 slivers: [
                   _buildAppBar(),
                   BlocBuilder<ProductBloc, ProductState>(
@@ -148,7 +123,9 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
                       }
                       if (state is ProductListLoading) {
                         return const SliverFillRemaining(
-                          child: Center(child: CircularProgressIndicator()),
+                          child: Center(
+                            child: AppPageLoading(label: 'Memuat produk'),
+                          ),
                         );
                       }
 
@@ -185,43 +162,40 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
                                   crossAxisSpacing: _spacing(width),
                                   mainAxisSpacing: _spacing(width),
                                 ),
-                            delegate: SliverChildBuilderDelegate((
-                              context,
-                              index,
-                            ) {
-                              final product = state.products[index];
-                              return ProductCard(
-                                product: product,
-                                onTap: () {
-                                  context.pushNamed(
-                                    'productDetail',
-                                    pathParameters: {
-                                      'id': product.id.toString(),
-                                    },
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                if (index == state.products.length) {
+                                  return AppPageFooter(
+                                    key: ValueKey(state.page),
+                                    failed: state.loadMoreFailed,
+                                    load: () => _pBloc.add(
+                                      const ProductEventLoadNextPage(),
+                                    ),
+                                    label: 'Memuat produk berikutnya',
+                                    height: double.infinity,
                                   );
-                                },
-                              );
-                            }, childCount: state.products.length),
-                          ),
-                        );
-                      }
-
-                      return const SliverToBoxAdapter();
-                    },
-                  ),
-                  BlocBuilder<ProductBloc, ProductState>(
-                    bloc: _pBloc,
-                    builder: (context, state) {
-                      if (state is ProductListLoaded && state.isLoadingMore) {
-                        return const SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                                }
+                                final product = state.products[index];
+                                return ProductCard(
+                                  product: product,
+                                  onTap: () {
+                                    context.pushNamed(
+                                      'productDetail',
+                                      pathParameters: {
+                                        'id': product.id.toString(),
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                              childCount:
+                                  state.products.length +
+                                  (state.hasMore ? 1 : 0),
                             ),
                           ),
                         );
                       }
+
                       return const SliverToBoxAdapter();
                     },
                   ),

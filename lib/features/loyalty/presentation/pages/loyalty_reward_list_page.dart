@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -99,7 +100,7 @@ class _LoyaltyRewardListPageState extends State<LoyaltyRewardListPage> {
                   return const _RewardCatalogLoading();
                 }
                 if (snapshot.hasError || snapshot.data == null) {
-                  return RefreshIndicator(
+                  return AppRefresh(
                     onRefresh: _refresh,
                     child: _CatalogError(onRetry: _refresh),
                   );
@@ -111,14 +112,13 @@ class _LoyaltyRewardListPageState extends State<LoyaltyRewardListPage> {
                     widget.initialAvailablePoint ??
                     catalog.demoAvailablePoint;
                 if (catalog.items.isEmpty) {
-                  return RefreshIndicator(
+                  return AppRefresh(
                     onRefresh: _refresh,
                     child: const _CatalogEmpty(),
                   );
                 }
 
-                return RefreshIndicator(
-                  color: AppColors.primaryColor,
+                return AppRefresh(
                   onRefresh: _refresh,
                   child: ListView(
                     padding: const EdgeInsets.only(bottom: 28),

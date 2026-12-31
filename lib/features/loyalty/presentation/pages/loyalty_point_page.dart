@@ -1,4 +1,4 @@
-import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/loyalty_point_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/pages/loyalty_earning_detail_page.dart';
@@ -17,8 +17,7 @@ class LoyaltyPointPage extends StatelessWidget {
       title: 'Poin Ekaplus',
       subtitle: 'Reward untuk setiap pembelian Anda',
       body: BlocBuilder<LoyaltyPointCubit, LoyaltyPointState>(
-        builder: (context, state) => RefreshIndicator(
-          color: AppColors.primaryColor,
+        builder: (context, state) => AppRefresh(
           onRefresh: context.read<LoyaltyPointCubit>().loadAll,
           child: ListView(
             padding: EdgeInsets.zero,

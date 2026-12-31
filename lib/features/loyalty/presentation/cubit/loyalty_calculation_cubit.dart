@@ -282,23 +282,27 @@ class LoyaltySourceState {
     this.status = LoyaltyCalculationStatus.initial,
     this.items = const [],
     this.loadingMore = false,
+    this.loadMoreFailed = false,
     this.hasMore = true,
   });
 
   final LoyaltyCalculationStatus status;
   final List<LoyaltyPurchaseSource> items;
   final bool loadingMore;
+  final bool loadMoreFailed;
   final bool hasMore;
 
   LoyaltySourceState copyWith({
     LoyaltyCalculationStatus? status,
     List<LoyaltyPurchaseSource>? items,
     bool? loadingMore,
+    bool? loadMoreFailed,
     bool? hasMore,
   }) => LoyaltySourceState(
     status: status ?? this.status,
     items: items ?? this.items,
     loadingMore: loadingMore ?? this.loadingMore,
+    loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
     hasMore: hasMore ?? this.hasMore,
   );
 }
@@ -315,7 +319,9 @@ class LoyaltySourceCubit extends Cubit<LoyaltySourceState> {
   final int calculationId;
   final String account;
 
+  int _revision = 0;
   Future<void> load() async {
+    final revision = ++_revision;
     emit(
       state.copyWith(
         status: LoyaltyCalculationStatus.loading,
@@ -328,7 +334,7 @@ class LoyaltySourceCubit extends Cubit<LoyaltySourceState> {
         account: account,
         limit: _pageSize,
       );
-      if (!isClosed) {
+      if (!isClosed && revision == _revision) {
         emit(
           LoyaltySourceState(
             status: LoyaltyCalculationStatus.success,
@@ -338,7 +344,7 @@ class LoyaltySourceCubit extends Cubit<LoyaltySourceState> {
         );
       }
     } catch (_) {
-      if (!isClosed) {
+      if (!isClosed && revision == _revision) {
         emit(
           state.copyWith(
             status: LoyaltyCalculationStatus.failure,
@@ -350,12 +356,13 @@ class LoyaltySourceCubit extends Cubit<LoyaltySourceState> {
   }
 
   Future<void> loadMore() async {
+    final revision = _revision;
     if (state.status != LoyaltyCalculationStatus.success ||
         state.loadingMore ||
         !state.hasMore) {
       return;
     }
-    emit(state.copyWith(loadingMore: true));
+    emit(state.copyWith(loadingMore: true, loadMoreFailed: false));
     try {
       final page = (state.items.length ~/ _pageSize) + 1;
       final more = await _service.getCalculationSources(
@@ -364,7 +371,7 @@ class LoyaltySourceCubit extends Cubit<LoyaltySourceState> {
         page: page,
         limit: _pageSize,
       );
-      if (!isClosed) {
+      if (!isClosed && revision == _revision) {
         emit(
           state.copyWith(
             items: [...state.items, ...more],
@@ -374,7 +381,9 @@ class LoyaltySourceCubit extends Cubit<LoyaltySourceState> {
         );
       }
     } catch (_) {
-      if (!isClosed) emit(state.copyWith(loadingMore: false));
+      if (!isClosed && revision == _revision) {
+        emit(state.copyWith(loadingMore: false, loadMoreFailed: true));
+      }
     }
   }
 }

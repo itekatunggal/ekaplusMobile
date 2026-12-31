@@ -1,3 +1,5 @@
+import 'package:ekaplus_ekatunggal/core/network/network_exceptions.dart'
+    show ServerException, UnauthorizedException;
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -40,7 +42,7 @@ class BranchCredentialService {
     Future<http.Response> request() async {
       final token = await SessionManager.getToken();
       if (token == null || token.isEmpty) {
-        throw StateError('Sesi EkaPlus tidak tersedia');
+        throw const UnauthorizedException();
       }
       final request = http.Request('GET', uri)
         ..followRedirects = false
@@ -59,7 +61,7 @@ class BranchCredentialService {
       response = await request().timeout(ApiConfig.connectionTimeout);
     }
     if (response.statusCode != 200) {
-      throw StateError('Konfigurasi cabang gagal dimuat');
+      throw ServerException(statusCode: response.statusCode);
     }
     final envelope = jsonDecode(utf8.decode(response.bodyBytes));
     final data = envelope is Map ? envelope['data'] : null;

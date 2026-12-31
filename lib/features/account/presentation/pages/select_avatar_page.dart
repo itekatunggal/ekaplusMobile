@@ -1,4 +1,5 @@
 // lib/features/account/presentation/pages/select_avatar_page.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/services/avatar_local_storage.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_bar.dart';
@@ -326,16 +327,7 @@ class _SelectAvatarPageState extends State<SelectAvatarPage> {
                 ),
               ),
               child: isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.black87,
-                        ),
-                      ),
-                    )
+                  ? const AppLoadingBar(label: 'Memproses')
                   : Text(
                       'Simpan',
                       style: TextStyle(

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/exit_confirmation_wrapper.dart';
@@ -20,9 +21,7 @@ class AccountPage extends StatelessWidget {
           if (state is AuthSessionLoading) {
             return const Scaffold(
               backgroundColor: Color(0xFFF6F7F9),
-              body: Center(
-                child: CircularProgressIndicator(color: AppColors.primaryColor),
-              ),
+              body: Center(child: AppPageLoading(label: 'Memuat akun')),
             );
           }
 
@@ -62,7 +61,7 @@ class AccountPage extends StatelessWidget {
                   ),
                 ),
               ],
-              body: RefreshIndicator(
+              body: AppRefresh(
                 onRefresh: context.read<AuthSessionCubit>().refreshUser,
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -81,7 +80,7 @@ class AccountPage extends StatelessWidget {
           return CustomHeaderScaffold(
             title: 'Akun Saya',
             showBackButton: false,
-            body: RefreshIndicator(
+            body: AppRefresh(
               onRefresh: context.read<AuthSessionCubit>().checkSession,
               child: ListView(
                 padding: EdgeInsets.zero,

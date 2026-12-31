@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/features/customer_service/data/repositories/customer_service_repository.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -18,18 +19,68 @@ class _CustomerServiceHistoryPageState
     extends State<CustomerServiceHistoryPage> {
   CustomerServiceSubmissionType? _selectedType;
 
-  late Future<List<CustomerServiceSubmission>> _submissions =
-      CustomerServiceRepository().getSubmissions();
+  final _repository = CustomerServiceRepository();
+  List<CustomerServiceSubmission>? _items;
+  int _version = 0;
+  int _page = 0;
+  bool _hasMore = false;
+  bool _loading = false;
+  bool _failed = false;
+  String? _owner;
 
-  Future<void> _refresh() async {
-    final request = CustomerServiceRepository().getSubmissions();
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _repository.close();
+    super.dispose();
+  }
+
+  Future<void> _refresh() => _load(reset: true);
+
+  Future<void> _load({bool reset = false}) async {
+    if (!reset && (_loading || !_hasMore)) return;
+    final version = ++_version;
+    final page = reset ? 1 : _page + 1;
     setState(() {
-      _submissions = request;
+      _loading = true;
+      _failed = false;
+      if (reset) {
+        _items = null;
+        _hasMore = false;
+      }
     });
     try {
-      await request;
+      final batch = await _repository.getSubmissionsPage(
+        page,
+        expectedOwner: reset ? null : _owner,
+      );
+      if (!mounted || version != _version) return;
+      final items = {
+        for (final item in _items ?? const <CustomerServiceSubmission>[])
+          item.resourceId: item,
+      };
+      final previous = items.length;
+      for (final item in batch.items) {
+        items[item.resourceId] = item;
+      }
+      setState(() {
+        _items = items.values.toList();
+        _page = page;
+        _hasMore = batch.hasMore && items.length > previous;
+        _owner = batch.owner;
+        _loading = false;
+      });
     } catch (_) {
-      // FutureBuilder displays the retry action.
+      if (!mounted || version != _version) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
     }
   }
 
@@ -41,36 +92,25 @@ class _CustomerServiceHistoryPageState
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FutureBuilder<List<CustomerServiceSubmission>>(
-        future: _submissions,
-        builder: (context, snapshot) {
-          if (!snapshot.hasData &&
-              snapshot.connectionState != ConnectionState.done) {
-            return const Scaffold(
-              appBar: _HistoryAppBar(),
-              body: CustomerServiceHistorySkeleton(),
-            );
-          }
-          if (snapshot.hasError) {
-            return Scaffold(
-              appBar: _HistoryAppBar(),
-              body: RefreshIndicator(
-                onRefresh: _refresh,
-                child: RefreshViewport(
-                  child: Center(
-                    child: TextButton(
-                      onPressed: _refresh,
-                      child: const Text('Gagal memuat riwayat. Coba lagi'),
-                    ),
+  Widget build(BuildContext context) {
+    if (_items != null) return _buildHistory(context, _items!);
+    return Scaffold(
+      appBar: const _HistoryAppBar(),
+      body: _failed
+          ? AppRefresh(
+              onRefresh: _refresh,
+              child: RefreshViewport(
+                child: Center(
+                  child: TextButton(
+                    onPressed: _refresh,
+                    child: const Text('Gagal memuat riwayat. Coba lagi'),
                   ),
                 ),
               ),
-            );
-          }
-          return _buildHistory(context, snapshot.data ?? const []);
-        },
-      );
+            )
+          : const CustomerServiceHistorySkeleton(),
+    );
+  }
 
   Widget _buildHistory(
     BuildContext context,
@@ -94,6 +134,7 @@ class _CustomerServiceHistoryPageState
                   child: _HistorySummary(
                     total: items.length,
                     replied: repliedCount,
+                    hasMore: _hasMore,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -135,17 +176,26 @@ class _CustomerServiceHistoryPageState
                 ),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: RefreshIndicator(
+                  child: AppRefresh(
                     onRefresh: _refresh,
-                    child: visible.isEmpty
+                    child: visible.isEmpty && !_hasMore
                         ? const RefreshViewport(child: _EmptyHistory())
                         : ListView.separated(
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(12, 4, 12, 28),
-                            itemCount: visible.length,
+                            itemCount: visible.length + (_hasMore ? 1 : 0),
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 10),
                             itemBuilder: (context, index) {
+                              if (index == visible.length) {
+                                return AppPageFooter(
+                                  key: ValueKey(_page),
+                                  load: _load,
+                                  failed: _failed,
+                                  label: 'Memuat pengajuan berikutnya',
+                                  height: 92,
+                                );
+                              }
                               final submission = visible[index];
                               return _SubmissionCard(
                                 submission: submission,
@@ -216,10 +266,15 @@ class _HistoryAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class _HistorySummary extends StatelessWidget {
-  const _HistorySummary({required this.total, required this.replied});
+  const _HistorySummary({
+    required this.total,
+    required this.replied,
+    required this.hasMore,
+  });
 
   final int total;
   final int replied;
+  final bool hasMore;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -267,7 +322,9 @@ class _HistorySummary extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '$total pengajuan • $replied sudah dibalas',
+                hasMore
+                    ? '$total pengajuan dimuat, $replied sudah dibalas'
+                    : '$total pengajuan • $replied sudah dibalas',
                 style: const TextStyle(
                   fontFamily: AppFonts.primaryFont,
                   color: Color(0xFF64748B),

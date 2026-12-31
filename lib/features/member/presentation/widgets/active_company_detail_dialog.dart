@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../constant.dart';
@@ -673,10 +674,7 @@ class _SetActiveButtonState extends State<_SetActiveButton> {
                 key: ValueKey('loading'),
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
+                child: AppLoadingBar(),
               )
             : Text(
                 _done ? 'Perusahaan Aktif' : 'Pilih Perusahaan',

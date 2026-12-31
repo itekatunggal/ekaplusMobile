@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -139,13 +140,7 @@ class _AdjustProfilePicturePageState extends State<AdjustProfilePicturePage> {
           TextButton.icon(
             onPressed: _isSaving ? null : _save,
             icon: _isSaving
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
+                ? const SizedBox.square(dimension: 18, child: AppLoadingBar())
                 : const Icon(Icons.check, color: Colors.white),
             label: Text(
               _isSaving ? 'Memproses' : 'Gunakan',

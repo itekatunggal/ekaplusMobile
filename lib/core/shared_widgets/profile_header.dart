@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 // lib/core/shared_widgets/profile_header.dart
 import 'dart:io' as io;
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -219,14 +220,10 @@ class _ProfileHeaderState extends State<ProfileHeader> {
               );
             }
 
-            return Text(
-              'Memuat...',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontFamily: AppFonts.primaryFont,
-                color: AppColors.blackColor,
-                fontSize: isIOS ? 15 : 13,
-              ),
+            return const AppLoadingBar(
+              label: 'Memuat profil',
+              width: 124,
+              height: 16,
             );
           }
 

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -64,7 +65,7 @@ class _CategoryPageState extends State<CategoryPage> {
       backgroundColor: const Color(0xFFF6F7F9),
       // contentColor: const Color(0xFFF6F7F9),
       showBackButton: false,
-      body: RefreshIndicator(
+      body: AppRefresh(
         onRefresh: () => refreshBloc(
           context.read<CategoryBloc>().stream,
           () =>

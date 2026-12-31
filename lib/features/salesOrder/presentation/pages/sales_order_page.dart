@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:async';
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -26,7 +27,6 @@ class SalesOrderPage extends StatefulWidget {
 
 class _SalesOrderPageState extends State<SalesOrderPage> {
   final _searchController = TextEditingController();
-  final _scrollController = ScrollController();
   final _service = SalesOrderService();
   Timer? _debounce;
   late int _section;
@@ -36,6 +36,8 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
       _pendingLoadingMore = false,
       _pendingHasMore = false;
   int _pendingPage = 1;
+  bool _pendingPageFailed = false;
+  int _pendingVersion = 0;
   String? _pendingError;
   List<PendingSalesOrderItem> _pendingItems = const [];
   PendingItemsSummary _pendingSummary = const PendingItemsSummary();
@@ -55,7 +57,6 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
   void initState() {
     super.initState();
     _section = widget.initialSection;
-    _scrollController.addListener(_onScroll);
     Future.microtask(_initialize);
   }
 
@@ -63,7 +64,6 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -94,18 +94,6 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
     }
   }
 
-  void _onScroll() {
-    if (!_scrollController.hasClients ||
-        _scrollController.position.extentAfter > 260) {
-      return;
-    }
-    if (_section == 0) {
-      context.read<SalesOrderCubit>().loadMore();
-    } else {
-      _loadMorePending();
-    }
-  }
-
   void _onSearch(String value) {
     setState(() {});
     _debounce?.cancel();
@@ -128,8 +116,11 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
 
   Future<void> _loadPending({bool refresh = false}) async {
     if (_pendingLoading || _credential == null) return;
+    _pendingVersion++;
     setState(() {
       _pendingLoading = true;
+      _pendingLoadingMore = false;
+      _pendingPageFailed = false;
       _pendingError = null;
     });
     try {
@@ -155,8 +146,17 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
   }
 
   Future<void> _loadMorePending() async {
-    if (_pendingLoadingMore || !_pendingHasMore || _credential == null) return;
-    setState(() => _pendingLoadingMore = true);
+    if (_pendingLoading ||
+        _pendingLoadingMore ||
+        !_pendingHasMore ||
+        _credential == null) {
+      return;
+    }
+    final version = _pendingVersion;
+    setState(() {
+      _pendingLoadingMore = true;
+      _pendingPageFailed = false;
+    });
     try {
       final data = await _service.fetchPendingItems(
         baseUrl: _credential!.url,
@@ -166,21 +166,21 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
         onlyOverdue: _onlyOverdue,
         search: _searchController.text,
       );
-      if (!mounted) return;
+      if (!mounted || version != _pendingVersion) return;
       setState(() {
         _pendingItems = [..._pendingItems, ...data.items];
         _pendingPage = data.page;
         _pendingHasMore = data.hasNext;
         _pendingSummary = data.summary;
       });
-    } on SalesOrderApiException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+    } on SalesOrderApiException {
+      if (mounted && version == _pendingVersion) {
+        setState(() => _pendingPageFailed = true);
       }
     } finally {
-      if (mounted) setState(() => _pendingLoadingMore = false);
+      if (mounted && version == _pendingVersion) {
+        setState(() => _pendingLoadingMore = false);
+      }
     }
   }
 
@@ -306,21 +306,21 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
         return _skeleton();
       }
       if (state is SalesOrderUnauthorized) {
-        return RefreshIndicator(
+        return AppRefresh(
           onRefresh: context.read<SalesOrderCubit>().refresh,
           child: RefreshViewport(child: _error(state.message, _loadOrders)),
         );
       }
       if (state is SalesOrderError) {
-        return RefreshIndicator(
+        return AppRefresh(
           onRefresh: context.read<SalesOrderCubit>().refresh,
           child: RefreshViewport(child: _error(state.message, _loadOrders)),
         );
       }
       final loaded = state as SalesOrderLoaded;
-      if (loaded.items.isEmpty) {
+      if (loaded.items.isEmpty && !loaded.hasMore) {
         final searching = _searchController.text.trim().isNotEmpty;
-        return RefreshIndicator(
+        return AppRefresh(
           onRefresh: context.read<SalesOrderCubit>().refresh,
           child: RefreshViewport(
             child: _empty(
@@ -335,16 +335,20 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
           ),
         );
       }
-      return RefreshIndicator(
-        color: AppColors.primaryColor,
+      return AppRefresh(
         onRefresh: context.read<SalesOrderCubit>().refresh,
         child: ListView.builder(
-          controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-          itemCount: loaded.items.length + (loaded.isLoadingMore ? 1 : 0),
+          itemCount: loaded.items.length + (loaded.hasMore ? 1 : 0),
           itemBuilder: (_, i) => i == loaded.items.length
-              ? _bottomLoader()
+              ? AppPageFooter(
+                  key: ValueKey(loaded.page),
+                  load: context.read<SalesOrderCubit>().loadMore,
+                  failed: loaded.loadMoreError != null,
+                  label: 'Memuat pesanan berikutnya',
+                  height: 110,
+                )
               : _orderCard(loaded.items[i]),
         ),
       );
@@ -354,14 +358,14 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
   Widget _pendingBody() {
     if (_pendingLoading && _pendingItems.isEmpty) return _skeleton();
     if (_pendingError != null && _pendingItems.isEmpty) {
-      return RefreshIndicator(
+      return AppRefresh(
         onRefresh: () => _loadPending(refresh: true),
         child: RefreshViewport(child: _error(_pendingError!, _loadPending)),
       );
     }
-    if (_pendingItems.isEmpty) {
+    if (_pendingItems.isEmpty && !_pendingHasMore) {
       final searching = _searchController.text.trim().isNotEmpty;
-      return RefreshIndicator(
+      return AppRefresh(
         onRefresh: () => _loadPending(refresh: true),
         child: RefreshViewport(
           child: _empty(
@@ -381,17 +385,26 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
         ),
       );
     }
-    return RefreshIndicator(
-      color: AppColors.primaryColor,
+    return AppRefresh(
       onRefresh: () => _loadPending(refresh: true),
       child: ListView.builder(
-        controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        itemCount: _pendingItems.length + 1 + (_pendingLoadingMore ? 1 : 0),
+        itemCount:
+            _pendingItems.length +
+            1 +
+            (_pendingHasMore && !_pendingLoading ? 1 : 0),
         itemBuilder: (_, i) {
           if (i == 0) return _summary();
-          if (i > _pendingItems.length) return _bottomLoader();
+          if (i > _pendingItems.length) {
+            return AppPageFooter(
+              key: ValueKey((_pendingVersion, _pendingPage)),
+              load: _loadMorePending,
+              failed: _pendingPageFailed,
+              label: 'Memuat barang berikutnya',
+              height: 110,
+            );
+          }
           return _pendingCard(_pendingItems[i - 1]);
         },
       ),
@@ -420,12 +433,9 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
               ),
             ),
             if (_openingOrderName == order.name)
-              const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: AppColors.primaryColor,
-                ),
+              const SizedBox(
+                width: 72,
+                child: AppShimmer(label: 'Memuat pesanan', heights: [20]),
               )
             else
               _Badge(
@@ -475,12 +485,9 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
             ),
             const SizedBox(width: 8),
             if (_openingOrderName == item.salesOrder)
-              const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: AppColors.primaryColor,
-                ),
+              const SizedBox(
+                width: 72,
+                child: AppShimmer(label: 'Memuat pesanan', heights: [20]),
               )
             else
               _Badge(
@@ -741,18 +748,6 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
             ).copyWith(height: 1.4),
           ),
         ],
-      ),
-    ),
-  );
-  Widget _bottomLoader() => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 16),
-    child: Center(
-      child: SizedBox.square(
-        dimension: 22,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.2,
-          color: AppColors.primaryColor,
-        ),
       ),
     ),
   );

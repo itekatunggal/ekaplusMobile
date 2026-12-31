@@ -1,6 +1,7 @@
 // lib/features/auth/presentation/pages/register_form_page.dart
 // ignore_for_file: use_build_context_synchronously, unused_element
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/bloc/auth_bloc.dart';
@@ -478,14 +479,7 @@ class _RegisterFormPageState extends State<RegisterFormPage> {
                                   ),
                                 ),
                                 child: isLoading
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: AppColors.whiteColor,
-                                        ),
-                                      )
+                                    ? const AppLoadingBar(label: 'Memproses')
                                     : const Text(
                                         'Simpan & Daftar',
                                         style: TextStyle(

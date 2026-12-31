@@ -1,4 +1,4 @@
-import 'package:ekaplus_ekatunggal/constant.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/loyalty_point_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/widgets/loyalty_widgets.dart';
@@ -13,8 +13,7 @@ class LoyaltyEarningDetailPage extends StatelessWidget {
     body: BlocBuilder<LoyaltyPointCubit, LoyaltyPointState>(
       builder: (context, state) {
         final data = state.earnings;
-        return RefreshIndicator(
-          color: AppColors.primaryColor,
+        return AppRefresh(
           onRefresh: context.read<LoyaltyPointCubit>().loadEarnings,
           child: ListView(
             padding: EdgeInsets.zero,

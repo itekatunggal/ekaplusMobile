@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:async';
 import 'dart:typed_data';
@@ -64,7 +65,7 @@ class _CustomerServiceHistoryDetailPageState
           if (snapshot.hasError) {
             return Scaffold(
               appBar: AppBar(title: const Text('DETAIL PENGAJUAN')),
-              body: RefreshIndicator(
+              body: AppRefresh(
                 onRefresh: _retry,
                 child: RefreshViewport(
                   child: Center(
@@ -79,7 +80,7 @@ class _CustomerServiceHistoryDetailPageState
           }
           final submission = snapshot.data;
           if (submission == null) {
-            return RefreshIndicator(
+            return AppRefresh(
               onRefresh: _retry,
               child: const _SubmissionNotFoundPage(),
             );
@@ -236,7 +237,7 @@ class _SubmissionDetailState extends State<_SubmissionDetail> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: RefreshIndicator(
+            child: AppRefresh(
               onRefresh: _refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -397,7 +398,7 @@ class _AttachmentPreviewPageState extends State<_AttachmentPreviewPage> {
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
                   return const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
+                    child: AppLoadingBar(width: 160, height: 160),
                   );
                 }
                 final bytes = snapshot.data;

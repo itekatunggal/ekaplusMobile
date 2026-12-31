@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/member/presentation/pages/member_list_page.dart
 
@@ -336,7 +337,7 @@ class _MemberListPageState extends State<MemberListPage>
 
   Widget _buildRegistrationList() {
     if (_isRegistrationsLoading && _userRegistrations.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppPageLoading(label: 'Memuat perusahaan'));
     }
 
     if (_registrationsError != null && _userRegistrations.isEmpty) {
@@ -362,7 +363,7 @@ class _MemberListPageState extends State<MemberListPage>
       );
     }
 
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: () async => _refreshAll(),
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -384,9 +385,7 @@ class _MemberListPageState extends State<MemberListPage>
 
   Widget _buildActiveCompaniesList() {
     if (_isActiveCompaniesLoading && _activeCompanies.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryColor),
-      );
+      return const Center(child: AppPageLoading(label: 'Memuat perusahaan'));
     }
 
     if (_activeCompaniesError != null && _activeCompanies.isEmpty) {
@@ -430,8 +429,7 @@ class _MemberListPageState extends State<MemberListPage>
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.primaryColor,
+    return AppRefresh(
       onRefresh: () async {
         await _refreshAll();
         if (!mounted) return;
@@ -515,7 +513,7 @@ class _MemberListPageState extends State<MemberListPage>
     String? buttonText,
     VoidCallback? onPressed,
   }) {
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: _refreshAll,
       child: RefreshViewport(
         child: Padding(
@@ -713,7 +711,7 @@ class _MemberListPageState extends State<MemberListPage>
                   child: SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppLoadingBar(),
                   ),
                 ),
             ],

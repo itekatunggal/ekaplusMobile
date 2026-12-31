@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:convert';
 
@@ -271,13 +272,13 @@ class _AddBCIDPageState extends State<AddBCIDPage> {
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppPageLoading(label: 'Memuat perusahaan'))
           : _parentGcOptions.isEmpty
-          ? RefreshIndicator(
+          ? AppRefresh(
               onRefresh: _loadGcOptions,
               child: RefreshViewport(child: _buildEmptyState()),
             )
-          : RefreshIndicator(
+          : AppRefresh(
               onRefresh: _loadGcOptions,
               child: RefreshViewport(
                 child: Padding(

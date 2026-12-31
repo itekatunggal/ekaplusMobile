@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/feature_flags.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -163,8 +164,7 @@ class _CustomerPageState extends State<CustomerPage> {
             body: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
-                child: RefreshIndicator(
-                  color: AppColors.primaryColor,
+                child: AppRefresh(
                   onRefresh: () => _refresh(context),
                   child: ListView(
                     padding: EdgeInsets.zero,

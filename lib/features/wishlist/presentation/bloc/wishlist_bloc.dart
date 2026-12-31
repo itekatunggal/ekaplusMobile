@@ -116,10 +116,14 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
     if (current is! WishlistLoaded) return;
     if (!current.hasMore || current.isLoadingMore) return;
 
-    emit(current.copyWith(isLoadingMore: true));
+    emit(current.copyWith(isLoadingMore: true, loadMoreFailed: false));
 
     final userData = await SessionManager.getCurrentUser();
-    if (userData == null) return;
+    if (revision != _listRevision) return;
+    if (userData == null) {
+      emit(current.copyWith(isLoadingMore: false, loadMoreFailed: true));
+      return;
+    }
 
     final user = UserModel.fromLocalJson(userData);
     final nextPage = current.page + 1;
@@ -136,13 +140,8 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
 
     if (revision != _listRevision) return;
     result.fold(
-      (failure) {
-        // If network failure, keep current state (dialog will handle notification)
-        if (_isNetworkError(failure)) {
-          emit(current.copyWith(isLoadingMore: false));
-        } else {
-          emit(WishlistError(failure.message ?? ''));
-        }
+      (_) {
+        emit(current.copyWith(isLoadingMore: false, loadMoreFailed: true));
       },
       (items) {
         emit(
@@ -151,6 +150,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
             page: nextPage,
             hasMore: items.length == current.limit,
             isLoadingMore: false,
+            loadMoreFailed: false,
           ),
         );
       },

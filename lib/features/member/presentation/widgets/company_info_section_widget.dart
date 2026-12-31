@@ -1,4 +1,5 @@
 // lib/features/member/presentation/widgets/company_info_section_widget.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/branch/domain/entities/branch.dart';
 import 'package:ekaplus_ekatunggal/features/branch/presentation/cubit/branch_cubit.dart';
@@ -520,7 +521,9 @@ class _CompanyInfoSectionWidgetState extends State<CompanyInfoSectionWidget> {
             if (state is BranchLoading) {
               return const SizedBox(
                 height: 48,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(
+                  child: AppLoadingBar(width: double.infinity, height: 44),
+                ),
               );
             }
 

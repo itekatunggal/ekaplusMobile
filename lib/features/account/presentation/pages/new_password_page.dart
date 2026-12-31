@@ -1,4 +1,5 @@
 // lib/features/account/presentation/pages/new_password_page.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/cubit/change_password_cubit.dart';
@@ -66,7 +67,8 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
             // Update auth session
             context.read<AuthSessionCubit>().updateUser(state.user);
 
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.green,
@@ -83,7 +85,8 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
               context.go('/login');
             }
           } else if (state is ChangePasswordError) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.red,
@@ -270,16 +273,7 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
                       minimumSize: const Size(double.infinity, 52),
                     ),
                     child: isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
+                        ? const AppLoadingBar(label: 'Memproses')
                         : Text(
                             widget.flow == 'change'
                                 ? 'Ubah Password'

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/product/presentation/pages/product_detail_page.dart
 
@@ -181,7 +182,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       child: Scaffold(
         backgroundColor: Colors.white,
         extendBodyBehindAppBar: true,
-        body: RefreshIndicator(
+        body: AppRefresh(
           edgeOffset: MediaQuery.of(context).padding.top + 60,
           onRefresh: () => refreshBloc(
             _productBloc.stream,
@@ -684,14 +685,7 @@ class _FullScreenThumbnailItem extends StatelessWidget {
       placeholder: (context, url) => Container(
         color: Colors.grey.shade800,
         child: const Center(
-          child: SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              color: Colors.white54,
-              strokeWidth: 2,
-            ),
-          ),
+          child: SizedBox(width: 16, height: 16, child: AppLoadingBar()),
         ),
       ),
       errorWidget: (context, url, error) => Container(

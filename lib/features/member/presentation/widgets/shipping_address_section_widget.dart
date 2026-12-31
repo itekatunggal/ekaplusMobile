@@ -1,5 +1,6 @@
 // lib/features/member/presentation/widgets/shipping_address_section_widget.dart
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -130,10 +131,7 @@ class _ShippingAddressSectionWidgetState
     widget.onStateChanged();
   }
 
-  void _onVillageChanged(
-    ShippingAddressModel address,
-    VillageModel? village,
-  ) {
+  void _onVillageChanged(ShippingAddressModel address, VillageModel? village) {
     setState(() {
       address.selectedVillage = village;
     });
@@ -644,10 +642,7 @@ class _ShippingAddressSectionWidgetState
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                    child: Center(child: AppLoadingBar(width: 18, height: 10)),
                   )
                 : null,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -708,10 +703,7 @@ class _ShippingAddressSectionWidgetState
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                    child: Center(child: AppLoadingBar(width: 18, height: 10)),
                   )
                 : null,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -780,10 +772,7 @@ class _ShippingAddressSectionWidgetState
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                    child: Center(child: AppLoadingBar(width: 18, height: 10)),
                   )
                 : null,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -852,10 +841,7 @@ class _ShippingAddressSectionWidgetState
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                    child: Center(child: AppLoadingBar(width: 18, height: 10)),
                   )
                 : null,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

@@ -15,6 +15,7 @@ import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/sales_order
 class SalesOrderErpSession {
   SalesOrderErpSession({
     required this.order,
+    this.strictCustomer = false,
     required bool Function() isCurrent,
     http.Client? client,
   }) : _isCurrent = isCurrent,
@@ -23,6 +24,7 @@ class SalesOrderErpSession {
   static const _pageSize = 100;
   static const _historyBatchSize = 4;
   final SalesOrder order;
+  final bool strictCustomer;
   final bool Function() _isCurrent;
   final http.Client? _client;
   bool _closed = false;
@@ -196,48 +198,22 @@ class SalesOrderErpSession {
         rethrow;
       }
       _checkScope();
-      final root = Uri.parse(credential.url);
-      final uri = root.replace(
-        pathSegments: [
-          ...root.pathSegments.where((segment) => segment.isNotEmpty),
-          'api',
-          'resource',
-          doctype,
-          if (name != null) name,
-        ],
-        queryParameters: query,
-      );
-      final request = http.Request('GET', uri)
-        ..followRedirects = false
-        ..headers.addAll({
-          'Accept': 'application/json',
-          'Authorization': 'token ${credential.token}',
-        });
-      final response = await client
-          .send(request)
-          .then(http.Response.fromStream)
-          .timeout(ApiConfig.connectionTimeout);
-      _checkScope();
-      if (response.statusCode != 200) {
-        if ((response.statusCode == 401 || response.statusCode == 403) &&
+      try {
+        return await fetchErpResource(
+          client: client,
+          credential: credential,
+          doctype: doctype,
+          name: name,
+          query: query,
+          isCurrent: () => isActive,
+        );
+      } on SalesOrderApiException catch (error) {
+        if ((error.statusCode == 401 || error.statusCode == 403) &&
             identical(_credential, lookup)) {
           _credential = null;
         }
-        throw SalesOrderApiException(
-          'Data ERP gagal dimuat (HTTP ${response.statusCode}).',
-          statusCode: response.statusCode,
-        );
+        rethrow;
       }
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      } on FormatException {
-        throw const FormatException(
-          'ERP mengirim respons JSON yang tidak valid.',
-        );
-      }
-      final envelope = _object(decoded);
-      return envelope['data'];
     } finally {
       if (_client == null) client.close();
     }
@@ -264,7 +240,7 @@ class SalesOrderErpSession {
   }
 
   void _validateCustomer(Map<String, dynamic> row) {
-    if (![row['customer'], row['customer_name']].any(
+    if (![row['customer'], if (!strictCustomer) row['customer_name']].any(
       (value) => value is String && value.trim() == order.customer.trim(),
     )) {
       throw const SalesOrderApiException(
@@ -278,4 +254,56 @@ class SalesOrderErpSession {
     if (value is Map<String, dynamic>) return value;
     throw const FormatException('Objek respons ERP tidak valid.');
   }
+}
+
+Future<Object?> fetchErpResource({
+  required http.Client client,
+  required BranchCredential credential,
+  required String doctype,
+  required bool Function() isCurrent,
+  String? name,
+  Map<String, String>? query,
+}) async {
+  if (!isCurrent()) throw StateError('Sesi ERP berubah.');
+  if (name == '.' || name == '..' || name == '') {
+    throw const FormatException('Nomor dokumen tidak valid.');
+  }
+  final root = Uri.parse(credential.url);
+  final uri = root.replace(
+    pathSegments: [
+      ...root.pathSegments.where((segment) => segment.isNotEmpty),
+      'api',
+      'resource',
+      doctype,
+      if (name != null) name,
+    ],
+    queryParameters: query,
+  );
+  final request = http.Request('GET', uri)
+    ..followRedirects = false
+    ..headers.addAll({
+      'Accept': 'application/json',
+      'Authorization': 'token ${credential.token}',
+    });
+  final response = await client
+      .send(request)
+      .then(http.Response.fromStream)
+      .timeout(ApiConfig.connectionTimeout);
+  if (!isCurrent()) throw StateError("Sesi ERP berubah.");
+  if (response.statusCode != 200) {
+    throw SalesOrderApiException(
+      'Data ERP gagal dimuat (HTTP ${response.statusCode}).',
+      statusCode: response.statusCode,
+    );
+  }
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(utf8.decode(response.bodyBytes));
+  } on FormatException {
+    throw const FormatException('ERP mengirim respons JSON yang tidak valid.');
+  }
+  if (decoded is! Map<String, dynamic>) {
+    throw const FormatException('Respons ERP tidak valid.');
+  }
+  return decoded['data'];
 }

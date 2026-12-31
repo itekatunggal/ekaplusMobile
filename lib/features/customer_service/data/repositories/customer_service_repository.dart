@@ -118,33 +118,55 @@ class CustomerServiceRepository {
     return json;
   }
 
+  Future<({List<Map<String, dynamic>> rows, bool hasMore})> _page(
+    String resource, {
+    required int page,
+    required int limit,
+    required List<dynamic> filters,
+    required List<String> fields,
+    List<List<String>>? orderBy,
+  }) async {
+    final spec = {
+      'fields': fields,
+      'page': page,
+      'limit': limit,
+      'filters': filters,
+      if (orderBy != null) 'order_by': orderBy,
+    };
+    final json = await _request(
+      'GET',
+      _uri(resource, null, {'spec': jsonEncode(spec)}),
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Daftar layanan pelanggan tidak valid.');
+    }
+    final rows = data.cast<Map<String, dynamic>>();
+    final meta = json['meta'];
+    final perPage = meta is Map
+        ? int.tryParse('${meta['per_page']}') ?? limit
+        : limit;
+    final lastPage = meta is Map ? int.tryParse('${meta['last_page']}') : null;
+    final hasMore = lastPage != null ? page < lastPage : rows.length >= perPage;
+    return (rows: rows, hasMore: rows.isNotEmpty && hasMore);
+  }
+
   Future<List<Map<String, dynamic>>> _list(
     String resource, {
-    List<dynamic>? filters,
-    List<String> fields = const ['*'],
+    required List<dynamic> filters,
+    required List<String> fields,
   }) async {
     final result = <Map<String, dynamic>>[];
     for (var page = 1; page <= 20; page++) {
-      final spec = <String, dynamic>{
-        'fields': fields,
-        'page': page,
-        'limit': 100,
-        if (filters != null) 'filters': filters,
-      };
-      final json = await _request(
-        'GET',
-        _uri(resource, null, {'spec': jsonEncode(spec)}),
+      final batch = await _page(
+        resource,
+        page: page,
+        limit: 100,
+        filters: filters,
+        fields: fields,
       );
-      final rows = (json['data'] as List? ?? const [])
-          .whereType<Map>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList();
-      result.addAll(rows);
-      final meta = json['meta'];
-      final perPage = meta is Map
-          ? int.tryParse('${meta['per_page']}') ?? 100
-          : 100;
-      if (rows.length < perPage) break;
+      result.addAll(batch.rows);
+      if (!batch.hasMore) break;
     }
     return result;
   }
@@ -248,14 +270,24 @@ class CustomerServiceRepository {
     );
   }
 
-  Future<List<CustomerServiceSubmission>> getSubmissions() async {
+  Future<({List<CustomerServiceSubmission> items, bool hasMore, String owner})>
+  getSubmissionsPage(int page, {String? expectedOwner}) async {
     final user = await SessionManager.getCurrentUser();
     final userId = user?['id'];
     if (userId == null) {
       throw StateError('Silakan masuk untuk melihat riwayat.');
     }
-    final rows = await _list(
+    if (expectedOwner != null && expectedOwner != '$userId') {
+      throw StateError('Sesi pelanggan berubah.');
+    }
+    final batch = await _page(
       'feedback',
+      page: page,
+      limit: 20,
+      orderBy: const [
+        ['created_at', 'desc'],
+        ['id', 'desc'],
+      ],
       fields: const [
         'id',
         'name',
@@ -271,8 +303,10 @@ class CustomerServiceRepository {
         ['owner', '=', userId],
       ],
     );
-    return rows.map((row) => _parseSubmission(row, const {})).toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final items =
+        batch.rows.map((row) => _parseSubmission(row, const {})).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return (items: items, hasMore: batch.hasMore, owner: '$userId');
   }
 
   Future<CustomerServiceSubmission?> getSubmissionById(String id) async {

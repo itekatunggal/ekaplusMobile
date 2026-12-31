@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
@@ -17,40 +18,6 @@ class LoyaltyCategoryDetailPage extends StatefulWidget {
 }
 
 class _LoyaltyCategoryDetailPageState extends State<LoyaltyCategoryDetailPage> {
-  final ScrollController _scrollController = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    if (!mounted || !_scrollController.hasClients) return;
-
-    final position = _scrollController.position;
-    if (position.maxScrollExtent <= 0 ||
-        position.pixels < position.maxScrollExtent * .90) {
-      return;
-    }
-
-    final cubit = context.read<LoyaltySourceCubit>();
-    final state = cubit.state;
-    if (state.status != LoyaltyCalculationStatus.success ||
-        state.loadingMore ||
-        !state.hasMore) {
-      return;
-    }
-    cubit.loadMore();
-  }
-
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => CustomHeaderScaffold(
     title: 'Detail Poin',
@@ -59,11 +26,9 @@ class _LoyaltyCategoryDetailPageState extends State<LoyaltyCategoryDetailPage> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680),
         child: BlocBuilder<LoyaltySourceCubit, LoyaltySourceState>(
-          builder: (context, state) => RefreshIndicator(
-            color: AppColors.primaryColor,
+          builder: (context, state) => AppRefresh(
             onRefresh: context.read<LoyaltySourceCubit>().load,
             child: ListView(
-              controller: _scrollController,
               padding: EdgeInsets.zero,
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
@@ -76,19 +41,14 @@ class _LoyaltyCategoryDetailPageState extends State<LoyaltyCategoryDetailPage> {
                   pointDivider: widget.item.pointDivider,
                   onRetry: context.read<LoyaltySourceCubit>().load,
                 ),
-                if (state.loadingMore)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 14),
-                    child: Center(
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          color: AppColors.primaryColor,
-                          strokeWidth: 2.2,
-                        ),
-                      ),
-                    ),
+                if (state.status == LoyaltyCalculationStatus.success &&
+                    state.hasMore)
+                  AppPageFooter(
+                    key: ValueKey(state.items.length),
+                    load: context.read<LoyaltySourceCubit>().loadMore,
+                    failed: state.loadMoreFailed,
+                    label: 'Memuat sumber pembelian',
+                    height: 72,
                   ),
                 const SizedBox(height: 24),
               ],

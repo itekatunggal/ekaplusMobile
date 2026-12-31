@@ -269,6 +269,90 @@ void main() {
     expect(find.text('SJPKN-2026-12-ET-00043-1'), findsNothing);
   });
 
+  for (final invoice in [false, true]) {
+    testWidgets(
+      'Daftar ${invoice ? "tagihan" : "pesanan"} pendek otomatis memuat halaman berikutnya dan shimmer detail',
+      (tester) async {
+        await initializeDateFormatting('id_ID');
+        await tester.binding.setSurfaceSize(const Size(420, 1100));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'});
+        final cubit = _ReadyActiveCompanyCubit(fixtureScope);
+        addTearDown(cubit.close);
+        final requests = <int>[];
+        final pageGate = Completer<void>();
+        final detailGate = Completer<void>();
+        final client = MockClient((request) async {
+          if (request.method == 'GET') {
+            await detailGate.future;
+            return http.Response('', 403);
+          }
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final page = body['page'] as int;
+          requests.add(page);
+          if (page == 2) await pageGate.future;
+          return http.Response(
+            jsonEncode({
+              'status': 'success',
+              'data': {
+                ...body,
+                'grand_total': 5000,
+                'branches': [
+                  {'branch_id': 59, 'city': 'Pekanbaru'},
+                ],
+                'pagination': {'page': page, 'has_next': page < 3},
+                'transactions': [
+                  {
+                    'name': 'TEST-$page',
+                    'transaction_no': 'TEST-$page-PKN',
+                    'customer': 'Customer',
+                    'branch_id': 59,
+                    'grand_total': 1000,
+                    'outstanding_amount': 500,
+                    'status': invoice ? 'Unpaid' : 'Completed',
+                  },
+                ],
+              },
+            }),
+            200,
+          );
+        });
+        final service = CustomerTransactions(client: client);
+        await tester.pumpWidget(
+          BlocProvider<ActiveCompanyCubit>.value(
+            value: cubit,
+            child: MaterialApp(
+              home: invoice
+                  ? BillingPage(service: BillingService(transactions: service))
+                  : SalesOrderSummaryPage(
+                      service: service,
+                      detailService: SalesOrderDetailService(client: client),
+                    ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(requests, [1, 2]);
+        expect(find.byType(Shimmer), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        pageGate.complete();
+        await tester.pumpAndSettle();
+        expect(requests, [1, 2, 3]);
+        expect(find.text('TEST-3'), findsOneWidget);
+        expect(find.byType(Shimmer), findsNothing);
+        await tester.tap(find.text('TEST-1'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(Shimmer), findsWidgets);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        detailGate.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(Shimmer), findsNothing);
+      },
+    );
+  }
+
   testWidgets('pesanan tampil sebelum halaman berikutnya diminta saat scroll', (
     tester,
   ) async {
@@ -506,6 +590,45 @@ void main() {
       final service = BillingService(
         transactions: CustomerTransactions(
           client: MockClient((request) async {
+            if (request.method == 'GET') {
+              if (request.url.path == '/api/resource/branch/56') {
+                return http.Response(
+                  jsonEncode({
+                    'status': 'success',
+                    'data': {
+                      'id': 56,
+                      'url': 'https://bogor.example.com',
+                      'token': 'test',
+                    },
+                  }),
+                  200,
+                );
+              }
+              if (request.url.pathSegments[2] == 'Payment Entry') {
+                return http.Response('{"data":[]}', 200);
+              }
+              expect(request.url.pathSegments, [
+                'api',
+                'resource',
+                'Sales Invoice',
+                'INV-1',
+              ]);
+              return http.Response(
+                jsonEncode({
+                  'data': {
+                    'name': 'INV-1',
+                    'customer': 'PT Contoh',
+                    'docstatus': 1,
+                    'currency': 'IDR',
+                    'status': 'Unpaid',
+                    'grand_total': 10000,
+                    'outstanding_amount': 5000,
+                    'items': [],
+                  },
+                }),
+                200,
+              );
+            }
             final body = jsonDecode(request.body) as Map<String, dynamic>;
             requests.add(body);
             final page = body['page'];
@@ -607,16 +730,23 @@ void main() {
 
       await tester.tap(find.text('Item'));
       await tester.pumpAndSettle();
-      expect(find.text('Rincian barang belum tersedia.'), findsOneWidget);
+      expect(find.text('Rincian barang tidak tersedia.'), findsOneWidget);
 
       await tester.tap(find.text('Pembayaran'));
       await tester.pumpAndSettle();
-      expect(find.text('Data pembayaran belum tersedia.'), findsOneWidget);
+      expect(find.text('Jadwal pembayaran tidak tersedia.'), findsOneWidget);
 
       await tester.tap(find.text('Dokumen'));
       await tester.pumpAndSettle();
-      expect(find.text('Dokumen tagihan belum tersedia.'), findsOneWidget);
+      expect(
+        find.text('Tidak ada Payment Entry Receive terkait.'),
+        findsOneWidget,
+      );
       expect(requests.map((request) => request['page']), [1, 1, 2, 2]);
+      cubit.select(fixtureScope);
+      await tester.pumpAndSettle();
+      expect(find.text('Perusahaan aktif sudah berubah.'), findsOneWidget);
+      expect(find.text('INV-1'), findsNothing);
     },
   );
 }

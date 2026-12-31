@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/search/presentation/pages/search_page.dart
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -163,7 +164,7 @@ class _SearchPageState extends State<SearchPage> {
           children: [
             _buildHeader(context),
             Expanded(
-              child: RefreshIndicator(
+              child: AppRefresh(
                 onRefresh: () {
                   final bloc = context.read<SearchBloc>();
                   return refreshBloc(bloc.stream, () {
@@ -948,7 +949,7 @@ class _SearchPageState extends State<SearchPage> {
               ),
               const SizedBox(width: 10),
               Text(
-                'Ditemukan ${state.results.length} produk',
+                'Ditemukan ${state.results.length}${state.hasMore ? '+' : ''} produk',
                 style: TextStyle(
                   fontFamily: AppFonts.primaryFont,
                   fontSize: 13,
@@ -971,8 +972,19 @@ class _SearchPageState extends State<SearchPage> {
               mainAxisSpacing: 16,
               childAspectRatio: 0.68,
             ),
-            itemCount: state.results.length,
+            itemCount: state.results.length + (state.hasMore ? 1 : 0),
             itemBuilder: (context, index) {
+              if (index == state.results.length) {
+                return AppPageFooter(
+                  key: ValueKey((state.query, state.page)),
+                  failed: state.loadMoreFailed,
+                  load: () => context.read<SearchBloc>().add(
+                    const SearchEventNextPage(),
+                  ),
+                  label: 'Memuat hasil berikutnya',
+                  height: double.infinity,
+                );
+              }
               final product = state.results[index];
               return ProductCard(
                 product: product,

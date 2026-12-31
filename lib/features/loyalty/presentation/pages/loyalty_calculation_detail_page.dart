@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/core/theme/app_card_styles.dart';
@@ -59,8 +60,7 @@ class _LoyaltyCalculationDetailPageState
                         .where((activity) => activity.type == _filter)
                         .toList(growable: false);
 
-              return RefreshIndicator(
-                color: AppColors.primaryColor,
+              return AppRefresh(
                 onRefresh: context.read<LoyaltyCalculationCubit>().load,
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -448,7 +448,7 @@ class _MonthlyTimeline extends StatelessWidget {
                                     LoyaltyCalculationState
                                   >(
                                     bloc: cubit,
-                                    builder: (_, state) => RefreshIndicator(
+                                    builder: (_, state) => AppRefresh(
                                       onRefresh: cubit.load,
                                       child: _MonthlyActivityDetailPage(
                                         month: group.key,

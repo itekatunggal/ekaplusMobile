@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/branch/domain/entities/branch.dart';
@@ -51,8 +52,7 @@ class _BranchDirectoryPageState extends State<BranchDirectoryPage> {
       body: BlocBuilder<SelectedBranchCubit, SelectedBranchState>(
         builder: (context, state) {
           final rows = _filtered(state.branches);
-          return RefreshIndicator(
-            color: AppColors.primaryColor,
+          return AppRefresh(
             onRefresh: () =>
                 context.read<SelectedBranchCubit>().load(force: true),
             child: CustomScrollView(

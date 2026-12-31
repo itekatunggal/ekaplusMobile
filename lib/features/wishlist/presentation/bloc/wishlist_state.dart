@@ -20,6 +20,7 @@ class WishlistLoaded extends WishlistState {
   final int limit;
   final bool hasMore;
   final bool isLoadingMore;
+  final bool loadMoreFailed;
   final String? search;
   final List<List<dynamic>>? filters;
   final List<List<String>>? orderBy;
@@ -32,6 +33,7 @@ class WishlistLoaded extends WishlistState {
     required this.limit,
     required this.hasMore,
     this.isLoadingMore = false,
+    this.loadMoreFailed = false,
     this.search,
     this.filters,
     this.orderBy,
@@ -46,6 +48,7 @@ class WishlistLoaded extends WishlistState {
     limit,
     hasMore,
     isLoadingMore,
+    loadMoreFailed,
     search,
     filters,
     orderBy,
@@ -63,6 +66,7 @@ class WishlistLoaded extends WishlistState {
     int? limit,
     bool? hasMore,
     bool? isLoadingMore,
+    bool? loadMoreFailed,
     String? search,
     List<List<dynamic>>? filters,
     List<List<String>>? orderBy,
@@ -75,6 +79,7 @@ class WishlistLoaded extends WishlistState {
       limit: limit ?? this.limit,
       hasMore: hasMore ?? this.hasMore,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
       search: search ?? this.search,
       filters: filters ?? this.filters,
       orderBy: orderBy ?? this.orderBy,

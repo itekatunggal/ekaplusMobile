@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:ekaplus_ekatunggal/core/network/network_exceptions.dart';
@@ -37,7 +38,6 @@ class _BillingPageState extends State<BillingPage> {
   String? _error;
   bool _loading = false;
   int _version = 0;
-  final _scroll = ScrollController();
   late DateTime _queryDate;
   int _page = 1;
   bool _loadingMore = false;
@@ -46,7 +46,6 @@ class _BillingPageState extends State<BillingPage> {
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
     final cubit = context.read<ActiveCompanyCubit>();
     _subscription = cubit.stream.listen(_changed);
     _changed(cubit.state);
@@ -55,7 +54,6 @@ class _BillingPageState extends State<BillingPage> {
   @override
   void dispose() {
     _subscription.cancel();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -116,12 +114,6 @@ class _BillingPageState extends State<BillingPage> {
           _ => 'Data tagihan belum dapat dimuat.',
         };
       });
-    }
-  }
-
-  void _onScroll() {
-    if (_scroll.position.extentAfter < 300 && !_nextPageFailed) {
-      unawaited(_loadMore());
     }
   }
 
@@ -320,7 +312,6 @@ class _BillingPageState extends State<BillingPage> {
     return RefreshIndicator.noSpinner(
       onRefresh: _retry,
       child: ListView.builder(
-        controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 28),
         itemCount: 1 + invoices.length + (result.hasNext || showEmpty ? 1 : 0),
@@ -342,19 +333,12 @@ class _BillingPageState extends State<BillingPage> {
               ),
             );
           }
-          if (_loadingMore) {
-            return const TransactionNextPageLoading(
-              label: 'Memuat tagihan berikutnya',
-              height: 66,
-            );
-          }
-          return Center(
-            child: TextButton(
-              onPressed: _loadMore,
-              child: Text(
-                _nextPageFailed ? 'Coba Lagi' : 'Muat Tagihan Berikutnya',
-              ),
-            ),
+          return AppPageFooter(
+            key: ValueKey((_version, _page)),
+            load: _loadMore,
+            failed: _nextPageFailed,
+            label: 'Memuat tagihan berikutnya',
+            height: 66,
           );
         },
       ),
@@ -362,26 +346,21 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   void _openDetail(BillingInvoice invoice) {
-    final scope = _scope!;
+    final cubit = context.read<ActiveCompanyCubit>();
+    final state = cubit.state;
+    if (state is! ActiveCompanyReady ||
+        state.activeContext != _scope ||
+        _scope == null) {
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => BillingDetailPage(
+          key: ValueKey((state, invoice.branchId, invoice.invoiceNumber)),
           invoice: invoice,
-          reload: () async {
-            if (!mounted || _scope != scope) {
-              throw StateError('Perusahaan berubah');
-            }
-            final result = await widget.service.loadOverview(
-              scope,
-              branches: {invoice.branchId},
-              cancelled: () => !mounted || _scope != scope,
-            );
-            return result.invoices.singleWhere(
-              (item) =>
-                  item.branchId == invoice.branchId &&
-                  item.transactionNo == invoice.transactionNo,
-            );
-          },
+          service: widget.service,
+          company: cubit,
+          scope: state,
         ),
       ),
     );

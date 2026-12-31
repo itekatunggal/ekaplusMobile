@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -27,7 +28,7 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
   Widget _refreshableTab(Widget child) {
     final reload = widget.reload;
     if (reload == null) return child;
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: () async {
         try {
           final updated = await reload();
@@ -285,21 +286,21 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
                     children: [
                       _refreshableTab(_tabDetail()),
                       _refreshableTab(_tabItem()),
-                      RefreshIndicator(
+                      AppRefresh(
                         onRefresh: () async {
                           _paymentLoaded = false;
                           await _loadPaymentEntry();
                         },
                         child: _tabPembayaran(),
                       ),
-                      RefreshIndicator(
+                      AppRefresh(
                         onRefresh: () async {
                           _deliveryLoaded = false;
                           await _loadDeliveryNotes();
                         },
                         child: _tabDelivery(),
                       ),
-                      RefreshIndicator(
+                      AppRefresh(
                         onRefresh: () async {
                           _salesLoaded = false;
                           await _loadSales();
@@ -1370,7 +1371,7 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
 
   Widget _paymentListView() {
     if (_isLoadingPayment) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppPageLoading(label: 'Memuat dokumen'));
     }
     if (_paymentError != null) {
       return _relatedDataError(_paymentError!, _loadPaymentEntry);
@@ -1498,7 +1499,7 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
 
   Widget _deliveryListView() {
     if (_isLoadingDelivery) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppPageLoading(label: 'Memuat dokumen'));
     }
     if (_deliveryError != null) {
       return _relatedDataError(_deliveryError!, _loadDeliveryNotes);
@@ -1567,7 +1568,7 @@ class _InvoiceDetailPageState extends State<InvoiceDetailPage>
 
   Widget _salesListView() {
     if (_isLoadingSales) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppPageLoading(label: 'Memuat dokumen'));
     }
     if (_salesError != null) {
       return _relatedDataError(_salesError!, _loadSales);

@@ -18,6 +18,7 @@ class LoyaltyPointState {
     this.rewards = const [],
     this.history = const [],
     this.historyLoadingMore = false,
+    this.historyLoadMoreFailed = false,
     this.historyHasMore = true,
   });
 
@@ -31,6 +32,7 @@ class LoyaltyPointState {
   final List<LoyaltyReward> rewards;
   final List<LoyaltyRedemption> history;
   final bool historyLoadingMore;
+  final bool historyLoadMoreFailed;
   final bool historyHasMore;
 
   LoyaltyPointState copyWith({
@@ -43,6 +45,7 @@ class LoyaltyPointState {
     List<LoyaltyReward>? rewards,
     List<LoyaltyRedemption>? history,
     bool? historyLoadingMore,
+    bool? historyLoadMoreFailed,
     bool? historyHasMore,
   }) => LoyaltyPointState(
     bcid: bcid,
@@ -55,6 +58,7 @@ class LoyaltyPointState {
     rewards: rewards ?? this.rewards,
     history: history ?? this.history,
     historyLoadingMore: historyLoadingMore ?? this.historyLoadingMore,
+    historyLoadMoreFailed: historyLoadMoreFailed ?? this.historyLoadMoreFailed,
     historyHasMore: historyHasMore ?? this.historyHasMore,
   );
 }
@@ -135,7 +139,12 @@ class LoyaltyPointCubit extends Cubit<LoyaltyPointState> {
   Future<void> loadHistory({bool keepPages = false}) async {
     final revision = ++_historyRevision;
     final limit = keepPages ? max(20, state.history.length) : 20;
-    emit(state.copyWith(historyStatus: LoyaltySectionStatus.loading));
+    emit(
+      state.copyWith(
+        historyStatus: LoyaltySectionStatus.loading,
+        historyLoadMoreFailed: false,
+      ),
+    );
     try {
       final value = await _service.getHistory(state.bcid, limit: limit);
       if (!isClosed && revision == _historyRevision) {
@@ -167,7 +176,9 @@ class LoyaltyPointCubit extends Cubit<LoyaltyPointState> {
       return;
     }
     final revision = _historyRevision;
-    emit(state.copyWith(historyLoadingMore: true));
+    emit(
+      state.copyWith(historyLoadingMore: true, historyLoadMoreFailed: false),
+    );
     try {
       final value = await _service.getHistory(
         state.bcid,
@@ -185,7 +196,12 @@ class LoyaltyPointCubit extends Cubit<LoyaltyPointState> {
       }
     } catch (_) {
       if (!isClosed && revision == _historyRevision) {
-        emit(state.copyWith(historyLoadingMore: false));
+        emit(
+          state.copyWith(
+            historyLoadingMore: false,
+            historyLoadMoreFailed: true,
+          ),
+        );
       }
     }
   }

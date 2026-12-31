@@ -1,4 +1,5 @@
 // lib/features/account/presentation/pages/verify_password_page.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_bar.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/bloc/auth_bloc.dart';
@@ -58,7 +59,8 @@ class _VerifyPasswordPageState extends State<VerifyPasswordPage> {
           setState(() => _isVerifying = false);
 
           if (!state.valid) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               const SnackBar(
                 content: Text('Password salah'),
                 backgroundColor: Colors.red,
@@ -77,7 +79,8 @@ class _VerifyPasswordPageState extends State<VerifyPasswordPage> {
         if (state is AuthError) {
           setState(() => _isVerifying = false);
 
-          AppSnackbar.showRaw(context, 
+          AppSnackbar.showRaw(
+            context,
             SnackBar(content: Text(state.message), backgroundColor: Colors.red),
           );
         }
@@ -184,16 +187,7 @@ class _VerifyPasswordPageState extends State<VerifyPasswordPage> {
                       backgroundColor: AppColors.secondaryColor,
                     ),
                     child: _isVerifying
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation(
-                                AppColors.whiteColor,
-                              ),
-                            ),
-                          )
+                        ? const AppLoadingBar(label: 'Memproses')
                         : Text(
                             'Selanjutnya',
                             style: TextStyle(

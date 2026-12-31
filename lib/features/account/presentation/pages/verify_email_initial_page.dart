@@ -1,4 +1,5 @@
 // lib/features/account/presentation/pages/verify_email_initial_page.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:async';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -92,7 +93,8 @@ class _VerifyEmailInitialPageState extends State<VerifyEmailInitialPage> {
     if (_isDisposed || _isNavigating) return;
     if (_currentOtp.isEmpty || _currentOtp.length != 6) {
       if (mounted) {
-        AppSnackbar.showRaw(context, 
+        AppSnackbar.showRaw(
+          context,
           const SnackBar(
             content: Text('Silakan masukkan kode verifikasi 6 digit'),
             backgroundColor: AppColors.primaryColor,
@@ -134,7 +136,8 @@ class _VerifyEmailInitialPageState extends State<VerifyEmailInitialPage> {
     });
     _errorController?.add(ErrorAnimationType.shake);
 
-    AppSnackbar.showRaw(context, 
+    AppSnackbar.showRaw(
+      context,
       SnackBar(content: Text(message), backgroundColor: AppColors.primaryColor),
     );
 
@@ -161,7 +164,9 @@ class _VerifyEmailInitialPageState extends State<VerifyEmailInitialPage> {
         _otpController == null ||
         _pinFocusNode == null ||
         _errorController == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(child: AppPageLoading(label: 'Memuat verifikasi')),
+      );
     }
 
     return WillPopScope(
@@ -182,7 +187,8 @@ class _VerifyEmailInitialPageState extends State<VerifyEmailInitialPage> {
             if (state is ProfileUpdateAwaitingVerification) {
               // Show OTP code in snackbar for testing
               if (mounted && !_isDisposed) {
-                AppSnackbar.showRaw(context, 
+                AppSnackbar.showRaw(
+                  context,
                   SnackBar(
                     content: Text(state.message),
                     backgroundColor: Colors.blue,
@@ -195,7 +201,8 @@ class _VerifyEmailInitialPageState extends State<VerifyEmailInitialPage> {
               if (_isNavigating || _isDisposed) return;
               _isNavigating = true;
 
-              AppSnackbar.showRaw(context, 
+              AppSnackbar.showRaw(
+                context,
                 const SnackBar(
                   content: Text('✅ Email berhasil diverifikasi!'),
                   backgroundColor: Colors.green,

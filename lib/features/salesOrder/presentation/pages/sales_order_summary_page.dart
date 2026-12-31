@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:async';
 import 'package:ekaplus_ekatunggal/core/network/network_exceptions.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
@@ -55,7 +56,6 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
   bool loading = false;
   String? error;
   int _version = 0;
-  final _scroll = ScrollController();
   late DateTime _queryDate;
   int _page = 1;
   bool _loadingMore = false;
@@ -69,7 +69,6 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
     final cubit = context.read<ActiveCompanyCubit>();
     _subscription = cubit.stream.listen(_changed);
     _changed(cubit.state);
@@ -79,7 +78,6 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
   void dispose() {
     _detailSession?.close();
     _subscription.cancel();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -146,12 +144,6 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
         loading = false;
         error = message;
       });
-    }
-  }
-
-  void _onScroll() {
-    if (_scroll.position.extentAfter < 300 && !_nextPageFailed) {
-      unawaited(_loadMore());
     }
   }
 
@@ -429,7 +421,6 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
     return RefreshIndicator.noSpinner(
       onRefresh: retry,
       child: ListView.builder(
-        controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 28),
         itemCount: 1 + orders.length + (hasNext || showEmpty ? 1 : 0),
@@ -443,19 +434,12 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
               child: _OrderCard(order: order, onTap: () => _openDetail(order)),
             );
           }
-          if (_loadingMore) {
-            return const TransactionNextPageLoading(
-              label: 'Memuat pesanan berikutnya',
-              height: 84,
-            );
-          }
-          return Center(
-            child: TextButton(
-              onPressed: _loadMore,
-              child: Text(
-                _nextPageFailed ? 'Coba Lagi' : 'Muat Pesanan Berikutnya',
-              ),
-            ),
+          return AppPageFooter(
+            key: ValueKey((_version, _page)),
+            load: _loadMore,
+            failed: _nextPageFailed,
+            label: 'Memuat pesanan berikutnya',
+            height: 84,
           );
         },
       ),

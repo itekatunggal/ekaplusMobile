@@ -21,6 +21,7 @@ class ProductListLoaded extends ProductState {
   final int limit;
   final bool hasMore;
   final bool isLoadingMore;
+  final bool loadMoreFailed;
   final String? search;
   final List<List<dynamic>>?
   filters; // ✅ Pakai List<List<dynamic>> biar fleksibel
@@ -33,6 +34,7 @@ class ProductListLoaded extends ProductState {
     required this.limit,
     required this.hasMore,
     this.isLoadingMore = false,
+    this.loadMoreFailed = false,
     this.search,
     this.filters,
     this.orderBy,
@@ -45,6 +47,7 @@ class ProductListLoaded extends ProductState {
     int? limit,
     bool? hasMore,
     bool? isLoadingMore,
+    bool? loadMoreFailed,
     String? search,
     List<List<dynamic>>? filters, // ✅ Pakai List<List<dynamic>>
     List<List<String>>? orderBy,
@@ -56,6 +59,7 @@ class ProductListLoaded extends ProductState {
       limit: limit ?? this.limit,
       hasMore: hasMore ?? this.hasMore,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
       search: search ?? this.search,
       filters: filters ?? this.filters,
       orderBy: orderBy ?? this.orderBy,
@@ -70,6 +74,7 @@ class ProductListLoaded extends ProductState {
     limit,
     hasMore,
     isLoadingMore,
+    loadMoreFailed,
     search,
     filters,
     orderBy,

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -109,15 +110,13 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage>
           builder: (_, snapshot) {
             if (!snapshot.hasData &&
                 snapshot.connectionState != ConnectionState.done) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.primaryColor),
-              );
+              return const AppPageLoading(label: 'Memuat rincian barang');
             }
             if (snapshot.hasError) {
               final message = snapshot.error is SalesOrderApiException
                   ? (snapshot.error as SalesOrderApiException).message
                   : 'Detail produk gagal dimuat.';
-              return RefreshIndicator(
+              return AppRefresh(
                 onRefresh: _refresh,
                 child: RefreshViewport(child: _error(message)),
               );
@@ -240,16 +239,16 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage>
         child: TabBarView(
           controller: _tabs,
           children: [
-            RefreshIndicator(onRefresh: _refresh, child: _summary(detail)),
+            AppRefresh(onRefresh: _refresh, child: _summary(detail)),
             if (widget.loadHistory != null) ...[
               _erpHistory(SalesOrderDocumentKind.deliveryNote),
               _erpHistory(SalesOrderDocumentKind.invoice),
             ] else ...[
-              RefreshIndicator(
+              AppRefresh(
                 onRefresh: _refresh,
                 child: _history(detail, detail.deliveryNotes, isInvoice: false),
               ),
-              RefreshIndicator(
+              AppRefresh(
                 onRefresh: _refresh,
                 child: _history(detail, detail.salesInvoices, isInvoice: true),
               ),
@@ -260,13 +259,13 @@ class _SalesOrderItemDetailPageState extends State<SalesOrderItemDetailPage>
     ],
   );
 
-  Widget _erpHistory(SalesOrderDocumentKind kind) => RefreshIndicator(
+  Widget _erpHistory(SalesOrderDocumentKind kind) => AppRefresh(
     onRefresh: () => _loadHistory(kind, refresh: true),
     child: FutureBuilder<List<SalesOrderItemHistory>>(
       future: _historyRequests[kind],
       builder: (_, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const AppPageLoading(label: 'Memuat riwayat barang');
         }
         if (snapshot.hasError) {
           return RefreshViewport(

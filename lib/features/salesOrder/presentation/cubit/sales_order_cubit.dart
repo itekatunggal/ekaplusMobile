@@ -70,6 +70,7 @@ class SalesOrderCubit extends Cubit<SalesOrderState> {
   String _branchCode = '', _search = '';
   String? _status;
   BranchCredential? _credential;
+  int _version = 0;
 
   Future<void> loadSalesOrder({
     required String branchCode,
@@ -78,16 +79,18 @@ class SalesOrderCubit extends Cubit<SalesOrderState> {
     String search = '',
     bool refresh = false,
   }) async {
-    if (state is SalesOrderLoading && !refresh) return;
+    final version = ++_version;
     _branchCode = branchCode;
     _status = status;
     _search = search;
     final previous = state is SalesOrderLoaded
         ? state as SalesOrderLoaded
         : null;
-    if (!refresh || previous == null) emit(const SalesOrderLoading());
+    emit(const SalesOrderLoading());
     try {
-      _credential = await _credentialService.fetchCredential(branchCode);
+      final credential = await _credentialService.fetchCredential(branchCode);
+      if (isClosed || version != _version) return;
+      _credential = credential;
       if (_credential == null || _credential!.token.isEmpty) {
         emit(
           const SalesOrderUnauthorized(
@@ -102,6 +105,7 @@ class SalesOrderCubit extends Cubit<SalesOrderState> {
         status: status,
         search: search,
       );
+      if (isClosed || version != _version) return;
       emit(
         SalesOrderLoaded(
           items: result.items,
@@ -111,10 +115,11 @@ class SalesOrderCubit extends Cubit<SalesOrderState> {
         ),
       );
     } on SalesOrderApiException catch (e) {
+      if (isClosed || version != _version) return;
       if ((e.statusCode == 401 || e.statusCode == 403)) {
         emit(SalesOrderUnauthorized(e.message));
       } else if (previous != null && refresh) {
-        emit(previous.copyWith(loadMoreError: e.message));
+        emit(previous.copyWith(isLoadingMore: false, loadMoreError: e.message));
       } else {
         emit(SalesOrderError(e.message));
       }
@@ -123,6 +128,7 @@ class SalesOrderCubit extends Cubit<SalesOrderState> {
 
   Future<void> loadMore() async {
     final current = state;
+    final version = _version;
     if (current is! SalesOrderLoaded ||
         !current.hasMore ||
         current.isLoadingMore ||
@@ -138,6 +144,7 @@ class SalesOrderCubit extends Cubit<SalesOrderState> {
         status: _status,
         search: _search,
       );
+      if (isClosed || version != _version) return;
       emit(
         current.copyWith(
           items: [...current.items, ...result.items],
@@ -149,6 +156,7 @@ class SalesOrderCubit extends Cubit<SalesOrderState> {
         ),
       );
     } on SalesOrderApiException catch (e) {
+      if (isClosed || version != _version) return;
       emit(current.copyWith(isLoadingMore: false, loadMoreError: e.message));
     }
   }

@@ -15,6 +15,8 @@ part 'search_state.dart';
 class SearchBloc extends Bloc<SearchEvent, SearchState> {
   final GetAllProduct getAllProduct;
   final GetAllCategory getAllCategory;
+  static const _pageSize = 20;
+  int? _loadingPageRevision;
   int _revision = 0;
   List<Product> _allProducts = [];
   List<Category> _allCategories = [];
@@ -22,6 +24,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   SearchBloc({required this.getAllProduct, required this.getAllCategory})
     : super(const SearchStateLoading()) {
     on<SearchEventInitial>(_onInitial);
+    on<SearchEventNextPage>(_onNextPage);
     on<SearchEventQueryChanged>(_onQueryChanged);
     on<SearchEventClearQuery>(_onClearQuery);
   }
@@ -78,6 +81,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     emit(const SearchStateLoading());
     final result = await getAllProduct.execute(
       page: 1,
+      limit: _pageSize,
       filters: event.filters.isEmpty ? null : event.filters,
       search: query.toLowerCase(),
     );
@@ -88,9 +92,66 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         emit(SearchStateError(failure.message ?? 'Gagal memuat produk'));
       },
       (products) {
-        emit(SearchStateLoaded(query: query, results: products));
+        emit(
+          SearchStateLoaded(
+            query: query,
+            results: products,
+            filters: event.filters,
+            hasMore: products.length == _pageSize,
+          ),
+        );
       },
     );
+  }
+
+  Future<void> _onNextPage(
+    SearchEventNextPage event,
+    Emitter<SearchState> emit,
+  ) async {
+    final current = state;
+    final revision = _revision;
+    if (current is! SearchStateLoaded ||
+        !current.hasMore ||
+        _loadingPageRevision == revision) {
+      return;
+    }
+    _loadingPageRevision = revision;
+    final page = current.page + 1;
+    try {
+      if (current.loadMoreFailed) {
+        emit(
+          SearchStateLoaded(
+            query: current.query,
+            filters: current.filters,
+            results: current.results,
+            page: current.page,
+            hasMore: true,
+          ),
+        );
+      }
+      final result = await getAllProduct.execute(
+        page: page,
+        limit: _pageSize,
+        filters: current.filters.isEmpty ? null : current.filters,
+        search: current.query.toLowerCase(),
+      );
+      if (revision != _revision) return;
+      final rows = result.fold<List<Product>?>((_) => null, (value) => value);
+      emit(
+        SearchStateLoaded(
+          query: current.query,
+          filters: current.filters,
+          results: rows == null
+              ? current.results
+              : [...current.results, ...rows],
+          page: rows == null ? current.page : page,
+          hasMore: rows == null || rows.length == _pageSize,
+          loadMoreFailed: rows == null,
+        ),
+      );
+    } finally {
+      if (_loadingPageRevision == revision) _loadingPageRevision = null;
+    }
   }
 
   Future<void> _onClearQuery(

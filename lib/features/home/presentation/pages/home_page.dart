@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -113,11 +114,7 @@ class _HomePageState extends State<HomePage> {
                       //   child: ProfileHeader(),
                       // ),
                       Expanded(
-                        child: RefreshIndicator(
-                          color: AppColors.primaryColor,
-                          displacement: 40,
-                          edgeOffset: 0,
-                          triggerMode: RefreshIndicatorTriggerMode.onEdge,
+                        child: AppRefresh(
                           onRefresh: _refresh,
                           child: ListView(
                             key: const PageStorageKey('home-scroll'),

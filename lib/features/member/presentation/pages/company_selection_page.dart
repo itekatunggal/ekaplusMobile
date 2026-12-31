@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/member/presentation/pages/company_selection_page.dart
 
@@ -79,7 +80,7 @@ class _CompanySelectionPageState extends State<CompanySelectionPage> {
         title: 'Hubungkan Perusahaan',
         subtitle: 'Pilih jenis pendaftaran',
       ),
-      body: RefreshIndicator(
+      body: AppRefresh(
         onRefresh: _loadRegistrationState,
         child: RefreshViewport(
           child: SafeArea(

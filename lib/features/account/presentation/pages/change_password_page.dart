@@ -1,4 +1,5 @@
 // lib/features/account/presentation/pages/change_password_page.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_bar.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/bloc/auth_bloc.dart';
@@ -52,7 +53,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         listener: (context, state) {
           if (state is PasswordChangeSuccess) {
             context.read<AuthSessionCubit>().checkSession();
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               const SnackBar(
                 content: Text('Password berhasil diubah'),
                 backgroundColor: Colors.green,
@@ -63,7 +65,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           }
 
           if (state is PasswordChangeError) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.red,
@@ -233,16 +236,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           ),
                         ),
                         child: isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation(
-                                    AppColors.whiteColor,
-                                  ),
-                                ),
-                              )
+                            ? const AppLoadingBar(label: 'Memproses')
                             : Text(
                                 'Simpan Password Baru',
                                 style: TextStyle(

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -57,21 +58,19 @@ class _ArticleDetailResolverPageState extends State<ArticleDetailResolverPage> {
         if (!snapshot.hasData &&
             snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(color: AppColors.primaryColor),
-            ),
+            body: Center(child: AppPageLoading(label: 'Memuat artikel')),
           );
         }
         return snapshot.data == null
             ? Scaffold(
-                body: RefreshIndicator(
+                body: AppRefresh(
                   onRefresh: _refresh,
                   child: const RefreshViewport(
                     child: Center(child: Text('Artikel tidak tersedia')),
                   ),
                 ),
               )
-            : RefreshIndicator(
+            : AppRefresh(
                 onRefresh: _refresh,
                 child: ArticleDetailPage(article: snapshot.data!),
               );

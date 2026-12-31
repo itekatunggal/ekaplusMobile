@@ -1,6 +1,7 @@
 // lib/features/auth/presentation/pages/forgot_password_phone_page.dart
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/bloc/auth_bloc.dart';
@@ -48,7 +49,8 @@ class _ForgotPasswordPhonePageState extends State<ForgotPasswordPhonePage> {
         listener: (context, state) {
           if (state is OtpRequestSuccess) {
             // OTP sent, navigate to OTP verification
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text('Kode OTP: ${state.otp}'),
                 backgroundColor: Colors.blue,
@@ -66,14 +68,16 @@ class _ForgotPasswordPhonePageState extends State<ForgotPasswordPhonePage> {
               },
             );
           } else if (state is PhoneNotFoundError) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               const SnackBar(
                 content: Text('Nomor handphone tidak terdaftar'),
                 backgroundColor: Colors.red,
               ),
             );
           } else if (state is AuthError) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.red,
@@ -147,16 +151,7 @@ class _ForgotPasswordPhonePageState extends State<ForgotPasswordPhonePage> {
                       minimumSize: const Size(double.infinity, 52),
                     ),
                     child: isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.whiteColor,
-                              ),
-                            ),
-                          )
+                        ? const AppLoadingBar(label: 'Memproses')
                         : Text(
                             'Kirim Kode OTP',
                             style: TextStyle(

@@ -4,6 +4,7 @@ class BillingInvoice {
       invoiceNumber = json['name'] as String,
       branchId = json['branch_id'] as int,
       companyName = _text(json['customer']),
+      branchCode = _text(json['branch_code']),
       branchName = _text(json['branch_name']),
       branchCity = _text(json['city']),
       postingDate = DateTime.tryParse(_text(json['posting_date'])),
@@ -16,6 +17,7 @@ class BillingInvoice {
   final String invoiceNumber;
   final int branchId;
   final String companyName;
+  final String branchCode;
   final String branchName;
   final String branchCity;
   final DateTime? postingDate;
@@ -30,6 +32,8 @@ class BillingInvoice {
 
   static String labelForStatus(String status, {bool detailed = false}) =>
       switch (status) {
+        'Cancelled' => 'Dibatalkan',
+        'Credit Note Issued' => 'Nota Kredit diterbitkan',
         'Paid' => 'Lunas',
         'Unpaid' => detailed ? 'Belum lunas' : 'Belum Bayar',
         'Partly Paid' ||

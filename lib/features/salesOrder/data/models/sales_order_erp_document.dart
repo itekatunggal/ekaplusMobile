@@ -83,7 +83,7 @@ Map<String, dynamic> erpDocumentHeader(
 Map<String, dynamic> erpDocumentDetail(
   SalesOrderDocumentKind kind,
   Map<String, dynamic> data,
-  String orderName,
+  String? orderName,
 ) {
   final header = erpDocumentHeader(kind, data);
   final rawItems = data['items'];
@@ -99,7 +99,7 @@ Map<String, dynamic> erpDocumentDetail(
     if (row is! Map<String, dynamic>) {
       throw const FormatException('Baris barang dokumen tidak valid.');
     }
-    if (row[kind.orderField] != orderName) continue;
+    if (orderName != null && row[kind.orderField] != orderName) continue;
     final rowId = _text(row['name']);
     if (rowId == null || !rowIds.add(rowId)) {
       throw const FormatException('Identitas barang dokumen tidak valid.');
@@ -122,7 +122,7 @@ Map<String, dynamic> erpDocumentDetail(
       'description': sanitizeErpText(row['description']),
       'qty': qty,
       'uom': uom,
-      'salesOrder': orderName,
+      'salesOrder': orderName ?? _text(row[kind.orderField]),
       'soDetail': _text(row['so_detail']),
       if (invoice) ...{
         'rate': _optionalNumber(row['rate']),
@@ -138,6 +138,7 @@ Map<String, dynamic> erpDocumentDetail(
   }
   return {
     ...header,
+    if (orderName == null) 'fullDelivery': true,
     'items': List<Map<String, dynamic>>.unmodifiable(items),
     'customerAddress': sanitizeErpText(
       data['address_display'] ?? data['customer_address'],

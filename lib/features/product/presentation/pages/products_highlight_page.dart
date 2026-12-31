@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // lib/features/product/presentation/pages/products_highlight_page.dart
 import 'dart:io' as io;
@@ -33,8 +34,6 @@ class ProductsHighlight extends StatefulWidget {
 
 class _ProductsHighlightState extends State<ProductsHighlight> {
   late final ProductBloc _bloc;
-  final ScrollController _scrollController = ScrollController();
-  bool _isLoadingMore = false;
 
   double _getChildAspectRatio(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
@@ -79,8 +78,6 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
       getHotDeals: myinjection(),
     );
 
-    _scrollController.addListener(_onScroll);
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadInitialData();
     });
@@ -100,30 +97,8 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
 
   @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
     _bloc.close();
     super.dispose();
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    if (_isLoadingMore) return;
-
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final currentScroll = _scrollController.position.pixels;
-
-    if (maxScroll > 0 && currentScroll >= maxScroll * 0.85) {
-      final currentState = _bloc.state;
-
-      if (currentState is ProductListLoaded &&
-          !widget.hotDealsOnly &&
-          !currentState.isLoadingMore &&
-          currentState.hasMore) {
-        setState(() => _isLoadingMore = true);
-        _bloc.add(const ProductEventLoadNextPage());
-      }
-    }
   }
 
   Future<void> _refresh() => refreshBloc(
@@ -140,12 +115,7 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
         backgroundColor: Colors.white,
         appBar: CustomAppBar(title: widget.title),
         body: SafeArea(
-          child: BlocConsumer<ProductBloc, ProductState>(
-            listener: (context, state) {
-              if (state is ProductListLoaded) {
-                setState(() => _isLoadingMore = false);
-              }
-            },
+          child: BlocBuilder<ProductBloc, ProductState>(
             builder: (context, state) {
               if (state is ProductListLoading || state is ProductInitial) {
                 return _buildLoadingShimmer(context);
@@ -171,7 +141,7 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
   Widget _buildErrorState(BuildContext context, String message) {
     final bool isIOS = io.Platform.isIOS;
 
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -257,11 +227,9 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
   ) {
     final bool isIOS = io.Platform.isIOS;
 
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: _refresh,
-      color: AppColors.primaryColor,
       child: CustomScrollView(
-        controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           // Header Section
@@ -370,6 +338,15 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
                   mainAxisSpacing: _getMainAxisSpacing(context),
                 ),
                 delegate: SliverChildBuilderDelegate((context, index) {
+                  if (index == products.length) {
+                    return AppPageFooter(
+                      key: ValueKey(state.page),
+                      failed: state.loadMoreFailed,
+                      load: () => _bloc.add(const ProductEventLoadNextPage()),
+                      label: 'Memuat produk berikutnya',
+                      height: double.infinity,
+                    );
+                  }
                   final product = products[index];
                   return ProductCard(
                     product: product,
@@ -381,29 +358,9 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
                       );
                     },
                   );
-                }, childCount: products.length),
+                }, childCount: products.length + (state.hasMore ? 1 : 0)),
               ),
             ),
-
-            // Loading More Indicator
-            if (!widget.hotDealsOnly && state.isLoadingMore && state.hasMore)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Center(
-                    child: SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.primaryColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
 
             // End Message
             if (!state.hasMore)

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/theme/app_card_styles.dart';
 import 'package:ekaplus_ekatunggal/features/customer/data/models/customer_credit_policy.dart';
@@ -184,19 +185,9 @@ class _CustomerCreditSummaryCardState extends State<CustomerCreditSummaryCard> {
       future: _creditPolicy,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return CustomerMenuSection(
-            title: 'Plafon Kredit',
-            items: [
-              CustomerMenuItem(
-                icon: Icons.account_balance_wallet_outlined,
-                iconColor: const Color(0xFF64748B),
-                iconBackground: const Color(0xFFF1F5F9),
-                title: 'Sisa Plafon Kredit',
-                subtitle: 'Memuat informasi plafon dan TOP...',
-                enabled: false,
-                onTap: () {},
-              ),
-            ],
+          return const AppShimmer(
+            label: 'Memuat informasi plafon dan TOP',
+            heights: [16, 66],
           );
         }
 

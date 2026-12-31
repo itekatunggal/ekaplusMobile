@@ -25,3 +25,7 @@ class SearchEventQueryChanged extends SearchEvent {
 class SearchEventClearQuery extends SearchEvent {
   const SearchEventClearQuery();
 }
+
+class SearchEventNextPage extends SearchEvent {
+  const SearchEventNextPage();
+}

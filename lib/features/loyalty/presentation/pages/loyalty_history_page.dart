@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/entities/loyalty_models.dart';
@@ -28,26 +29,6 @@ class LoyaltyHistoryPage extends StatefulWidget {
 
 class _LoyaltyHistoryPageState extends State<LoyaltyHistoryPage> {
   LoyaltyRedemptionStatus? _filter;
-  final ScrollController _scrollController = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    if (_scrollController.position.extentAfter < 240) {
-      context.read<LoyaltyPointCubit>().loadMoreHistory();
-    }
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => CustomHeaderScaffold(
     title: 'Aktivitas Poin',
@@ -56,11 +37,9 @@ class _LoyaltyHistoryPageState extends State<LoyaltyHistoryPage> {
         final rows = _filter == null
             ? state.history
             : state.history.where((item) => item.status == _filter).toList();
-        return RefreshIndicator(
-          color: AppColors.primaryColor,
+        return AppRefresh(
           onRefresh: context.read<LoyaltyPointCubit>().loadHistory,
           child: ListView(
-            controller: _scrollController,
             padding: EdgeInsets.zero,
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
@@ -88,6 +67,8 @@ class _LoyaltyHistoryPageState extends State<LoyaltyHistoryPage> {
                         message: 'Riwayat belum dapat dimuat.',
                         onRetry: context.read<LoyaltyPointCubit>().loadHistory,
                       )
+                    : rows.isEmpty && state.historyHasMore
+                    ? const SizedBox.shrink()
                     : rows.isEmpty
                     ? const LoyaltySectionMessage(
                         message: 'Tidak ada aktivitas untuk filter ini.',
@@ -107,19 +88,14 @@ class _LoyaltyHistoryPageState extends State<LoyaltyHistoryPage> {
                             .toList(),
                       ),
               ),
-              if (state.historyLoadingMore)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Center(
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        color: AppColors.primaryColor,
-                        strokeWidth: 2,
-                      ),
-                    ),
-                  ),
+              if (state.historyStatus == LoyaltySectionStatus.success &&
+                  state.historyHasMore)
+                AppPageFooter(
+                  key: ValueKey(state.history.length),
+                  load: context.read<LoyaltyPointCubit>().loadMoreHistory,
+                  failed: state.historyLoadMoreFailed,
+                  label: 'Memuat aktivitas berikutnya',
+                  height: 72,
                 )
               else if (!state.historyHasMore && state.history.isNotEmpty)
                 const Padding(

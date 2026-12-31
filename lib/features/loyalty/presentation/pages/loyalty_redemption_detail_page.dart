@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/presentation/cubit/loyalty_point_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -18,7 +19,7 @@ class LoyaltyRedemptionDetailPage extends StatelessWidget {
         final latest = state.history
             .where((entry) => entry.id == item.id)
             .firstOrNull;
-        return RefreshIndicator(
+        return AppRefresh(
           onRefresh: () => cubit.loadHistory(keepPages: true),
           child: _content(latest ?? item),
         );

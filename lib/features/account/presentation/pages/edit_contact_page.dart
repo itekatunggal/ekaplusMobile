@@ -1,4 +1,5 @@
 // lib/features/account/presentation/pages/edit_contact_page.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_bar.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/cubit/profile_update_cubit.dart';
@@ -88,7 +89,8 @@ class _EditContactPageState extends State<EditContactPage> {
       body: BlocListener<ProfileUpdateCubit, ProfileUpdateState>(
         listener: (context, state) {
           if (state is ProfileUpdateAwaitingVerification) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.green,
@@ -118,7 +120,8 @@ class _EditContactPageState extends State<EditContactPage> {
               },
             );
           } else if (state is ProfileUpdateError) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.red,
@@ -345,16 +348,7 @@ class _EditContactPageState extends State<EditContactPage> {
                           ),
                         ),
                         child: isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
+                            ? const AppLoadingBar(label: 'Memproses')
                             : Text(
                                 buttonText,
                                 style: TextStyle(

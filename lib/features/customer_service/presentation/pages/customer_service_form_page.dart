@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:typed_data';
 
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -260,7 +261,7 @@ class _CustomerServiceFormPageState extends State<CustomerServiceFormPage> {
             top: false,
             child: Form(
               key: _formKey,
-              child: RefreshIndicator(
+              child: AppRefresh(
                 onRefresh: _refresh,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),

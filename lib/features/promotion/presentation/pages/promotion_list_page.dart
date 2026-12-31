@@ -1,5 +1,5 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
-import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/cubit/promotion_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/promotion/presentation/widgets/promotion_card.dart';
@@ -49,7 +49,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                 return const _LoadingList();
               }
               if (state.status == PromotionStatus.noCompany) {
-                return RefreshIndicator(
+                return AppRefresh(
                   onRefresh: _load,
                   child: RefreshViewport(
                     child: const _StateView(
@@ -61,7 +61,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                 );
               }
               if (state.status == PromotionStatus.error) {
-                return RefreshIndicator(
+                return AppRefresh(
                   onRefresh: _load,
                   child: RefreshViewport(
                     child: _StateView(
@@ -80,7 +80,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                   })
                   .toList(growable: false);
               if (items.isEmpty) {
-                return RefreshIndicator(
+                return AppRefresh(
                   onRefresh: _load,
                   child: RefreshViewport(
                     child: _StateView(
@@ -94,8 +94,7 @@ class _PromotionListPageState extends State<PromotionListPage> {
                   ),
                 );
               }
-              return RefreshIndicator(
-                color: AppColors.primaryColor,
+              return AppRefresh(
                 onRefresh: _load,
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),

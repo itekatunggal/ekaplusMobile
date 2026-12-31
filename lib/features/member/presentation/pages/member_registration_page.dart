@@ -1,5 +1,6 @@
 // lib/features/member/presentation/pages/member_registration_page.dart
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:io';
 import 'dart:convert';
 
@@ -379,11 +380,7 @@ class _MemberRegistrationPageState extends State<MemberRegistrationPage> {
         : DistrictModel(code: '', name: registration.district, regencyId: '');
     _formState.selectedVillage = registration.village.isEmpty
         ? null
-        : VillageModel(
-            code: '',
-            name: registration.village,
-            districtId: '',
-          );
+        : VillageModel(code: '', name: registration.village, districtId: '');
     _formState.branchPicNameController.text =
         registration.branchOwnerName ?? '';
     _formState.branchPicPhoneController.text =
@@ -1348,7 +1345,7 @@ class _MemberRegistrationPageState extends State<MemberRegistrationPage> {
                                 ),
                               ),
                               child: _isSubmitting
-                                  ? const CircularProgressIndicator()
+                                  ? const AppLoadingBar()
                                   : const Text('Kirim Pengajuan'),
                             ),
                           ),

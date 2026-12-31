@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -17,7 +18,7 @@ class PromotionDetailResolverPage extends StatelessWidget {
   final String id;
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
+  Widget build(BuildContext context) => AppRefresh(
     onRefresh: context.read<PromotionCubit>().load,
     child: BlocBuilder<PromotionCubit, PromotionState>(
       builder: (context, state) {

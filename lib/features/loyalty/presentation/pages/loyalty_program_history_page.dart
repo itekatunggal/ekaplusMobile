@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -55,7 +56,7 @@ class _LoyaltyProgramHistoryPageState extends State<LoyaltyProgramHistoryPage> {
           return const _LoadingView();
         }
         if (state.status == LoyaltyProgramHistoryStatus.failure) {
-          return RefreshIndicator(
+          return AppRefresh(
             onRefresh: context.read<LoyaltyProgramHistoryCubit>().load,
             child: RefreshViewport(
               child: _ErrorView(
@@ -70,8 +71,7 @@ class _LoyaltyProgramHistoryPageState extends State<LoyaltyProgramHistoryPage> {
         final rows = _filter == null
             ? result.items
             : result.items.where((item) => item.status == _filter).toList();
-        return RefreshIndicator(
-          color: AppColors.primaryColor,
+        return AppRefresh(
           onRefresh: context.read<LoyaltyProgramHistoryCubit>().load,
           child: ListView(
             key: const PageStorageKey('loyalty-program-history'),
@@ -121,7 +121,7 @@ class _LoyaltyProgramHistoryPageState extends State<LoyaltyProgramHistoryPage> {
                                             item.participationId,
                                       )
                                       .firstOrNull;
-                                  return RefreshIndicator(
+                                  return AppRefresh(
                                     onRefresh: cubit.load,
                                     child: LoyaltyProgramHistoryDetailPage(
                                       item: current ?? item,
@@ -609,9 +609,8 @@ class _FilteredEmptyView extends StatelessWidget {
 class _LoadingView extends StatelessWidget {
   const _LoadingView();
   @override
-  Widget build(BuildContext context) => const Center(
-    child: CircularProgressIndicator(color: AppColors.primaryColor),
-  );
+  Widget build(BuildContext context) =>
+      const Center(child: AppPageLoading(label: 'Memuat riwayat poin'));
 }
 
 class _ErrorView extends StatelessWidget {

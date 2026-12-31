@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:io';
 
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -65,9 +66,8 @@ class ProfilePictureViewerPage extends StatelessWidget {
       initialScale: PhotoViewComputedScale.contained,
       maxScale: PhotoViewComputedScale.covered * 4,
       backgroundDecoration: const BoxDecoration(color: Colors.black),
-      loadingBuilder: (context, event) => const Center(
-        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-      ),
+      loadingBuilder: (context, event) =>
+          const Center(child: AppLoadingBar(width: 160, height: 160)),
       errorBuilder: (_, __, ___) => _fallback(),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/features/customer/data/services/customer_credit_limit_service.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -82,7 +83,7 @@ class _CustomerCreditDetailPageState extends State<CustomerCreditDetailPage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: RefreshIndicator(
+          child: AppRefresh(
             onRefresh: _refresh,
             child: ListView(
               padding: const EdgeInsets.only(bottom: 28),

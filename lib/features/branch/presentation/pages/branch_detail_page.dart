@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -22,7 +23,7 @@ class BranchDetailResolverPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: () => context.read<SelectedBranchCubit>().load(force: true),
       child: BlocBuilder<SelectedBranchCubit, SelectedBranchState>(
         builder: (context, state) {
@@ -43,9 +44,7 @@ class BranchDetailResolverPage extends StatelessWidget {
               state.status == SelectedBranchStatus.loading) {
             return const Scaffold(
               backgroundColor: Color(0xFFF6F7F9),
-              body: Center(
-                child: CircularProgressIndicator(color: AppColors.primaryColor),
-              ),
+              body: Center(child: AppPageLoading(label: 'Memuat cabang')),
             );
           }
           return Scaffold(
@@ -205,14 +204,7 @@ class _BranchPhotoFallback extends StatelessWidget {
     color: const Color(0xFFFFF1F2),
     child: Center(
       child: showProgress
-          ? const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.primaryColor,
-              ),
-            )
+          ? const SizedBox(width: 24, height: 24, child: AppLoadingBar())
           : const Icon(
               Icons.store_mall_directory_rounded,
               color: AppColors.primaryColor,

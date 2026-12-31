@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_bar.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/cubit/profile_update_cubit.dart';
@@ -115,11 +116,16 @@ class _EditUsernamePageState extends State<EditUsernamePage> {
                           textInputAction: TextInputAction.done,
                           autocorrect: false,
                           decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.alternate_email, size: 20),
+                            prefixIcon: const Icon(
+                              Icons.alternate_email,
+                              size: 20,
+                            ),
                             hintText: 'Masukkan username',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: AppColors.blackColor),
+                              borderSide: BorderSide(
+                                color: AppColors.blackColor,
+                              ),
                             ),
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -129,7 +135,9 @@ class _EditUsernamePageState extends State<EditUsernamePage> {
                           validator: (value) {
                             final v = (value ?? '').trim().toLowerCase();
                             if (v.isEmpty) return 'Username tidak boleh kosong';
-                            if (v.length < 3) return 'Username minimal 3 karakter';
+                            if (v.length < 3) {
+                              return 'Username minimal 3 karakter';
+                            }
                             if (!RegExp(r'^[a-z0-9._]+$').hasMatch(v)) {
                               return 'Gunakan huruf kecil, angka, titik, atau underscore';
                             }
@@ -160,11 +168,7 @@ class _EditUsernamePageState extends State<EditUsernamePage> {
                           ),
                         ),
                         child: isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
+                            ? const AppLoadingBar(label: 'Memproses')
                             : Text(
                                 'Simpan',
                                 style: TextStyle(

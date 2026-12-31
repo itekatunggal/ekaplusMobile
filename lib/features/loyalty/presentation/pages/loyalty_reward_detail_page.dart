@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -199,7 +200,7 @@ class _LoyaltyRewardDetailPageState extends State<LoyaltyRewardDetailPage> {
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: RefreshIndicator(
+            child: AppRefresh(
               onRefresh: _refresh,
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 28),
@@ -259,14 +260,7 @@ class _LoyaltyRewardDetailPageState extends State<LoyaltyRewardDetailPage> {
                         ),
                       ),
                       child: _submitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
+                          ? const AppLoadingBar(label: 'Memproses')
                           : Text(
                               !reward.available
                                   ? 'REWARD TIDAK TERSEDIA'

@@ -45,7 +45,7 @@ class BillingInvoiceStatusBadge extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: AppFonts.primaryFont,
-          fontSize: detailed ? 8.5 : 7.5,
+          fontSize: 9.5,
           fontWeight: FontWeight.w600,
           color: color,
         ),

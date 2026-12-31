@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:async';
 
 import 'package:ekaplus_ekatunggal/features/billing/presentation/widgets/billing_invoice_list_card.dart';
@@ -225,14 +226,11 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
               child: TabBarView(
                 controller: _tabs,
                 children: [
-                  RefreshIndicator(
-                    onRefresh: _refresh,
-                    child: _summaryContent(),
-                  ),
-                  RefreshIndicator(onRefresh: _refresh, child: _orderContent()),
+                  AppRefresh(onRefresh: _refresh, child: _summaryContent()),
+                  AppRefresh(onRefresh: _refresh, child: _orderContent()),
                   if (widget.erpSession == null) ...[
-                    RefreshIndicator(onRefresh: _refresh, child: _deliveries()),
-                    RefreshIndicator(onRefresh: _refresh, child: _invoices()),
+                    AppRefresh(onRefresh: _refresh, child: _deliveries()),
+                    AppRefresh(onRefresh: _refresh, child: _invoices()),
                   ] else ...[
                     _relatedDocuments(SalesOrderDocumentKind.deliveryNote),
                     _relatedDocuments(SalesOrderDocumentKind.invoice),
@@ -288,7 +286,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: _style(
-                        16,
+                        15,
                         FontWeight.w700,
                         const Color(0xFF0F172A),
                       ),
@@ -319,7 +317,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
               Expanded(
                 child: Text(
                   _date(_s('transactionDate')),
-                  style: _style(10, FontWeight.w500, const Color(0xFF475569)),
+                  style: _style(11, FontWeight.w500, const Color(0xFF475569)),
                 ),
               ),
               if (paymentTerm != '-')
@@ -329,7 +327,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
-                    style: _style(10, FontWeight.w600, const Color(0xFF0F172A)),
+                    style: _style(11, FontWeight.w600, const Color(0xFF0F172A)),
                   ),
                 ),
             ],
@@ -339,51 +337,51 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
     );
   }
 
-  Widget _summaryContent() => ListView(
-    physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.all(12),
-    children: [
-      if (_loadingDetail && widget.reloadOnOpen)
-        const LinearProgressIndicator(),
-      if (_detailFailed)
-        ListTile(
-          title: const Text('Detail pesanan gagal dimuat.'),
-          trailing: TextButton(
-            onPressed: _refresh,
-            child: const Text('Coba Lagi'),
-          ),
-        ),
-      _orderInfoCard(),
-      const SizedBox(height: 10),
-      _summaryCard(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _summaryContent() => _loadingDetail && widget.reloadOnOpen
+      ? const AppPageLoading(label: 'Memuat ringkasan pesanan')
+      : ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(12),
           children: [
-            _sectionHeading(Icons.bar_chart_rounded, 'Progress Pesanan'),
+            if (_detailFailed)
+              ListTile(
+                title: const Text('Detail pesanan gagal dimuat.'),
+                trailing: TextButton(
+                  onPressed: _refresh,
+                  child: const Text('Coba Lagi'),
+                ),
+              ),
+            _orderInfoCard(),
             const SizedBox(height: 10),
-            _progress('Pengiriman', _n('perDelivered'), 'Terkirim'),
-            const SizedBox(height: 10),
-            _progress('Penagihan', _n('perBilled'), 'Ditagihkan'),
+            _summaryCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _sectionHeading(Icons.bar_chart_rounded, 'Progress Pesanan'),
+                  const SizedBox(height: 10),
+                  _progress('Pengiriman', _n('perDelivered'), 'Terkirim'),
+                  const SizedBox(height: 10),
+                  _progress('Penagihan', _n('perBilled'), 'Ditagihkan'),
+                ],
+              ),
+            ),
+            if (_s('shippingAddress') != '-') ...[
+              const SizedBox(height: 10),
+              _addressCard('Alamat Pengiriman', _s('shippingAddress')),
+            ] else if (_s('customerAddress') != '-' ||
+                _s('addressDisplay') != '-') ...[
+              const SizedBox(height: 10),
+              _addressCard(
+                'Alamat Customer',
+                _s('customerAddress') != '-'
+                    ? _s('customerAddress')
+                    : _s('addressDisplay'),
+              ),
+            ],
+            const SizedBox(height: 16),
           ],
-        ),
-      ),
-      if (_s('shippingAddress') != '-') ...[
-        const SizedBox(height: 10),
-        _addressCard('Alamat Pengiriman', _s('shippingAddress')),
-      ] else if (_s('customerAddress') != '-' ||
-          _s('addressDisplay') != '-') ...[
-        const SizedBox(height: 10),
-        _addressCard(
-          'Alamat Customer',
-          _s('customerAddress') != '-'
-              ? _s('customerAddress')
-              : _s('addressDisplay'),
-        ),
-      ],
-      const SizedBox(height: 16),
-    ],
-  );
+        );
 
   Widget _orderInfoCard() {
     final rows = [
@@ -410,7 +408,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: _style(
-                        11,
+                        10,
                         FontWeight.w400,
                         const Color(0xFF475569),
                       ),
@@ -425,7 +423,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
                       style: _style(
-                        12,
+                        11.5,
                         FontWeight.w600,
                         const Color(0xFF0F172A),
                       ),
@@ -460,7 +458,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
           Expanded(
             child: Text(
               title,
-              style: _style(14, FontWeight.w700, const Color(0xFF0F172A)),
+              style: _style(13, FontWeight.w700, const Color(0xFF0F172A)),
             ),
           ),
         ],
@@ -491,16 +489,17 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
 
   Widget _orderContent() {
     if (widget.reloadOnOpen && _order['isErpDetail'] != true) {
+      if (!_detailFailed) {
+        return const AppPageLoading(label: 'Memuat rincian barang');
+      }
       return RefreshViewport(
-        child: _detailFailed
-            ? ListTile(
-                title: const Text('Rincian barang gagal dimuat.'),
-                trailing: TextButton(
-                  onPressed: _refresh,
-                  child: const Text('Coba Lagi'),
-                ),
-              )
-            : const Center(child: CircularProgressIndicator()),
+        child: ListTile(
+          title: const Text('Rincian barang gagal dimuat.'),
+          trailing: TextButton(
+            onPressed: _refresh,
+            child: const Text('Coba Lagi'),
+          ),
+        ),
       );
     }
     final items = _items;
@@ -743,13 +742,13 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
   Widget _relatedDocuments(SalesOrderDocumentKind kind) {
     final isDelivery = kind == SalesOrderDocumentKind.deliveryNote;
     final label = isDelivery ? 'pengiriman' : 'invoice';
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: () => _loadDocuments(kind, refresh: true),
       child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _documentRequests[kind],
         builder: (_, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return AppPageLoading(label: 'Memuat $label');
           }
           if (snapshot.hasError) {
             return RefreshViewport(
@@ -1180,12 +1179,12 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
                   ),
                 ],
               ),
-              style: _style(11, FontWeight.w600, const Color(0xFF1E293B)),
+              style: _style(10.5, FontWeight.w600, const Color(0xFF1E293B)),
             ),
           ),
           Text(
             '${value.toStringAsFixed(0)}%',
-            style: _style(11, FontWeight.w700, _progressColor),
+            style: _style(10.5, FontWeight.w700, _progressColor),
           ),
         ],
       ),
@@ -1209,7 +1208,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
         Expanded(
           child: Text(
             label,
-            style: _style(10, FontWeight.w400, const Color(0xFF64748B)),
+            style: _style(10, FontWeight.w400, const Color(0xFF475569)),
           ),
         ),
         const SizedBox(width: 12),
@@ -1217,7 +1216,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage>
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: _style(10.5, FontWeight.w600, const Color(0xFF1E293B)),
+            style: _style(11.5, FontWeight.w600, const Color(0xFF1E293B)),
           ),
         ),
       ],
@@ -1286,7 +1285,7 @@ Widget _badge(
     label,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: _style(8.5, FontWeight.w700, color),
+    style: _style(9.5, FontWeight.w700, color),
   );
   return Container(
     constraints: const BoxConstraints(maxWidth: 145),

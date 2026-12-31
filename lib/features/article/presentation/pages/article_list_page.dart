@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -109,7 +110,7 @@ class _ArticleListPageState extends State<ArticleListPage> {
                 return const _LoadingList();
               }
               if (state.status == ArticleStatus.error) {
-                return RefreshIndicator(
+                return AppRefresh(
                   onRefresh: _load,
                   child: RefreshViewport(
                     child: _StateView(
@@ -121,7 +122,7 @@ class _ArticleListPageState extends State<ArticleListPage> {
                 );
               }
               if (state.items.isEmpty) {
-                return RefreshIndicator(
+                return AppRefresh(
                   onRefresh: _load,
                   child: RefreshViewport(
                     child: _StateView(
@@ -135,8 +136,7 @@ class _ArticleListPageState extends State<ArticleListPage> {
                   ),
                 );
               }
-              return RefreshIndicator(
-                color: AppColors.primaryColor,
+              return AppRefresh(
                 onRefresh: _load,
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),

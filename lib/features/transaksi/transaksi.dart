@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/invoice/presentation/pages/invoice_page.dart';
@@ -106,9 +107,8 @@ class _TransaksiPageState extends State<TransaksiPage> {
         body: Column(
           children: [
             Expanded(
-              child: RefreshIndicator(
+              child: AppRefresh(
                 onRefresh: _fetchSummary,
-                color: kRed,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
@@ -220,7 +220,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
             const SizedBox(height: 12),
 
             _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: AppLoadingBar())
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [

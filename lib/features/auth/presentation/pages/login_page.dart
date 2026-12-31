@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:io';
 
 import 'package:ekaplus_ekatunggal/constant.dart';
@@ -500,13 +501,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
             child: isLoading
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: Colors.white,
-                    ),
-                  )
+                ? const AppLoadingBar(label: 'Memproses')
                 : const Text('Masuk'),
           ),
         );
@@ -553,13 +548,7 @@ class _LoginPageState extends State<LoginPage> {
                   onTap: disabled ? null : _onGoogleLoginPressed,
                   child: Center(
                     child: isLoading
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.primaryColor,
-                            ),
-                          )
+                        ? const AppLoadingBar(label: 'Memproses')
                         : Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -639,13 +628,7 @@ class _LoginPageState extends State<LoginPage> {
                 onTap: disabled ? null : _onAppleLoginPressed,
                 child: Center(
                   child: isLoading
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
+                      ? const AppLoadingBar(label: 'Memproses')
                       : const Icon(Icons.apple, color: Colors.white, size: 26),
                 ),
               ),

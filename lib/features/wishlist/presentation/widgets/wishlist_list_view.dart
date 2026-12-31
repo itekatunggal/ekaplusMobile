@@ -2,6 +2,7 @@
 
 // ignore_for_file: deprecated_member_use
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/wishlist/domain/entities/wishlist_item.dart';
 import 'package:ekaplus_ekatunggal/features/wishlist/presentation/bloc/wishlist_bloc.dart';
@@ -18,6 +19,7 @@ class WishlistListView extends StatefulWidget {
   final ScrollController? scrollController;
 
   final bool isLoadingMore;
+  final Widget? footer;
 
   final bool isSelectionMode;
 
@@ -29,6 +31,7 @@ class WishlistListView extends StatefulWidget {
     required this.wishlistItems,
     this.scrollController,
     this.isLoadingMore = false,
+    this.footer,
     this.isSelectionMode = false,
     this.onExitSelectionMode,
   });
@@ -112,14 +115,15 @@ class _WishlistListViewState extends State<WishlistListView>
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
 
             itemCount:
-                widget.wishlistItems.length + (widget.isLoadingMore ? 1 : 0),
+                widget.wishlistItems.length +
+                (widget.isLoadingMore || widget.footer != null ? 1 : 0),
 
             separatorBuilder: (_, __) => const SizedBox(height: 2),
 
             itemBuilder: (context, index) {
-              if (index == widget.wishlistItems.length &&
-                  widget.isLoadingMore) {
-                return _buildLoadingIndicator();
+              if (index == widget.wishlistItems.length) {
+                return widget.footer ??
+                    const AppLoadingBar(width: double.infinity, height: 90);
               }
 
               final item = widget.wishlistItems[index].item;
@@ -248,22 +252,6 @@ class _WishlistListViewState extends State<WishlistListView>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildLoadingIndicator() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 16),
-      child: Center(
-        child: SizedBox(
-          width: 21,
-          height: 21,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.2,
-            color: AppColors.primaryColor,
-          ),
-        ),
       ),
     );
   }

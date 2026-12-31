@@ -2,6 +2,7 @@
 
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/features/wishlist/domain/entities/wishlist_item.dart';
@@ -37,15 +38,11 @@ class WishlistContent extends StatefulWidget {
 
 class _WishlistContentState extends State<WishlistContent>
     with AutomaticKeepAliveClientMixin {
-  final ScrollController _scrollController = ScrollController();
-
   bool _hasInitialized = false;
 
   List<WishlistItem>? _cachedItems;
 
   bool _isLoading = true;
-  bool _isLoadingMore = false;
-  bool _hasMore = true;
 
   String? _errorMessage;
   String? _selectedCategoryKey;
@@ -57,8 +54,6 @@ class _WishlistContentState extends State<WishlistContent>
   void initState() {
     super.initState();
 
-    _scrollController.addListener(_onScroll);
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_hasInitialized && mounted) {
         _loadWishlist();
@@ -67,44 +62,10 @@ class _WishlistContentState extends State<WishlistContent>
     });
   }
 
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-
-    super.dispose();
-  }
-
   void _loadWishlist() {
     if (!mounted) return;
 
     context.read<WishlistBloc>().add(const LoadWishlistFirstPage());
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-
-    if (_isLoadingMore) return;
-
-    if (!_hasMore) return;
-
-    if (!mounted) return;
-
-    final position = _scrollController.position;
-
-    final maxScrollExtent = position.maxScrollExtent;
-    final currentOffset = position.pixels;
-
-    if (maxScrollExtent <= 0) return;
-
-    // Load berikutnya ketika sudah mendekati bawah.
-    if (currentOffset >= maxScrollExtent * 0.90) {
-      setState(() {
-        _isLoadingMore = true;
-      });
-
-      context.read<WishlistBloc>().add(const LoadWishlistNextPage());
-    }
   }
 
   List<WishlistItem> _getFilteredItems() {
@@ -158,8 +119,6 @@ class _WishlistContentState extends State<WishlistContent>
               }
               _isLoading = false;
               _errorMessage = null;
-              _isLoadingMore = false;
-              _hasMore = state.hasMore;
             });
           } else if (state is WishlistLoading) {
             if (_cachedItems == null && mounted) {
@@ -173,7 +132,6 @@ class _WishlistContentState extends State<WishlistContent>
 
             setState(() {
               _isLoading = false;
-              _isLoadingMore = false;
               _errorMessage = state.message;
             });
           } else if (state is WishlistToggled) {
@@ -184,7 +142,7 @@ class _WishlistContentState extends State<WishlistContent>
             });
           }
         },
-        child: RefreshIndicator(
+        child: AppRefresh(
           onRefresh: () => refreshBloc(
             context.read<WishlistBloc>().stream,
             _loadWishlist,
@@ -198,6 +156,18 @@ class _WishlistContentState extends State<WishlistContent>
 
               if (_cachedItems != null && _cachedItems!.isNotEmpty) {
                 final filteredItems = _getFilteredItems();
+                final footer =
+                    wishlistState is WishlistLoaded && wishlistState.hasMore
+                    ? AppPageFooter(
+                        key: ValueKey(wishlistState.page),
+                        label: 'Memuat wishlist berikutnya',
+                        height: 90,
+                        failed: wishlistState.loadMoreFailed,
+                        load: () => context.read<WishlistBloc>().add(
+                          const LoadWishlistNextPage(),
+                        ),
+                      )
+                    : null;
 
                 return Column(
                   children: [
@@ -205,30 +175,16 @@ class _WishlistContentState extends State<WishlistContent>
                     _buildFilterSection(items: _cachedItems!),
 
                     Expanded(
-                      child: filteredItems.isEmpty
+                      child: filteredItems.isEmpty && footer == null
                           ? RefreshViewport(child: _buildSearchEmptyState())
                           : WishlistListView(
                               userId: widget.userId,
                               wishlistItems: filteredItems,
-                              scrollController: _scrollController,
-                              isLoadingMore: false,
+                              footer: footer,
                               isSelectionMode: widget.isSelectionMode,
                               onExitSelectionMode: widget.onExitSelectionMode,
                             ),
                     ),
-
-                    if (_isLoadingMore && _hasMore)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.3,
-                            color: AppColors.primaryColor,
-                          ),
-                        ),
-                      ),
                   ],
                 );
               }

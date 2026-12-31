@@ -1,4 +1,5 @@
 // lib/features/account/presentation/pages/edit_full_name_page.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_bar.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/cubit/profile_update_cubit.dart';
@@ -61,7 +62,8 @@ class _EditFullNamePageState extends State<EditFullNamePage> {
             // Update auth session with new user data
             context.read<AuthSessionCubit>().updateUser(state.user);
 
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.green,
@@ -69,7 +71,8 @@ class _EditFullNamePageState extends State<EditFullNamePage> {
             );
             context.pop();
           } else if (state is ProfileUpdateError) {
-            AppSnackbar.showRaw(context, 
+            AppSnackbar.showRaw(
+              context,
               SnackBar(
                 content: Text(state.message),
                 backgroundColor: Colors.red,
@@ -294,16 +297,7 @@ class _EditFullNamePageState extends State<EditFullNamePage> {
                           ),
                         ),
                         child: isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
+                            ? const AppLoadingBar(label: 'Memproses')
                             : Text(
                                 'Simpan',
                                 style: TextStyle(

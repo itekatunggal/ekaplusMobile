@@ -57,8 +57,8 @@ class AppBalanceCard extends StatelessWidget {
                 compact ? 104.0 : 128.0,
                 compact ? 120.0 : 150.0,
               );
-              return SizedBox(
-                height: height,
+              return ConstrainedBox(
+                constraints: BoxConstraints(minHeight: height),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: CustomPaint(
@@ -69,6 +69,7 @@ class AppBalanceCard extends StatelessWidget {
                         vertical: compact ? 14 : 18,
                       ),
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

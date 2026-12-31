@@ -369,35 +369,6 @@ TextStyle _textStyle(
   color: color,
 );
 
-class TransactionNextPageLoading extends StatelessWidget {
-  const TransactionNextPageLoading({
-    super.key,
-    required this.label,
-    required this.height,
-  });
-
-  final String label;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: label,
-    liveRegion: true,
-    child: Shimmer.fromColors(
-      baseColor: const Color(0xFFE2E6EC),
-      highlightColor: const Color(0xFFF1F3F6),
-      enabled: !MediaQuery.disableAnimationsOf(context),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
-    ),
-  );
-}
-
 class TransactionFilterValue extends StatelessWidget {
   const TransactionFilterValue({
     super.key,

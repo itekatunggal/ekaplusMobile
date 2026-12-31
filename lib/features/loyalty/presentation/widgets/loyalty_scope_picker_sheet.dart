@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/features/loyalty/domain/repositories/ekapoin_repository.dart';
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
@@ -507,14 +508,7 @@ class _PointBadge extends StatelessWidget {
       border: Border.all(color: const Color(0xFFF6D99B)),
     ),
     child: loading
-        ? const SizedBox(
-            width: 15,
-            height: 15,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.8,
-              color: Color(0xFFC18A24),
-            ),
-          )
+        ? const SizedBox(width: 15, height: 15, child: AppLoadingBar())
         : Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

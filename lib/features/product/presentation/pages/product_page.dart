@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 // ignore_for_file: empty_catches
 
@@ -66,21 +67,6 @@ class _ProductPageState extends State<ProductPage> {
 
     typeBloc.add(TypeEventGetAllTypes(0));
     categoryBloc.add(CategoryEventGetByType());
-
-    _scrollController.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    if (_isBottom) {
-      pBloc.add(const ProductEventLoadNextPage());
-    }
-  }
-
-  bool get _isBottom {
-    if (!_scrollController.hasClients) return false;
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final currentScroll = _scrollController.offset;
-    return maxScroll > 0 && currentScroll >= (maxScroll * 0.9);
   }
 
   void _onSearchChanged(String value) {
@@ -715,9 +701,7 @@ class _ProductPageState extends State<ProductPage> {
                                             _lockedTypeId != null &&
                                             typeId == _lockedTypeId;
                                         return _buildFilterChip(
-                                          label:
-                                              _typeNames[typeId] ??
-                                              'Loading...',
+                                          label: _typeNames[typeId],
                                           onRemove: isLocked
                                               ? null
                                               : () => _removeTypeFilter(typeId),
@@ -760,9 +744,7 @@ class _ProductPageState extends State<ProductPage> {
                                         final categoryId =
                                             _selectedCategoryIds[index];
                                         return _buildFilterChip(
-                                          label:
-                                              _categoryNames[categoryId] ??
-                                              'Loading...',
+                                          label: _categoryNames[categoryId],
                                           onRemove: () =>
                                               _removeCategoryFilter(categoryId),
                                         );
@@ -777,7 +759,7 @@ class _ProductPageState extends State<ProductPage> {
 
                         // Product Grid
                         Expanded(
-                          child: RefreshIndicator(
+                          child: AppRefresh(
                             onRefresh: () => refreshBloc(
                               pBloc.stream,
                               _loadProducts,
@@ -901,8 +883,23 @@ class _ProductPageState extends State<ProductPage> {
                                                 crossAxisSpacing: spacing,
                                                 mainAxisSpacing: spacing,
                                               ),
-                                          itemCount: state.products.length,
+                                          itemCount:
+                                              state.products.length +
+                                              (state.hasMore ? 1 : 0),
                                           itemBuilder: (context, index) {
+                                            if (index ==
+                                                state.products.length) {
+                                              return AppPageFooter(
+                                                key: ValueKey(state.page),
+                                                failed: state.loadMoreFailed,
+                                                load: () => pBloc.add(
+                                                  const ProductEventLoadNextPage(),
+                                                ),
+                                                label:
+                                                    'Memuat produk berikutnya',
+                                                height: double.infinity,
+                                              );
+                                            }
                                             final product =
                                                 state.products[index];
                                             return ProductCard(
@@ -926,14 +923,6 @@ class _ProductPageState extends State<ProductPage> {
                                           },
                                         ),
                                       ),
-                                      if (state.isLoadingMore)
-                                        Container(
-                                          padding: const EdgeInsets.all(16),
-                                          child:
-                                              const CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                        ),
                                     ],
                                   );
                                 }
@@ -956,7 +945,7 @@ class _ProductPageState extends State<ProductPage> {
   }
 
   Widget _buildFilterChip({
-    required String label,
+    required String? label,
     VoidCallback? onRemove,
     bool isLocked = false,
   }) {
@@ -975,15 +964,18 @@ class _ProductPageState extends State<ProductPage> {
               padding: EdgeInsets.only(right: 6),
               child: Icon(Icons.lock_rounded, size: 14, color: Colors.black87),
             ),
-          Text(
-            label,
-            style: const TextStyle(
-              fontFamily: AppFonts.primaryFont,
-              color: Color(0xC6000000),
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+          if (label == null)
+            const AppLoadingBar()
+          else
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: AppFonts.primaryFont,
+                color: Color(0xC6000000),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
           if (!isLocked) ...[
             const SizedBox(width: 6),
             GestureDetector(

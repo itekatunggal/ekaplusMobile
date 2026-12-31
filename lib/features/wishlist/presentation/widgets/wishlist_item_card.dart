@@ -1,4 +1,5 @@
 // lib/features/wishlist/presentation/widgets/wishlist_item_card.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -464,14 +465,7 @@ class _WishlistItemCardState extends State<WishlistItemCard>
           child: OutlinedButton.icon(
             onPressed: _isLoading ? null : _navigateToProductDetail,
             icon: _isLoading
-                ? const SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.5,
-                      color: Color(0xFF64748B),
-                    ),
-                  )
+                ? const SizedBox(width: 12, height: 12, child: AppLoadingBar())
                 : const Icon(Icons.menu_book_outlined, size: 14),
             label: const Text('Detail'),
             style: OutlinedButton.styleFrom(
@@ -720,10 +714,7 @@ class _WishlistItemCardState extends State<WishlistItemCard>
                     child: SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
+                      child: AppLoadingBar(),
                     ),
                   ),
                 ),

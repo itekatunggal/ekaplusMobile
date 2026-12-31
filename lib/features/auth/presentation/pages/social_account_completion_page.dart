@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/bloc/auth_bloc.dart';
@@ -354,13 +355,7 @@ class _SocialAccountCompletionPageState
                     onPressed: loading ? null : _submit,
                     style: _primaryButtonStyle(),
                     child: loading
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: Colors.white,
-                            ),
-                          )
+                        ? const AppLoadingBar(label: 'Memproses')
                         : const Text('Selesaikan Pendaftaran'),
                   ),
                 );

@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
@@ -94,7 +95,7 @@ class _WishlistPageState extends State<WishlistPage>
                     );
                   }
 
-                  return RefreshIndicator(
+                  return AppRefresh(
                     onRefresh: context.read<AuthSessionCubit>().checkSession,
                     child: const RefreshViewport(child: WishlistLockedState()),
                   );

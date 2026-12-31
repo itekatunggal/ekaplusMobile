@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/page_refresh.dart';
 import 'dart:async';
 
@@ -79,7 +80,6 @@ class _InvoicePageState extends State<InvoicePage> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
     Future.microtask(_initialize);
   }
 
@@ -118,20 +118,6 @@ class _InvoicePageState extends State<InvoicePage> {
       branchCode: _branchCode,
       bcid: _bcid,
     );
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients ||
-        _scrollController.position.extentAfter > 240) {
-      return;
-    }
-    final state = context.read<InvoiceCubit>().state;
-    if (state is InvoiceLoaded &&
-        state.hasMore &&
-        !state.isLoadingMore &&
-        !state.loadMoreFailed) {
-      context.read<InvoiceCubit>().loadMore();
-    }
   }
 
   void _onSearchChanged(String value) {
@@ -269,7 +255,7 @@ class _InvoicePageState extends State<InvoicePage> {
               BlocBuilder<InvoiceCubit, InvoiceState>(
                 builder: (context, state) {
                   if (_configurationError != null) {
-                    return RefreshIndicator(
+                    return AppRefresh(
                       onRefresh: _initialize,
                       child: RefreshViewport(
                         child: _StateView(
@@ -284,7 +270,7 @@ class _InvoicePageState extends State<InvoicePage> {
                     return const _InvoiceSkeleton();
                   }
                   if (state is InvoiceUnauthorized) {
-                    return RefreshIndicator(
+                    return AppRefresh(
                       onRefresh: _reload,
                       child: RefreshViewport(
                         child: _StateView(
@@ -298,7 +284,7 @@ class _InvoicePageState extends State<InvoicePage> {
                     );
                   }
                   if (state is InvoiceError) {
-                    return RefreshIndicator(
+                    return AppRefresh(
                       onRefresh: _reload,
                       child: RefreshViewport(
                         child: _StateView(
@@ -393,10 +379,9 @@ class _InvoicePageState extends State<InvoicePage> {
         _buildStatusTabs(state),
         // _buildGroupSummary(state),
         Expanded(
-          child: filtered.isEmpty
+          child: filtered.isEmpty && !state.hasMore
               ? _buildGroupEmptyState()
-              : RefreshIndicator(
-                  color: AppColors.primaryColor,
+              : AppRefresh(
                   onRefresh: _reload,
                   child: ListView.separated(
                     controller: _scrollController,
@@ -413,28 +398,14 @@ class _InvoicePageState extends State<InvoicePage> {
                       }
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: state.isLoadingMore
-                            ? const Center(
-                                child: SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.primaryColor,
-                                  ),
-                                ),
+                        child: state.hasMore
+                            ? AppPageFooter(
+                                key: ValueKey(state.items.length),
+                                load: context.read<InvoiceCubit>().loadMore,
+                                failed: state.loadMoreFailed,
+                                label: 'Memuat invoice berikutnya',
+                                height: 76,
                               )
-                            : state.loadMoreFailed
-                            ? TextButton.icon(
-                                onPressed: () =>
-                                    context.read<InvoiceCubit>().loadMore(),
-                                icon: const Icon(
-                                  Icons.refresh_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Coba muat lagi'),
-                              )
-                            : state.hasMore
-                            ? const SizedBox(height: 20)
                             : Text(
                                 'Semua ${filtered.length} invoice sudah ditampilkan',
                                 textAlign: TextAlign.center,
@@ -570,7 +541,7 @@ class _InvoicePageState extends State<InvoicePage> {
 
   Widget _buildGroupEmptyState() {
     final searching = _searchQuery.isNotEmpty || _hasActiveFilter;
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: _reload,
       child: RefreshViewport(
         child: _StateView(
@@ -1348,13 +1319,7 @@ class _LoadingBox extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox.square(
-          dimension: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: AppColors.primaryColor,
-          ),
-        ),
+        const SizedBox.square(dimension: 20, child: AppLoadingBar()),
         const SizedBox(width: 10),
         Text(
           label,

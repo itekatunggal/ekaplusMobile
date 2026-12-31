@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
@@ -583,10 +584,7 @@ class LoyaltyLoading extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: height,
     child: const Center(
-      child: CircularProgressIndicator(
-        color: AppColors.primaryColor,
-        strokeWidth: 2,
-      ),
+      child: AppLoadingBar(width: double.infinity, height: double.infinity),
     ),
   );
 }

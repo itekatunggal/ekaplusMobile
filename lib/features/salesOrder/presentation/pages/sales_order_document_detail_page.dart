@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/billing/presentation/widgets/billing_invoice_status_badge.dart';
@@ -133,7 +134,7 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
           builder: (_, snapshot) {
             if (widget.load != null) {
               if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
+                return const AppPageLoading(label: 'Memuat dokumen');
               }
               if (snapshot.hasError) {
                 return Center(
@@ -175,7 +176,7 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
                 if (_items.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   _itemsSection(),
-                ] else if (_isErp) ...[
+                ] else if (_isErp && document['fullDelivery'] != true) ...[
                   const SizedBox(height: 12),
                   _section(
                     title: 'Barang Sales Order',
@@ -189,7 +190,7 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
             );
             return widget.reload == null
                 ? content
-                : RefreshIndicator(onRefresh: _refresh, child: content);
+                : AppRefresh(onRefresh: _refresh, child: content);
           },
         ),
       ),
@@ -347,7 +348,7 @@ class _DocumentDetailPageState extends State<_DocumentDetailPage> {
   Widget _itemsSection() {
     final currency = _s('currency') == '-' ? 'IDR' : _s('currency');
     return _section(
-      title: _isErp
+      title: _isErp && document['fullDelivery'] != true
           ? 'Barang Sales Order'
           : _isDelivery
           ? 'Barang Dikirim'

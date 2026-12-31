@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/cubit/profile_update_cubit.dart';
@@ -40,14 +41,12 @@ class EditProfilePage extends StatelessWidget {
       body: BlocBuilder<AuthSessionCubit, AuthSessionState>(
         builder: (context, state) {
           if (state is AuthSessionLoading) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryColor),
-            );
+            return const Center(child: AppPageLoading(label: 'Memuat profil'));
           }
           if (state is! AuthSessionAuthenticated) {
             return _SignedOutState(onBack: () => context.goNamed('account'));
           }
-          return RefreshIndicator(
+          return AppRefresh(
             onRefresh: context.read<AuthSessionCubit>().refreshUser,
             child: _ProfileContent(user: state.user),
           );
@@ -946,14 +945,7 @@ class _EditPersonalDataSheetState extends State<_EditPersonalDataSheet> {
                         ),
                         onPressed: isLoading ? null : _save,
                         child: isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
+                            ? const AppLoadingBar(label: 'Menyimpan')
                             : const Text(
                                 'Simpan Perubahan',
                                 style: TextStyle(fontWeight: FontWeight.w600),

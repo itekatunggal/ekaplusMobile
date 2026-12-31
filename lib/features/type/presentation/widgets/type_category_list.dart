@@ -1,4 +1,5 @@
 // lib/features/type/presentation/widgets/type_category_list.dart
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
 import 'package:ekaplus_ekatunggal/features/category/presentation/widgets/category_widget.dart';
@@ -21,7 +22,9 @@ class TypeCategoryList extends StatelessWidget {
         if (state is TypeStateLoading) {
           return const SizedBox(
             height: 160,
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: AppShimmer(label: 'Memuat tipe produk', heights: [120]),
+            ),
           );
         }
 
@@ -165,7 +168,7 @@ class TypeCategoryList extends StatelessWidget {
         placeholder: (context, url) => const SizedBox(
           width: 24,
           height: 24,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          child: Center(child: AppLoadingBar()),
         ),
         errorWidget: (context, url, error) =>
             const Icon(Icons.broken_image, size: 36),
