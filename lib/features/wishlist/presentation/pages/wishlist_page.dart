@@ -32,14 +32,6 @@ class _WishlistPageState extends State<WishlistPage>
     super.dispose();
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    AppSnackbar.show(
-      context,
-      message: '$feature akan segera tersedia',
-      type: AppSnackbarType.info,
-    );
-  }
-
   void _toggleSelectionMode() {
     setState(() {
       _isSelectionMode = !_isSelectionMode;
@@ -120,41 +112,6 @@ class _WishlistPageState extends State<WishlistPage>
               showBackButton: false,
               height: 178,
               actions: [
-                CustomHeaderActionButton(
-                  tooltip: 'Bantuan',
-                  onPressed: () => _showComingSoon(context, 'Panduan wishlist'),
-                  icon: const Icon(
-                    Icons.help_outline_rounded,
-                    color: Colors.white,
-                    size: 19,
-                  ),
-                ),
-                CustomHeaderActionButton(
-                  tooltip: 'Notifikasi',
-                  onPressed: () => _showComingSoon(context, 'Notifikasi'),
-                  icon: const Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(
-                        Icons.notifications_none_rounded,
-                        color: Colors.white,
-                        size: 19,
-                      ),
-                      Positioned(
-                        right: -1,
-                        top: -1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppColors.secondaryColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(width: 7, height: 7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
                 // Tombol Pilih / Batal
                 Padding(
                   padding: const EdgeInsets.only(left: 2),

@@ -1,6 +1,5 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/config/api_config.dart';
-import 'package:ekaplus_ekatunggal/core/shared_widgets/whatsapp_helper.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/widgets/profile_picture_options.dart';
 import 'package:ekaplus_ekatunggal/features/auth/domain/entities/user.dart';
 import 'package:ekaplus_ekatunggal/features/auth/presentation/cubit/auth_session_cubit.dart';
@@ -37,19 +36,6 @@ class AccountLoggedInView extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   _AccountSection(
-                    title: 'Preferensi Akun',
-                    children: [
-                      _AccountMenuItem(
-                        icon: Icons.notifications_none_rounded,
-                        title: 'Notifikasi Aplikasi',
-                        subtitle: 'Promo, pesanan, dan pembaruan',
-                        onTap: () =>
-                            _comingSoon(context, 'Pengaturan notifikasi'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _AccountSection(
                     title: 'Pengaturan & Keamanan Akun',
                     children: [
                       _AccountMenuItem(
@@ -58,12 +44,6 @@ class AccountLoggedInView extends StatelessWidget {
                         subtitle: 'Nama, email, username & keamanan',
                         onTap: () => context.pushNamed('edit-profile'),
                       ),
-                      // _AccountMenuItem(
-                      //   icon: Icons.fingerprint_rounded,
-                      //   title: 'Keamanan Biometrik',
-                      //   badge: 'Segera',
-                      //   onTap: () => _comingSoon(context, 'Keamanan biometrik'),
-                      // ),
                       _AccountMenuItem(
                         icon: Icons.logout_rounded,
                         iconColor: AppColors.primaryColor,
@@ -76,7 +56,7 @@ class AccountLoggedInView extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   _AccountSection(
-                    title: 'Pusat Informasi & Bantuan',
+                    title: 'Pusat Informasi',
                     children: [
                       _AccountMenuItem(
                         icon: Icons.info_outline_rounded,
@@ -84,20 +64,6 @@ class AccountLoggedInView extends StatelessWidget {
                         iconBackground: const Color(0xFFFFF1F2),
                         title: 'Tentang Ekatunggal',
                         onTap: () => context.pushNamed('about'),
-                      ),
-                      _AccountMenuItem(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        iconColor: const Color(0xFF128C7E),
-                        iconBackground: const Color(0xFFDCFCE7),
-                        title: 'Tanya Vika',
-                        subtitle: 'Bantuan cepat via WhatsApp',
-                        badge: 'CS Online',
-                        onTap: () => WhatsAppHelper.openGeneral(context),
-                      ),
-                      _AccountMenuItem(
-                        icon: Icons.help_outline_rounded,
-                        title: 'Pertanyaan Umum (FAQ)',
-                        onTap: () => context.pushNamed('faq'),
                       ),
                       _AccountMenuItem(
                         icon: Icons.shield_outlined,
@@ -138,14 +104,6 @@ class AccountLoggedInView extends StatelessWidget {
         hostContext: context,
         onDismiss: () => Navigator.pop(sheetContext),
       ),
-    );
-  }
-
-  void _comingSoon(BuildContext context, String feature) {
-    AppSnackbar.show(
-      context,
-      message: '$feature akan segera tersedia',
-      type: AppSnackbarType.info,
     );
   }
 
@@ -352,7 +310,6 @@ class _AccountMenuItem extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
-    this.badge,
     this.iconColor = const Color(0xFF475569),
     this.iconBackground = const Color(0xFFF1F5F9),
     this.titleColor = const Color(0xFF1E293B),
@@ -361,7 +318,6 @@ class _AccountMenuItem extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
-  final String? badge;
   final Color iconColor;
   final Color iconBackground;
   final Color titleColor;
@@ -401,10 +357,6 @@ class _AccountMenuItem extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (badge != null) ...[
-                        const SizedBox(width: 7),
-                        AccountStatusBadge(label: badge!),
-                      ],
                     ],
                   ),
                   if (subtitle != null) ...[

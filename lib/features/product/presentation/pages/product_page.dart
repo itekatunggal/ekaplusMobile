@@ -249,14 +249,6 @@ class _ProductPageState extends State<ProductPage> {
     }
   }
 
-  void _showComingSoon(String feature) {
-    AppSnackbar.show(
-      context,
-      message: '$feature akan segera tersedia',
-      type: AppSnackbarType.info,
-    );
-  }
-
   String get _headerTitle {
     if (widget.categoryName != null && widget.categoryName!.isNotEmpty) {
       return widget.categoryName!;
@@ -282,42 +274,6 @@ class _ProductPageState extends State<ProductPage> {
               brandLabel: 'EKAPLUS',
               showBackButton: true,
               height: 178,
-              actions: [
-                CustomHeaderActionButton(
-                  tooltip: 'Bantuan',
-                  onPressed: () => _showComingSoon('Panduan produk'),
-                  icon: const Icon(
-                    Icons.help_outline_rounded,
-                    color: Colors.white,
-                    size: 19,
-                  ),
-                ),
-                CustomHeaderActionButton(
-                  tooltip: 'Notifikasi',
-                  onPressed: () => _showComingSoon('Notifikasi'),
-                  icon: const Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(
-                        Icons.notifications_none_rounded,
-                        color: Colors.white,
-                        size: 19,
-                      ),
-                      Positioned(
-                        right: -1,
-                        top: -1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppColors.secondaryColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(width: 7, height: 7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
           ),
 

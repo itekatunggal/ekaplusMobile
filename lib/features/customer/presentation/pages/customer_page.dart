@@ -56,14 +56,6 @@ class _CustomerPageState extends State<CustomerPage> {
     });
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    AppSnackbar.show(
-      context,
-      message: '$feature akan segera tersedia',
-      type: AppSnackbarType.info,
-    );
-  }
-
   void _openOrders(BuildContext context) {
     Navigator.of(
       context,
@@ -119,47 +111,9 @@ class _CustomerPageState extends State<CustomerPage> {
         return BlocProvider<CustomerPointSummaryCubit>.value(
           value: _pointSummaryCubit,
           child: CustomHeaderScaffold(
-            title: 'Customer',
+            title: 'Aktivitas',
             showBackButton: false,
             backgroundColor: const Color(0xFFF6F7F9),
-
-            actions: [
-              CustomHeaderActionButton(
-                tooltip: 'Bantuan',
-                onPressed: () => _showComingSoon(context, 'Panduan customer'),
-                icon: const Icon(
-                  Icons.help_outline_rounded,
-                  color: Colors.white,
-                  size: 19,
-                ),
-              ),
-
-              CustomHeaderActionButton(
-                tooltip: 'Notifikasi',
-                onPressed: () => _showComingSoon(context, 'Notifikasi'),
-                icon: const Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      color: Colors.white,
-                      size: 19,
-                    ),
-                    Positioned(
-                      right: -1,
-                      top: -1,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.secondaryColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: SizedBox(width: 7, height: 7),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
 
             body: Center(
               child: ConstrainedBox(

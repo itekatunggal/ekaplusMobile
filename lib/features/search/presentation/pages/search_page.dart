@@ -226,42 +226,6 @@ class _SearchPageState extends State<SearchPage> {
               brandLabel: 'EKAPLUS',
               showBackButton: true,
               height: 178,
-              actions: [
-                CustomHeaderActionButton(
-                  tooltip: 'Bantuan',
-                  onPressed: () => _showComingSoon('Panduan pencarian'),
-                  icon: const Icon(
-                    Icons.help_outline_rounded,
-                    color: Colors.white,
-                    size: 19,
-                  ),
-                ),
-                CustomHeaderActionButton(
-                  tooltip: 'Notifikasi',
-                  onPressed: () => _showComingSoon('Notifikasi'),
-                  icon: const Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(
-                        Icons.notifications_none_rounded,
-                        color: Colors.white,
-                        size: 19,
-                      ),
-                      Positioned(
-                        right: -1,
-                        top: -1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppColors.secondaryColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(width: 7, height: 7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
           ),
 

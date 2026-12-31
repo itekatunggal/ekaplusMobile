@@ -1,5 +1,4 @@
 import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
-import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/custom_header.dart';
 import 'package:ekaplus_ekatunggal/core/shared_widgets/exit_confirmation_wrapper.dart';
 import 'package:ekaplus_ekatunggal/features/account/presentation/widgets/account_guest_view.dart';
@@ -29,38 +28,6 @@ class AccountPage extends StatelessWidget {
             return CustomHeaderScaffold(
               title: 'Akun Saya',
               showBackButton: false,
-              actions: [
-                CustomHeaderActionButton(
-                  tooltip: 'Notifikasi',
-                  onPressed: () => AppSnackbar.show(
-                    context,
-                    message: 'Notifikasi akun akan segera tersedia',
-                    type: AppSnackbarType.info,
-                  ),
-                  icon: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const Icon(
-                        Icons.notifications_none_rounded,
-                        color: Colors.white,
-                        size: 21,
-                      ),
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: Container(
-                          width: 7,
-                          height: 7,
-                          decoration: const BoxDecoration(
-                            color: AppColors.secondaryColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
               body: AppRefresh(
                 onRefresh: context.read<AuthSessionCubit>().refreshUser,
                 child: ListView(

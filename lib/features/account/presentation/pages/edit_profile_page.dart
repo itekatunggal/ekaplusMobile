@@ -23,21 +23,6 @@ class EditProfilePage extends StatelessWidget {
       // Padding horizontal sudah diatur di dalam _ProfileContent.
       bodyPadding: EdgeInsets.zero,
       onLeadingPressed: () => context.pop(),
-      actions: [
-        CustomHeaderActionButton(
-          tooltip: 'Bantuan',
-          onPressed: () => AppSnackbar.show(
-            context,
-            message: 'Pilih data yang ingin diubah',
-            type: AppSnackbarType.info,
-          ),
-          icon: const Icon(
-            Icons.help_outline_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-        ),
-      ],
       body: BlocBuilder<AuthSessionCubit, AuthSessionState>(
         builder: (context, state) {
           if (state is AuthSessionLoading) {

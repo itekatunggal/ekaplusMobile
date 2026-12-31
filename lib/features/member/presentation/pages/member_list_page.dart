@@ -111,14 +111,6 @@ class _MemberListPageState extends State<MemberListPage>
     );
   }
 
-  void _showComingSoon(String feature) {
-    AppSnackbar.show(
-      context,
-      message: '$feature akan segera tersedia',
-      type: AppSnackbarType.info,
-    );
-  }
-
   // ================= HEADER =================
 
   Widget _buildHeader(BuildContext context) {
@@ -134,17 +126,6 @@ class _MemberListPageState extends State<MemberListPage>
               showBackButton: true,
               onBackPressed: () => context.pop(),
               height: 178,
-              actions: [
-                CustomHeaderActionButton(
-                  tooltip: 'Bantuan',
-                  onPressed: () => _showComingSoon('Panduan perusahaan'),
-                  icon: const Icon(
-                    Icons.help_outline_rounded,
-                    color: Colors.white,
-                    size: 19,
-                  ),
-                ),
-              ],
             ),
           ),
 
