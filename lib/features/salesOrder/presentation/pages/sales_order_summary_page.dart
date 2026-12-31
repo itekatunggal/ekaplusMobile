@@ -113,6 +113,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
         today: _queryDate,
         page: 1,
         branches: _selected,
+        orderStatus: _selectedStatus,
         cancelled: () => !mounted || version != _version,
       );
       if (!mounted || version != _version) return;
@@ -168,6 +169,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
         today: _queryDate,
         page: nextPage,
         branches: _selected,
+        orderStatus: _selectedStatus,
         cancelled: () => !mounted || version != _version,
       );
       if (!mounted || version != _version) return;
@@ -177,6 +179,11 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
       };
       for (final order in result.orders) {
         orders.putIfAbsent((order.branchId, order.transactionNo), () => order);
+      }
+      if (result.hasNext && orders.length == current.orders.length) {
+        throw const FormatException(
+          'Halaman transaksi tidak berisi data baru.',
+        );
       }
       _branches.addAll(result.branches);
       setState(() {
@@ -222,18 +229,19 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
   Future<void> _applyBranches(Set<int> selected) async {
     if (setEquals(_selected, selected)) return;
     _selected = selected;
-    _selectedStatus = null;
     await load();
   }
 
   Future<void> _pickStatus() async {
     final version = _version;
-    final selected = await _showPicker<String>(
+    final selected = await showTransactionStatusPicker(
+      context,
       title: 'Pilih Status',
       values: <String>[
         _allFilter,
         ...{
-          if (data!.hasNext) ...CustomerTransactionType.salesOrder.statuses,
+          ...CustomerTransactionType.salesOrder.statuses,
+          ?_selectedStatus,
           ...data!.orders.map((order) => order.status),
         },
       ],
@@ -245,79 +253,8 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
     if (!mounted || version != _version || selected == null) return;
     final value = selected == _allFilter ? null : selected;
     if (value == _selectedStatus) return;
-    setState(() => _selectedStatus = value);
-  }
-
-  Future<T?> _showPicker<T>({
-    required String title,
-    required List<T> values,
-    required T? selected,
-    required String Function(T value) label,
-  }) {
-    return showModalBottomSheet<T>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(title, style: _textStyle(15, FontWeight.w700)),
-            const SizedBox(height: 10),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: values.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                itemBuilder: (_, index) {
-                  final value = values[index];
-                  final active = value == selected;
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    minVerticalPadding: 10,
-                    title: Text(
-                      label(value),
-                      style: _textStyle(
-                        11.5,
-                        active ? FontWeight.w700 : FontWeight.w500,
-                        active
-                            ? AppColors.primaryColor
-                            : const Color(0xFF334155),
-                      ),
-                    ),
-                    trailing: active
-                        ? const Icon(
-                            Icons.check_circle_rounded,
-                            color: AppColors.primaryColor,
-                            size: 20,
-                          )
-                        : null,
-                    onTap: () => Navigator.of(sheetContext).pop(value),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    _selectedStatus = value;
+    await load();
   }
 
   @override
@@ -371,11 +308,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
       );
     }
 
-    final orders = data!.orders
-        .where(
-          (order) => _selectedStatus == null || order.status == _selectedStatus,
-        )
-        .toList();
+    final orders = data!.orders;
     final hasNext = data!.hasNext;
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -389,7 +322,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
         Row(
           children: [
             Expanded(
-              child: _FilterField(
+              child: TransactionFilterField(
                 key: const ValueKey('sales-order-branch-filter'),
                 label: 'Cabang',
                 value: branchLabel,
@@ -401,7 +334,7 @@ class _SalesOrderSummaryPageState extends State<SalesOrderSummaryPage> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _FilterField(
+              child: TransactionFilterField(
                 label: 'Status',
                 value: _selectedStatus == null
                     ? 'Semua Status'
@@ -570,66 +503,6 @@ class _TotalCard extends StatelessWidget {
       value: value,
       semanticLabel: 'Total pesanan, $value',
       size: AppBalanceCardSize.compact,
-    );
-  }
-}
-
-class _FilterField extends StatelessWidget {
-  const _FilterField({
-    super.key,
-    required this.label,
-    required this.value,
-    this.overflowValue,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final String? overflowValue;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final valueStyle = _textStyle(10, FontWeight.w600, AppColors.primaryColor);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Text(label, style: _textStyle(9, FontWeight.w700)),
-        ),
-        const SizedBox(height: 6),
-        Material(
-          color: const Color(0xFFFFF1F2),
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(20),
-            child: SizedBox(
-              height: 38,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TransactionFilterValue(
-                        value: value,
-                        overflowValue: overflowValue,
-                        style: valueStyle,
-                      ),
-                    ),
-                    const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.primaryColor,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

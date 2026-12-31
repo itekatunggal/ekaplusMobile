@@ -16,6 +16,11 @@ enum CustomerTransactionType {
     'Closed',
     'Completed',
   ]),
+  activeSalesInvoice('sales_invoice', 'posting_date', [
+    'Overdue',
+    'Unpaid',
+    'Partly Paid',
+  ]),
   salesInvoice('sales_invoice', 'posting_date', [
     'Overdue',
     'Paid',
@@ -40,6 +45,7 @@ class CustomerTransactions {
     DateTime today,
     Set<int> branches, {
     CustomerTransactionType type = CustomerTransactionType.salesOrder,
+    String? orderStatus,
   }) {
     if (scope.refId <= 0 || branches.any((id) => id <= 0)) {
       throw ArgumentError('ID pelanggan atau cabang tidak valid');
@@ -57,10 +63,19 @@ class CustomerTransactions {
       if (branches.isNotEmpty) 'filters': {'branch': branches.toList()},
       'transaction_type': type.apiValue,
       'erp_query': {
-        'or_filters': [
-          [type.dateField, '>=', cutoff.toIso8601String().split('T').first],
-          ['status', 'in', type.statuses],
-        ],
+        if (orderStatus != null)
+          'filters': [
+            ['status', '=', orderStatus],
+          ]
+        else if (type == CustomerTransactionType.activeSalesInvoice)
+          'filters': [
+            ['status', 'in', type.statuses],
+          ]
+        else
+          'or_filters': [
+            [type.dateField, '>=', cutoff.toIso8601String().split('T').first],
+            ['status', 'in', type.statuses],
+          ],
       },
       'order_by': '${type.dateField} desc',
       'page': 1,
@@ -161,6 +176,7 @@ class CustomerTransactions {
     CustomerContext scope, {
     required DateTime today,
     required int page,
+    String? orderStatus,
     Set<int> branches = const {},
     bool Function()? cancelled,
   }) async {
@@ -169,6 +185,7 @@ class CustomerTransactions {
       today: today,
       branches: branches,
       type: CustomerTransactionType.salesOrder,
+      orderStatus: orderStatus,
       page: page,
       cancelled: cancelled,
     );
@@ -203,12 +220,13 @@ class CustomerTransactions {
     required DateTime today,
     required CustomerTransactionType type,
     required int page,
+    String? orderStatus,
     Set<int> branches = const {},
     bool Function()? cancelled,
   }) async {
     final cities = <int, String>{};
     final data = await _page({
-      ...body(scope, today, branches, type: type),
+      ...body(scope, today, branches, type: type, orderStatus: orderStatus),
       'page': page,
     });
     if (cancelled?.call() == true) {
@@ -260,7 +278,7 @@ class CustomerTransactions {
           number.isEmpty ||
           row['name'] is! String ||
           row['grand_total'] is! num ||
-          (type == CustomerTransactionType.salesInvoice &&
+          (type != CustomerTransactionType.salesOrder &&
               row['outstanding_amount'] is! num) ||
           (branches.isNotEmpty && !branches.contains(id))) {
         throw invalid;

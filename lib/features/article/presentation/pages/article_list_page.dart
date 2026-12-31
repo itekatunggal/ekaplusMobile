@@ -207,13 +207,7 @@ class _LoadingList extends StatelessWidget {
     itemBuilder: (_, _) => Shimmer.fromColors(
       baseColor: Colors.grey[300]!,
       highlightColor: Colors.grey[100]!,
-      child: Container(
-        height: 126,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
+      child: const AppSkeletonCard(height: 126),
     ),
   );
 }

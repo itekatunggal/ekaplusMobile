@@ -476,29 +476,12 @@ class _RewardCatalogLoading extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 28),
       physics: const NeverScrollableScrollPhysics(),
       children: const [
-        _RewardSkeleton(height: 94, radius: 18),
+        AppSkeletonCard(height: 94),
         SizedBox(height: 14),
-        _RewardSkeleton(height: 226, radius: 16),
+        AppSkeletonCard(height: 226, grid: true),
         SizedBox(height: 14),
-        _RewardSkeleton(height: 226, radius: 16),
+        AppSkeletonCard(height: 226, grid: true),
       ],
-    ),
-  );
-}
-
-class _RewardSkeleton extends StatelessWidget {
-  const _RewardSkeleton({required this.height, required this.radius});
-
-  final double height;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: height,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: const Color(0xFFF1F5F9)),
     ),
   );
 }

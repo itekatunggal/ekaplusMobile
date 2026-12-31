@@ -281,7 +281,7 @@ class _BranchLoading extends StatelessWidget {
         child: Shimmer.fromColors(
           baseColor: Colors.grey[300]!,
           highlightColor: Colors.grey[100]!,
-          child: Container(height: 72, decoration: _branchCardDecoration),
+          child: const AppSkeletonCard(height: 72),
         ),
       ),
     ),

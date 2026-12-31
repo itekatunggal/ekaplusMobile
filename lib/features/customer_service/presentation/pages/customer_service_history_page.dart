@@ -189,6 +189,9 @@ class _CustomerServiceHistoryPageState
                             itemBuilder: (context, index) {
                               if (index == visible.length) {
                                 return AppPageFooter(
+                                  emptyMessage: visible.isEmpty
+                                      ? 'Mencari pengajuan...'
+                                      : null,
                                   key: ValueKey(_page),
                                   load: _load,
                                   failed: _failed,

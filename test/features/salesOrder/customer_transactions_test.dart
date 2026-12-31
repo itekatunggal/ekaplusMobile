@@ -18,6 +18,23 @@ void main() {
         FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'}),
   );
 
+  test('status pesanan menggantikan or_filters dan mempertahankan cabang', () {
+    for (final status in CustomerTransactionType.salesOrder.statuses) {
+      final query = CustomerTransactions.body(scope, DateTime(2026, 12, 31), {
+        56,
+        59,
+      }, orderStatus: status);
+      expect(query['filters'], {
+        'branch': [56, 59],
+      });
+      expect(query['erp_query'], {
+        'filters': [
+          ['status', '=', status],
+        ],
+      });
+    }
+  });
+
   test(
     'scope aktif, semua cabang, dan tanggal inklusif termasuk tahun kabisat',
     () {

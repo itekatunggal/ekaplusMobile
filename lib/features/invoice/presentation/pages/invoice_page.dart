@@ -400,6 +400,9 @@ class _InvoicePageState extends State<InvoicePage> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: state.hasMore
                             ? AppPageFooter(
+                                emptyMessage: filtered.isEmpty
+                                    ? 'Mencari invoice...'
+                                    : null,
                                 key: ValueKey(state.items.length),
                                 load: context.read<InvoiceCubit>().loadMore,
                                 failed: state.loadMoreFailed,
@@ -1340,13 +1343,7 @@ class _InvoiceSkeleton extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       itemCount: 5,
       separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, __) => Container(
-        height: 112,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
+      itemBuilder: (_, __) => const AppSkeletonCard(height: 112),
     ),
   );
 }

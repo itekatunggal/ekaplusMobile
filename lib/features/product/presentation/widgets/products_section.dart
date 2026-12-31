@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:get_it/get_it.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:shimmer/shimmer.dart';
 
 final GetIt myinjection = GetIt.instance;
@@ -227,12 +228,9 @@ class _ProductsSectionState extends State<ProductsSection> {
           itemCount: 3,
           separatorBuilder: (_, __) => const SizedBox(width: 16),
           itemBuilder: (context, index) {
-            return Container(
+            return const SizedBox(
               width: 176,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
+              child: AppSkeletonCard(height: double.infinity, grid: true),
             );
           },
         ),

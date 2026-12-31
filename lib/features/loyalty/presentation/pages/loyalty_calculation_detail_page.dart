@@ -1365,18 +1365,12 @@ class _PageSkeleton extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          height: 132,
-          decoration: AppCardStyles.major.copyWith(color: Colors.white),
-        ),
+        const AppSkeletonCard(height: 132),
         const SizedBox(height: 18),
         Container(width: 120, height: 10, color: Colors.white),
         const SizedBox(height: 8),
         for (var index = 0; index < 3; index++) ...[
-          Container(
-            height: 72,
-            decoration: AppCardStyles.major.copyWith(color: Colors.white),
-          ),
+          const AppSkeletonCard(height: 72),
           const SizedBox(height: 8),
         ],
       ],

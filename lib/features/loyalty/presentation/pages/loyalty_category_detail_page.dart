@@ -651,11 +651,6 @@ class _SourceSkeleton extends StatelessWidget {
           height: 68,
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFF1F5F9)),
-          ),
           child: Row(
             children: [
               Container(

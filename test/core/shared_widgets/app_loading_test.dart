@@ -65,6 +65,8 @@ void main() {
       await tester.pump();
       expect(calls, 1);
       expect(find.byType(Shimmer), findsOneWidget);
+      expect(find.byType(AppSkeletonCard), findsOneWidget);
+      expect(find.byType(AppLoadingBar), findsNothing);
       await tester.pumpWidget(grid(true));
       await tester.pumpAndSettle();
       expect(calls, 1);

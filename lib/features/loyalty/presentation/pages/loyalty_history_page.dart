@@ -91,6 +91,7 @@ class _LoyaltyHistoryPageState extends State<LoyaltyHistoryPage> {
               if (state.historyStatus == LoyaltySectionStatus.success &&
                   state.historyHasMore)
                 AppPageFooter(
+                  emptyMessage: rows.isEmpty ? 'Mencari aktivitas...' : null,
                   key: ValueKey(state.history.length),
                   load: context.read<LoyaltyPointCubit>().loadMoreHistory,
                   failed: state.historyLoadMoreFailed,

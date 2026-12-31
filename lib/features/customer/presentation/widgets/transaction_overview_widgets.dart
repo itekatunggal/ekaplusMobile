@@ -1,5 +1,6 @@
 import 'package:ekaplus_ekatunggal/constant.dart';
 import 'package:flutter/material.dart';
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'package:shimmer/shimmer.dart';
 
 Future<Set<int>?> showTransactionBranchPicker(
@@ -285,10 +286,10 @@ class CustomerTransactionsLoading extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 28),
           children: [
-            const _OrderPlaceholder(height: 66),
+            const AppSkeletonCard(height: 66),
             const SizedBox(height: 14),
             LayoutBuilder(
-              builder: (_, constraints) => _OrderPlaceholder(
+              builder: (_, constraints) => AppSkeletonCard(
                 height: invoice
                     ? (constraints.maxWidth / 2.35).clamp(128.0, 150.0)
                     : (constraints.maxWidth / 3).clamp(104.0, 120.0),
@@ -312,7 +313,7 @@ class CustomerTransactionsLoading extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             for (var index = 0; index < 4; index++) ...[
-              _OrderPlaceholder(height: invoice ? 66 : 84),
+              AppSkeletonCard(height: invoice ? 66 : 84),
               const SizedBox(height: 10),
             ],
           ],
@@ -407,4 +408,135 @@ class TransactionFilterValue extends StatelessWidget {
       );
     },
   );
+}
+
+Future<String?> showTransactionStatusPicker(
+  BuildContext context, {
+  required String title,
+  required List<String> values,
+  required String? selected,
+  required String Function(String value) label,
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(title, style: _textStyle(15, FontWeight.w700)),
+          const SizedBox(height: 10),
+          Flexible(
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: values.length,
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              itemBuilder: (_, index) {
+                final value = values[index];
+                final active = value == selected;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  minVerticalPadding: 10,
+                  title: Text(
+                    label(value),
+                    style: _textStyle(
+                      11.5,
+                      active ? FontWeight.w700 : FontWeight.w500,
+                      active ? AppColors.primaryColor : const Color(0xFF334155),
+                    ),
+                  ),
+                  trailing: active
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.primaryColor,
+                          size: 20,
+                        )
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(value),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class TransactionFilterField extends StatelessWidget {
+  const TransactionFilterField({
+    super.key,
+    required this.label,
+    required this.value,
+    this.overflowValue,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final String? overflowValue;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final valueStyle = _textStyle(10, FontWeight.w600, AppColors.primaryColor);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(label, style: _textStyle(9, FontWeight.w700)),
+        ),
+        const SizedBox(height: 6),
+        Material(
+          color: const Color(0xFFFFF1F2),
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 38,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TransactionFilterValue(
+                        value: value,
+                        overflowValue: overflowValue,
+                        style: valueStyle,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.primaryColor,
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

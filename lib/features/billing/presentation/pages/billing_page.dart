@@ -15,6 +15,7 @@ import 'package:ekaplus_ekatunggal/features/billing/presentation/widgets/billing
 import 'package:ekaplus_ekatunggal/features/member/domain/entities/customer_context.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/cubit/active_company_cubit.dart';
 import 'package:ekaplus_ekatunggal/features/member/presentation/widgets/company_picker_sheet.dart';
+import 'package:ekaplus_ekatunggal/features/salesOrder/data/services/customer_transactions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -35,6 +36,11 @@ class _BillingPageState extends State<BillingPage> {
   BillingOverviewData? _data;
   final _branches = <int, String>{};
   Set<int> _selected = {};
+  static const _active = 'Tagihan Aktif';
+  static const _all = 'Semua Status';
+  String _status = _active;
+  String? get _invoiceStatus =>
+      _status == _active || _status == _all ? null : _status;
   String? _error;
   bool _loading = false;
   int _version = 0;
@@ -61,6 +67,7 @@ class _BillingPageState extends State<BillingPage> {
     _scope = state is ActiveCompanyReady ? state.activeContext : null;
     _branches.clear();
     _selected = {};
+    _status = _active;
     _load();
   }
 
@@ -84,6 +91,8 @@ class _BillingPageState extends State<BillingPage> {
       final result = await widget.service.loadPage(
         scope,
         today: _queryDate,
+        activeOnly: _status == _active,
+        status: _invoiceStatus,
         page: 1,
         branches: _selected,
         cancelled: () => !mounted || version != _version,
@@ -136,6 +145,8 @@ class _BillingPageState extends State<BillingPage> {
       final result = await widget.service.loadPage(
         customer,
         today: _queryDate,
+        activeOnly: _status == _active,
+        status: _invoiceStatus,
         page: nextPage,
         branches: _selected,
         cancelled: () => !mounted || version != _version,
@@ -150,6 +161,11 @@ class _BillingPageState extends State<BillingPage> {
           invoice.branchId,
           invoice.transactionNo,
         ), () => invoice);
+      }
+      if (result.hasNext && invoices.length == current.invoices.length) {
+        throw const FormatException(
+          'Halaman transaksi tidak berisi data baru.',
+        );
       }
       _branches.addAll(result.branches);
       setState(() {
@@ -183,6 +199,22 @@ class _BillingPageState extends State<BillingPage> {
 
   Future<void> _pickCompany() async {
     await showCompanyPickerDialog(context);
+  }
+
+  Future<void> _pickStatus() async {
+    final version = _version;
+    final value = await showTransactionStatusPicker(
+      context,
+      title: 'Pilih Status',
+      values: [_active, _all, ...CustomerTransactionType.salesInvoice.statuses],
+      selected: _status,
+      label: BillingInvoice.labelForStatus,
+    );
+    if (!mounted || version != _version || value == null || value == _status) {
+      return;
+    }
+    _status = value;
+    await _load();
   }
 
   Future<void> _pickBranch() async {
@@ -296,14 +328,31 @@ class _BillingPageState extends State<BillingPage> {
         const SizedBox(height: 18),
         Text('Dokumen Tagihan', style: _textStyle(13, FontWeight.w700)),
         const SizedBox(height: 9),
-        _BranchFilterField(
-          value: _selected.isEmpty
-              ? 'Semua Cabang'
-              : _selected.map((id) => _branches[id] ?? 'Cabang $id').join(', '),
-          overflowValue: _selected.isEmpty
-              ? null
-              : '${_selected.length} cabang..',
-          onTap: _pickBranch,
+        Row(
+          children: [
+            Expanded(
+              child: TransactionFilterField(
+                label: 'Cabang',
+                value: _selected.isEmpty
+                    ? 'Semua Cabang'
+                    : _selected
+                          .map((id) => _branches[id] ?? 'Cabang $id')
+                          .join(', '),
+                overflowValue: _selected.isEmpty
+                    ? null
+                    : '${_selected.length} cabang..',
+                onTap: _pickBranch,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TransactionFilterField(
+                label: 'Status',
+                value: BillingInvoice.labelForStatus(_status),
+                onTap: _pickStatus,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
       ],
@@ -334,6 +383,7 @@ class _BillingPageState extends State<BillingPage> {
             );
           }
           return AppPageFooter(
+            emptyMessage: invoices.isEmpty ? 'Mencari tagihan...' : null,
             key: ValueKey((_version, _page)),
             load: _loadMore,
             failed: _nextPageFailed,
@@ -492,68 +542,6 @@ class _BalanceMetric extends StatelessWidget {
   );
 }
 
-class _BranchFilterField extends StatelessWidget {
-  const _BranchFilterField({
-    required this.value,
-    this.overflowValue,
-    required this.onTap,
-  });
-  final String value;
-  final String? overflowValue;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(left: 2),
-        child: Text('Cabang', style: _textStyle(9.5, FontWeight.w700)),
-      ),
-      const SizedBox(height: 6),
-      Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            height: 50,
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.storefront_rounded,
-                  size: 19,
-                  color: AppColors.primaryColor,
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: TransactionFilterValue(
-                    value: value,
-                    overflowValue: overflowValue,
-                    style: _textStyle(11, FontWeight.w600),
-                  ),
-                ),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 19,
-                  color: Color(0xFF64748B),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
 class _InlineEmptyState extends StatelessWidget {
   const _InlineEmptyState();
   @override
@@ -569,7 +557,7 @@ class _InlineEmptyState extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Tidak ada tagihan aktif.',
+          'Tidak ada tagihan yang sesuai dengan filter.',
           style: _textStyle(11, FontWeight.w600),
         ),
       ],

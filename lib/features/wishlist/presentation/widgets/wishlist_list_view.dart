@@ -123,7 +123,7 @@ class _WishlistListViewState extends State<WishlistListView>
             itemBuilder: (context, index) {
               if (index == widget.wishlistItems.length) {
                 return widget.footer ??
-                    const AppLoadingBar(width: double.infinity, height: 90);
+                    const AppShimmer(label: 'Memuat wishlist', heights: [90]);
               }
 
               final item = widget.wishlistItems[index].item;

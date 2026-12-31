@@ -581,12 +581,8 @@ class LoyaltyLoading extends StatelessWidget {
   const LoyaltyLoading({super.key, this.height = 82});
   final double height;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: const Center(
-      child: AppLoadingBar(width: double.infinity, height: double.infinity),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AppShimmer(label: 'Memuat poin', heights: [height]);
 }
 
 class LoyaltyDividedList extends StatelessWidget {

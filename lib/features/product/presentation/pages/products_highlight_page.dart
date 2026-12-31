@@ -413,13 +413,7 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
               child: Shimmer.fromColors(
                 baseColor: Colors.grey[200]!,
                 highlightColor: Colors.grey[50]!,
-                child: Container(
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
+                child: const AppSkeletonCard(height: 80),
               ),
             ),
 
@@ -440,11 +434,9 @@ class _ProductsHighlightState extends State<ProductsHighlight> {
                 return Shimmer.fromColors(
                   baseColor: Colors.grey[200]!,
                   highlightColor: Colors.grey[50]!,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  child: const AppSkeletonCard(
+                    height: double.infinity,
+                    grid: true,
                   ),
                 );
               },

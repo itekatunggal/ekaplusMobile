@@ -593,11 +593,6 @@ class _SalesOrderPageState extends State<SalesOrderPage> {
       itemBuilder: (_, _) => Container(
         height: 142,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFF1F5F9)),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

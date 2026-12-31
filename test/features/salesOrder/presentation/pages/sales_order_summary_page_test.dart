@@ -1,3 +1,4 @@
+import 'package:ekaplus_ekatunggal/core/shared_widgets/app_loading.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -291,6 +292,8 @@ void main() {
           final page = body['page'] as int;
           requests.add(page);
           if (page == 2) await pageGate.future;
+          // The first response for page 2 repeats page 1 with has_next=true.
+          final id = requests.length == 2 ? 1 : page;
           return http.Response(
             jsonEncode({
               'status': 'success',
@@ -303,8 +306,8 @@ void main() {
                 'pagination': {'page': page, 'has_next': page < 3},
                 'transactions': [
                   {
-                    'name': 'TEST-$page',
-                    'transaction_no': 'TEST-$page-PKN',
+                    'name': 'TEST-$id',
+                    'transaction_no': 'TEST-$id-PKN',
                     'customer': 'Customer',
                     'branch_id': 59,
                     'grand_total': 1000,
@@ -338,7 +341,11 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsNothing);
         pageGate.complete();
         await tester.pumpAndSettle();
-        expect(requests, [1, 2, 3]);
+        expect(requests, [1, 2]);
+        expect(find.byType(Shimmer), findsNothing);
+        await tester.tap(find.text('Coba Lagi'));
+        await tester.pumpAndSettle();
+        expect(requests, [1, 2, 2, 3]);
         expect(find.text('TEST-3'), findsOneWidget);
         expect(find.byType(Shimmer), findsNothing);
         await tester.tap(find.text('TEST-1'));
@@ -351,6 +358,103 @@ void main() {
         expect(find.byType(Shimmer), findsNothing);
       },
     );
+  }
+
+  for (final match in [true, false]) {
+    testWidgets('Pengiriman & Tagihan difilter API, cocok: $match', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(425, 812));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'});
+      final cubit = _ReadyActiveCompanyCubit(fixtureScope);
+      addTearDown(cubit.close);
+      final requests = <Map<String, dynamic>>[];
+      final gate = Completer<void>();
+      final client = MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final page = body['page'] as int;
+        requests.add(body);
+        final filtered = body['erp_query']['filters'] != null;
+        if (filtered) await gate.future;
+        final count = filtered ? (match ? 1 : 0) : 20;
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'data': {
+              ...body,
+              'grand_total': filtered ? (match ? 2000 : 0) : 29987687742.5,
+              'branches': [
+                {'branch_id': 56, 'city': 'Bogor'},
+              ],
+              'pagination': {
+                'page': page,
+                'has_next': filtered ? match && page == 1 : true,
+                if (filtered) 'total_pages': match ? 2 : 0,
+              },
+              'transactions': [
+                for (var i = 0; i < count; i++)
+                  {
+                    'name': 'SO-$page-$i',
+                    'transaction_no': 'SO-$page-$i-BGR',
+                    'branch_id': 56,
+                    'grand_total': 1000,
+                    'status': filtered ? 'To Deliver and Bill' : 'Completed',
+                  },
+              ],
+            },
+          }),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        BlocProvider<ActiveCompanyCubit>.value(
+          value: cubit,
+          child: MaterialApp(
+            home: SalesOrderSummaryPage(
+              service: CustomerTransactions(client: client),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(requests, hasLength(1));
+      expect(requests.first['erp_query'], contains('or_filters'));
+      await tester.tap(find.text('Semua Status'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pengiriman & Tagihan'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(requests, hasLength(2));
+      expect(requests.last, {
+        ...requests.first,
+        'page': 1,
+        'erp_query': {
+          'filters': [
+            ['status', '=', 'To Deliver and Bill'],
+          ],
+        },
+      });
+      expect(find.byType(AppSkeletonCard), findsWidgets);
+      expect(find.text('Pesanan tidak ditemukan'), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(requests, hasLength(match ? 3 : 2));
+      if (match) expect(requests.last, {...requests[1], 'page': 2});
+      expect(find.byType(Shimmer), findsNothing);
+      expect(find.text(match ? 'Rp 2.000' : 'Rp 0'), findsOneWidget);
+      expect(
+        find.text(match ? 'SO-2-0' : 'Pesanan tidak ditemukan'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Pengiriman & Tagihan').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua Status'));
+      await tester.pumpAndSettle();
+      expect(requests.last, requests.first);
+      expect(find.text('Rp 29.987.687.742,5'), findsOneWidget);
+    });
   }
 
   testWidgets('pesanan tampil sebelum halaman berikutnya diminta saat scroll', (
@@ -686,6 +790,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(requests.single['transaction_type'], 'sales_invoice');
+      final activeQuery = {
+        'filters': [
+          [
+            'status',
+            'in',
+            ['Overdue', 'Unpaid', 'Partly Paid'],
+          ],
+        ],
+      };
+      expect(requests.single['erp_query'], activeQuery);
+      expect(find.text('Tagihan Aktif'), findsOneWidget);
       expect(requests.single.containsKey('filters'), isFalse);
       expect(find.text('INV-1'), findsOneWidget);
       expect(find.text('TOTAL TAGIHAN'), findsOneWidget);
@@ -702,6 +817,7 @@ void main() {
       });
       expect(find.text('Bogor'), findsOneWidget);
       expect(find.text('Rp 135.000'), findsOneWidget);
+      expect(requests.last['erp_query'], activeQuery);
       expect(find.byType(InputChip), findsNothing);
       expect(requests.map((request) => request['page']), [1, 1]);
 
@@ -743,6 +859,33 @@ void main() {
         findsOneWidget,
       );
       expect(requests.map((request) => request['page']), [1, 1, 2, 2]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tagihan Aktif'));
+      await tester.pumpAndSettle();
+      expect(find.text('Retur'), findsOneWidget);
+      expect(find.text('Nota Kredit diterbitkan'), findsOneWidget);
+      await tester.tap(find.text('Lunas'));
+      await tester.pumpAndSettle();
+      expect(requests.last, {
+        ...requests[1],
+        'erp_query': {
+          'filters': [
+            ['status', '=', 'Paid'],
+          ],
+        },
+      });
+      await tester.tap(find.text('Lunas').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua Status'));
+      await tester.pumpAndSettle();
+      expect(requests.last['erp_query']['or_filters'].last, [
+        'status',
+        'in',
+        CustomerTransactionType.salesInvoice.statuses,
+      ]);
+      await tester.tap(find.text('INV-1'));
+      await tester.pumpAndSettle();
       cubit.select(fixtureScope);
       await tester.pumpAndSettle();
       expect(find.text('Perusahaan aktif sudah berubah.'), findsOneWidget);

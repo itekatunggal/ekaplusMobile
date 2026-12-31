@@ -159,6 +159,9 @@ class _WishlistContentState extends State<WishlistContent>
                 final footer =
                     wishlistState is WishlistLoaded && wishlistState.hasMore
                     ? AppPageFooter(
+                        emptyMessage: filteredItems.isEmpty
+                            ? 'Mencari produk di wishlist...'
+                            : null,
                         key: ValueKey(wishlistState.page),
                         label: 'Memuat wishlist berikutnya',
                         height: 90,
@@ -493,11 +496,6 @@ class _WishlistContentState extends State<WishlistContent>
                 child: Container(
                   height: 118,
                   padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
                   child: Row(
                     children: [
                       Container(

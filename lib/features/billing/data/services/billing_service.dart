@@ -213,13 +213,18 @@ class BillingService {
     CustomerContext scope, {
     required DateTime today,
     required int page,
+    bool activeOnly = true,
+    String? status,
     Set<int> branches = const {},
     bool Function()? cancelled,
   }) async {
     final result = await transactions.fetchPage(
       scope,
       today: today,
-      type: CustomerTransactionType.salesInvoice,
+      type: activeOnly && status == null
+          ? CustomerTransactionType.activeSalesInvoice
+          : CustomerTransactionType.salesInvoice,
+      orderStatus: status,
       page: page,
       branches: branches,
       cancelled: cancelled,
